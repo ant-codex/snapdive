@@ -156,8 +156,6 @@
  "Com a sua conta": "Tu cuenta",
  "Chave da Anthropic": "Clave de Anthropic",
  "Uma chave, com voz": "Una clave, con voz",
- "Chave grátis da NVIDIA": "Clave gratis de NVIDIA",
- "A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.": "NVIDIA registra lo que recibe en el acceso gratis, y eso incluye la imagen de tu pantalla. No lo uses con nada privado.",
  "Entre na sua conta do ChatGPT pelo menu.": "Entra en tu cuenta de ChatGPT desde el menú.",
  "Falta a chave: {0}.": "Falta la clave: {0}.",
  "Sem conexão com {0}.": "Sin conexión con {0}.",
@@ -336,9 +334,5 @@
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Elige un programa abierto y solo verá y usará ese. Los programas de contraseñas siempre quedan ocultos.",
  "Só vejo e uso: {0}": "Solo veo y uso: {0}",
  "Programas": "Programas",
- "Grátis": "Gratis",
- "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "Los modelos gratis están llenos ahora, o se acabó el límite gratis de hoy. Prueba más tarde o elige otro en el menú.",
- "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "El servicio de imagen de NVIDIA está caído ahora. Tu clave está bien; usa otra conexión por ahora.",
- "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "Modelo gratis: límite de 50 peticiones al día (1.000 si ya compraste US$ 10 en créditos), y quien atiende puede guardar la imagen de tu pantalla. No lo uses con nada privado.",
- "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "Rápido y barato para un clic o una tarea corta. En tareas largas se pierde: mejor GPT-6 Luna."
+ "Clicar em {0}": "Hacer clic en {0}"
 }

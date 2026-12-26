@@ -36,6 +36,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         public readonly TaskCompletionSource Agiu = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public volatile string? Nome;
         public Action<string>? AoNome;
+        /// <summary>A resposta falada, enquanto ainda está sendo escrita.</summary>
+        public volatile Dizendo? Fala;
+        public Action<Dizendo>? AoFalar;
         public void Dispose()
         {
             try { Cts.Cancel(); } catch (ObjectDisposedException) { }
@@ -129,7 +132,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                     try { d = await Voltear(pedido, n => nome = n, ct); }
                     catch (FalhaModelo f) { d = new(f.Limite ? Final.Limite : Final.Falhou, f.Message); }
                     catch (InvalidOperationException e) { bloqueio = e.Message; }
-                    Maos.Mover(new(antes.X, antes.Y));
+                    await Task.Run(() => cabine.Devolver(new(antes.X, antes.Y), ct), ct);
                 });
                 if (fim == Fim.Completo && d != null)
                 {
@@ -194,6 +197,8 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     // ---------- o ciclo ----------
 
+    static Pt? Ponto(Rodada r, Dizendo f) { if (f.X <= 0 && f.Y <= 0) return null; try { return r.Ponto.Em(f.X, f.Y); } catch (ArgumentException) { return null; } }
+
     async Task<Desfecho> Voltear(string pedido, Action<string> aoNome, CancellationToken ct, bool solto = false)
     {
         bool foi = false; int erros = 0, quedas = 0; (string Acoes, byte[] Tela)? ultimo = null; int iguais = 0;
@@ -211,6 +216,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             using var _ = r;
             void Nome(string n) => Interface.BeginInvoke(() => { if (Ocupado && !ct.IsCancellationRequested) { aoNome(n); cabine.Barra.Nomear(n); Comecou?.Invoke(n); } });
             r.AoNome = Nome; if (r.Nome is { } ja) Nome(ja);
+            void Diz(Dizendo f) => Interface.BeginInvoke(() => { if (Ocupado && !ct.IsCancellationRequested) cabine.Dizer(f.Texto, Ponto(r, f)); });
+            r.AoFalar = Diz; if (r.Fala is { } dita) Diz(dita);
+            if (!r.Agiu.Task.IsCompleted) { cabine.Ponteiro.Pensar(true); var __ = r.Agiu.Task.ContinueWith(_ => cabine.Ponteiro.Pensar(false), TaskScheduler.Default); }
 
             using var volta = CancellationTokenSource.CreateLinkedTokenSource(ct); _volta = volta; Volatile.Write(ref _feitas, 0); _negado = false;
             using var liga = volta.Token.Register(() => { try { r.Cts.Cancel(); } catch (ObjectDisposedException) { } });
@@ -293,18 +301,19 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     Rodada Pensar(string? pedido, List<Item> itens, Sentinela? olhos = null, bool mudou = false)
     {
-        var r = new Rodada { Pedido = pedido }; var ct = r.Cts.Token; var quem = cerebro(); cabine.Trava.Acordar();
+        var r = new Rodada { Pedido = pedido }; var ct = r.Cts.Token; bool nada = pedido != null || Voltas <= 1;      // nada foi mexido ainda: basta o que acabou de mudar chegar à imagem
+        var quem = cerebro(); cabine.Trava.Acordar();
         r.Decisao = Task.Run(async () =>
         {
             try
             {
-                var limpa = olho.Olhar(olhos == null ? 700 : 0, ct); var folha = olhos?.Olhou(); r.Resumo = limpa.Resumo(); var q = cabine.ComDesenhos(limpa);
+                var limpa = olho.Olhar(olhos != null ? 0 : nada ? 160 : 500, ct); var folha = olhos?.Olhou(); r.Resumo = limpa.Resumo(); var q = cabine.ComDesenhos(limpa);
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura); var vista = q; var tamanho = $", {w}x{h}"; double lido = e, foto = e;
                 if (quem.Mil) { double u = 1000.0 / Math.Max(q.Largura, q.Altura); r.Ponto = new(q.Largura * u, q.Altura * u, q.Largura, q.Altura); vista = q.Quadrado(); foto = Math.Min(1, 1024 * u / 1000); lido = u; tamanho = $": x de 0 a {q.Largura * u:0}, y de 0 a {q.Altura * u:0}. O cinza que completa o quadrado não é tela"; }
                 r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(cabine.Veu.Esconde(GetForegroundWindow()) ? "escondida" : Titulo(GetForegroundWindow()))}{Desenhos(lido)}{Dicas()}{cabine.Veu.Nota()}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(olhos.Total is { } conta ? mudou ? olhos.Motivo : $"O app contou {conta} até agora." : mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, foto)), true);
                 if (folha is { } fo) itens.Add(new(Cerebro.Tela($"[Snapdive] Folha com {fo.Fotos} fotos seguidas {(olhos!.Vigilia.Onde == null ? "da tela" : "da parte que você acompanha")}, em {fo.Segundos.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s, da esquerda para a direita e de cima para baixo. A primeira repete a última da folha anterior. Não use para coordenadas.", fo.Folha.Jpeg(70)), true));
-                return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
+                return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct, f => { r.Fala = f; r.Agiu.TrySetResult(); r.AoFalar?.Invoke(f); });
             }
             finally { r.Fila.CompleteAdding(); }
         }, ct);
@@ -354,7 +363,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         {
             var fim = await cabine.Rodar(Tr("Rotina: {0}", q.Nome), async ct =>
             {
-                await cabine.LiberarFoco(ct); GetCursorPos(out var antes); motivo = await Task.Run(() => Refazer(q, () => feitos++, ct), ct); Maos.Mover(new(antes.X, antes.Y));
+                await cabine.LiberarFoco(ct); GetCursorPos(out var antes); motivo = await Task.Run(() => { var m = Refazer(q, () => feitos++, ct); cabine.Devolver(new(antes.X, antes.Y), ct); return m; }, ct);
             });
             cabine.Retornos.Clear(); cabine.Leu = false;
             if (_negado) { Soubemos($"O usuário não autorizou um passo da rotina \"{q.Nome}\"."); return new(Final.Negado, cabine.SemResposta ? Tr("Ninguém respondeu, então não fiz.") : Tr("Certo, não fiz.")); }

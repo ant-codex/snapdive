@@ -24,11 +24,10 @@ public static class Acoes
     public const string Nome = "agir";
     public const string Descricao = "Faz uma rajada de ações no PC, na ordem, e diz o que vem depois.";
 
-    /// <summary>A ordem dos campos importa: o nome da tarefa e as ações chegam antes do resto e já começam a valer.</summary>
+    /// <summary>A ordem dos campos importa: o modelo escreve nela. As ações e a fala vêm antes de tudo, porque a pessoa espera por elas; o nome da tarefa na frente custava 0,45 s em cada resposta.</summary>
     public static string Esquema(string unidade) => """
         {"type":"object","properties":{
-        "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
-        "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
+        "plano":{"type":"string","description":"Só antes de desenhar (vista, caixa e partes com posição e tamanho) ou quando o pedido descreve algo sem dizer o nome (o nome exato que você identificou). Poucas palavras. Omita no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
         "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","arquivo","comando","legenda","lembrar"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
@@ -70,10 +69,11 @@ public static class Acoes
         "ate":{"type":"integer","description":"com contar: a meta, se ele disse"},
         "movimento":{"type":"boolean","description":"true para entender um gesto ou contar o que não é um movimento repetido: você recebe também uma folha com as fotos do intervalo"},
         "x":{"type":"number"},"y":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number","description":"x,y,largura,altura: só esta parte conta como mudança. Omita para a tela toda"}}},
-        "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
         "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."},
+        "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
+        "tarefa":{"type":"string","description":"Só na primeira resposta de uma tarefa que vai continuar, ou quando o andamento muda: nome curto, até 6 palavras, já com o nome exato do que você identificou. Omita no resto."},
         "anotar":{"type":"string","description":"Só em tarefa longa: o que você acabou de descobrir ou concluir e vai precisar depois (nomes, preços, endereços, o que já foi feito e o que falta). As imagens antigas somem; o anotado fica."}
-        },"required":["tarefa","acoes","situacao","falar"]}
+        },"required":["acoes","situacao","falar"]}
         """.ReplaceLineEndings("").Replace("UNIDADE", unidade);
 
     /// <summary>O mesmo, para o modelo que mede de 0 a 1000.</summary>
@@ -204,12 +204,16 @@ public sealed class Regua(double larguraImagem, double alturaImagem, int largura
     public Geometry Curva(string d) => Curvas.Ler(d, X, Y);
 }
 
+/// <summary>O que ele está dizendo, ainda pela metade, e o ponto da imagem de que fala.</summary>
+public sealed record Dizendo(string Texto, double X, double Y);
+
 /// <summary>Lê o JSON da ferramenta enquanto ele chega e entrega cada ação assim que o objeto dela fecha.</summary>
-public sealed class LeitorAcoes(Action<string> aoNome, Action<string> aoAcao)
+/// <param name="aoFalar">Recebe a fala enquanto é escrita, só quando é resposta pura: com ações no meio, "pronto, salvei" apareceria antes de salvar.</param>
+public sealed class LeitorAcoes(Action<string> aoNome, Action<string> aoAcao, Action<Dizendo>? aoFalar = null)
 {
     readonly StringBuilder _tudo = new(), _texto = new();
-    string _chave = "";
-    int _nivel, _inicio = -1;
+    string _chave = "", _situacao = ""; (double X, double Y) _onde;
+    int _nivel, _inicio = -1, _acoes, _dito;
     bool _emTexto, _escape, _emAcoes, _valor;
     public string Tudo => _tudo.ToString();
     public bool Vazio => _tudo.Length == 0;
@@ -226,29 +230,42 @@ public sealed class LeitorAcoes(Action<string> aoNome, Action<string> aoAcao)
                 else if (c != '"') _texto.Append(c);
                 else
                 {
+                    if (_nivel == 1 && _valor && _chave == "falar") Falar();
                     _emTexto = false;
                     if (_nivel != 1) continue;
                     if (!_valor) _chave = _texto.ToString();
-                    else if (_chave == "tarefa") aoNome(JsonSerializer.Deserialize<string>($"\"{_texto}\"")!);
+                    else if (_chave == "tarefa") { if (Ler(_texto.ToString()) is { Length: > 0 } n) aoNome(n); }
+                    else if (_chave == "situacao") _situacao = _texto.ToString();
                 }
                 continue;
             }
             switch (c)
             {
-                case '"': _emTexto = true; _texto.Clear(); break;
+                case '"': _emTexto = true; _texto.Clear(); _dito = 0; break;
                 case ':' when _nivel == 1: _valor = true; break;
                 case ',' when _nivel == 1: _valor = false; break;
                 case '{' or '[':
                     _nivel++;
-                    if (_nivel == 2) _emAcoes = c == '[' && _chave == "acoes";
+                    if (_nivel == 2) { _emAcoes = c == '[' && _chave == "acoes"; if (_chave == "onde") _inicio = _tudo.Length - 1; }
                     else if (_nivel == 3 && _emAcoes && c == '{') _inicio = _tudo.Length - 1;
                     break;
                 case '}' or ']':
-                    if (_nivel == 3 && _inicio >= 0) { var o = _tudo.ToString(_inicio, _tudo.Length - _inicio); _inicio = -1; aoAcao(o); }
+                    if (_nivel == 3 && _inicio >= 0) { var o = _tudo.ToString(_inicio, _tudo.Length - _inicio); _inicio = -1; _acoes++; aoAcao(o); }
+                    else if (_nivel == 2 && _inicio >= 0) { Ponto(_tudo.ToString(_inicio, _tudo.Length - _inicio)); _inicio = -1; }
                     _nivel--;
                     if (_nivel == 1) _emAcoes = false;
                     break;
             }
         }
+        if (_emTexto && _nivel == 1 && _valor && _chave == "falar") Falar();
     }
+
+    void Falar()
+    {
+        if (aoFalar == null || _acoes > 0 || _situacao != "feito" || _texto.Length == _dito) return;
+        _dito = _texto.Length; if (Ler(_texto.ToString())?.TrimStart() is { Length: > 0 } t) aoFalar(new(t, _onde.X, _onde.Y));
+    }
+    /// <summary>Nulo se parou no meio de um caractere escrito em código: o próximo pedaço completa.</summary>
+    static string? Ler(string cru) { try { return JsonSerializer.Deserialize<string>($"\"{cru}\""); } catch (JsonException) { return null; } }
+    void Ponto(string s) { try { if (JsonSerializer.Deserialize<double[]>(s) is [var x, var y]) _onde = (x, y); } catch (JsonException) { } }
 }

@@ -83,7 +83,7 @@ public sealed class Cabine : IDisposable
             PodeDigitar = () => !Minha(GetForegroundWindow()),
         };
         void Livre(string alvo = "") { if (config.SoApp.Length > 0 && (alvo.Length == 0 || Programas.Normal(alvo) != Programas.Normal(config.SoAppNome) && !alvo.Equals(config.SoApp, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException(Veu.Limite); }
-        Recursos = new((alvo, ct) => { Livre(alvo); if (AoAbrir is { } f) f(alvo, ct); else Programas.Abrir(alvo, false, ct); },
+        Recursos = new((alvo, ct) => { Livre(alvo); if (AoAbrir is { } f) f(alvo, ct); else Programas.Abrir(alvo, false, ct, config.SoApp.Length > 0 ? null : Maos); },
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
             (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
@@ -180,15 +180,26 @@ public sealed class Cabine : IDisposable
         else if (a is Traco t) { var r = new Area(t.Pontos[0].X, t.Pontos[0].Y, 1, 1); foreach (var p in t.Pontos) r = Junta(r, new(p.X, p.Y, 1, 1)); _assunto = new(_assunto is { } j ? Junta(j.Px, r) : r); }
     }
 
+    Area Perto(Pt? onde) { if (onde is { } p) return Volta(p, 26); if (Lousa.Recente is { } r) return r; if (_assunto is { } s) return s.Px; GetCursorPos(out var m); return Volta(new(m.X, m.Y), 30); }
+
     /// <summary>Escreve a fala na tela: ao lado de "onde", do que foi desenhado ou mexido, ou de onde está o seu mouse.</summary>
     public async void Falar(string texto, Pt? onde = null)
     {
-        int eu = ++_fala; if (texto.Length > 600) texto = texto[..599] + "…";
-        var (l, a) = Balao.Medir(texto); var desenhos = Lousa.Areas().ToArray(); Area sobre;
-        if (onde is { } p) sobre = Volta(p, 26); else if (Lousa.Recente is { } r) sobre = r; else if (_assunto is { } s) sobre = s.Px; else { GetCursorPos(out var m); sobre = Volta(new(m.X, m.Y), 30); }
-        var (em, tom) = await Vaga(l, a, sobre, desenhos); if (eu == _fala) { Balao.Mostrar(texto, em, tom); _olhar.Start(); }
+        if (texto.Length > 600) texto = texto[..599] + "…"; if (_dizendo is { } dita && texto.StartsWith(dita.TrimEnd(), StringComparison.Ordinal)) { _dizendo = texto; if (Balao.IsVisible) { Balao.Continuar(texto, Util); _dizendo = null; } return; }      // já está na tela, ou entra completa assim que achar o lugar
+        _dizendo = null; int eu = ++_fala;
+        var (l, a) = Balao.Medir(texto); var (em, tom) = await Vaga(l, a, Perto(onde), [.. Lousa.Areas()]); if (eu == _fala) { Balao.Mostrar(texto, em, tom); _olhar.Start(); }
     }
-    public void CalarBalao() { _fala++; Balao.Sumir(); }
+    string? _dizendo;
+    Area Util { get { double e = Barra.Escala; var r = SystemParameters.WorkArea; return new((int)(r.X * e), (int)(r.Y * e), (int)(r.Width * e), (int)(r.Height * e)); } }
+    /// <summary>A resposta enquanto ele ainda escreve: acha o lugar com as primeiras palavras e completa ali mesmo.</summary>
+    internal async void Dizer(string texto, Pt? onde)
+    {
+        if (texto.Length > 600) return; bool comeca = _dizendo == null; _dizendo = texto; if (!comeca) { Balao.Continuar(texto, Util); return; }
+        int eu = ++_fala; Balao.Sumir(); var (l, a) = Balao.Medir(texto + new string('n', Math.Max(0, 90 - texto.Length)));      // reserva espaço para uma frase
+        var (em, tom) = await Vaga(l, a, Perto(onde), [.. Lousa.Areas()]); if (eu != _fala || _dizendo == null) return;
+        Balao.Mostrar(_dizendo, em, tom); _olhar.Start();
+    }
+    public void CalarBalao() { _fala++; _dizendo = null; Balao.Sumir(); }
 
     readonly System.Windows.Threading.DispatcherTimer _olhar = new() { Interval = TimeSpan.FromMilliseconds(900) };
     /// <summary>O que está atrás da fala mudou (rolou, trocou de janela)? Então a cor dela muda junto.</summary>
@@ -349,9 +360,11 @@ public sealed class Cabine : IDisposable
     {
         await LiberarFoco(ct);
         GetCursorPos(out var antes);
-        await Task.Run(() => { foreach (var r in rajadas) Maos.Executar(r, ct); }, ct);
-        Maos.Mover(new(antes.X, antes.Y));
+        await Task.Run(() => { foreach (var r in rajadas) Maos.Executar(r, ct); Devolver(new(antes.X, antes.Y), ct); }, ct);
     });
+
+    /// <summary>Terminou: a setinha volta andando para onde você a deixou.</summary>
+    internal void Devolver(Pt casa, CancellationToken ct) { GetCursorPos(out var m); if (Math.Abs(m.X - casa.X) + Math.Abs(m.Y - casa.Y) < 7) return; ct.WaitHandle.WaitOne(70); ct.ThrowIfCancellationRequested(); Maos.Andar(casa, ct); }
 
     /// <summary>A setinha do mouse anda na ponta do traço. Fora de uma tarefa o mouse é seu e não se mexe.</summary>
     void Riscar(Pt p) { if (_tarefa is not { IsCancellationRequested: false }) return; try { Maos.Mover(p); Ponteiro.Ir(p); } catch (System.ComponentModel.Win32Exception) { } }      // recusado: o desenho segue sem ela

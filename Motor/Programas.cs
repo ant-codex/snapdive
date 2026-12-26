@@ -9,7 +9,7 @@ namespace Snapdive.Motor;
 public static class Programas
 {
     static readonly Lazy<Task<List<(string Nome, string Id)>>> Menu = new(() => Task.Run(Listar));
-    public static void Preparar() => _ = Menu.Value;
+    public static void Preparar() { _ = Menu.Value; AVista.Preparar(); }
     internal static Task Pronto() => Menu.Value;
 
     static List<(string, string)> Listar()
@@ -57,18 +57,19 @@ public static class Programas
     }
 
     /// <param name="admin">Como administrador. Sem isso abre com os poderes normais, mesmo que o Snapdive tenha mais.</param>
-    public static void Abrir(string alvo, bool admin, CancellationToken ct)
+    /// <param name="maos">Com elas, abre à vista: a setinha vai ao ícone e clica. Se não der, abre direto.</param>
+    public static void Abrir(string alvo, bool admin, CancellationToken ct, Maos? maos = null)
     {
         if (admin && !Elevacao.Ligada) throw new InvalidOperationException("Abrir como administrador precisa do acesso total. O usuário liga em \"…\" > Mais opções > Acesso.");
         var antes = GetForegroundWindow(); var titulo = Titulo(antes);
         if (alvo.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) alvo = "https://" + alvo;
         var doc = Arquivos.PodeAbrir(alvo); if (doc != null || Guarda.Minha(alvo)) Elevacao.Comum(doc ?? alvo);
-        else if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Elevacao.Comum(u!.AbsoluteUri);
+        else if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") { if (maos == null || !AVista.Site(maos, u.AbsoluteUri, ct)) Elevacao.Comum(u.AbsoluteUri); }
         else
         {
             Menu.Value.Wait(ct);
             var m = Achar(alvo, Menu.Value.Result) ?? throw new InvalidOperationException(Tr("Não achei \"{0}\" no menu Iniciar.", alvo));
-            if (admin) Process.Start(new ProcessStartInfo("shell:AppsFolder\\" + m.Id) { UseShellExecute = true, Verb = "runas" })?.Dispose(); else Elevacao.Comum("explorer.exe", $"\"shell:AppsFolder\\{m.Id}\"");
+            if (admin) Process.Start(new ProcessStartInfo("shell:AppsFolder\\" + m.Id) { UseShellExecute = true, Verb = "runas" })?.Dispose(); else if (maos == null || !AVista.Programa(maos, m.Nome, m.Id, ct)) Elevacao.Comum("explorer.exe", $"\"shell:AppsFolder\\{m.Id}\"");
         }
         // as próximas ações da rajada precisam cair na janela nova, já pronta para o teclado
         long fim = Environment.TickCount64 + 6000, visto = 0, pronto = 0; nint nova = 0;

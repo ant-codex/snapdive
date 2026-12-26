@@ -15,7 +15,7 @@ public sealed class Config
     /// <summary>Língua do app: en, pt, es, fr, de, it, ru, ja, ko ou zh. Vazio: a do Windows.</summary>
     public string Idioma { get; set; } = "";
 
-    /// <summary>De onde vem o cérebro: openrouter, chatgpt, claude ou nvidia.</summary>
+    /// <summary>De onde vem o cérebro: openrouter, chatgpt, claude, claude-conta ou antigravity.</summary>
     public string Conexao { get; set; } = "openrouter";
     /// <summary>Modelo escolhido no OpenRouter.</summary>
     public string Cerebro { get; set; } = "luna";
@@ -63,7 +63,9 @@ public sealed class Config
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { c = new(); }
         c._arquivo = arquivo;
         if (c.Versao < 2) c.FalaRespostas = false;      // 26/12/2026: respostas faladas desligadas de fábrica
-        c.Versao = 3; c.Modelos ??= []; c.Personalidade ??= ""; c.Idioma ??= ""; c.SoApp ??= ""; c.SoAppNome ??= ""; if (c.Personalidade.Length > MaxPersonalidade) c.Personalidade = c.Personalidade[..MaxPersonalidade];
+        c.Modelos ??= []; if (c.Versao < 4) { c.Modelos.Remove("chatgpt"); c.Modelos.Remove("claude-conta"); }      // 1.4: as contas passam para o modelo que responde sem parar para pensar
+        if (Snapdive.Modelos.Servico.Todos.All(s => s.Id != c.Conexao)) c.Conexao = "openrouter";                  // a NVIDIA saiu na 1.4
+        c.Versao = 4; c.Personalidade ??= ""; c.Idioma ??= ""; c.SoApp ??= ""; c.SoAppNome ??= ""; if (c.Personalidade.Length > MaxPersonalidade) c.Personalidade = c.Personalidade[..MaxPersonalidade];
         static double Limite(double v, double padrao) => double.IsFinite(v) ? Math.Clamp(v, LimiteMinimo, LimiteMaximo) : padrao;
         c.LimiteDia = Limite(c.LimiteDia, 2); c.LimiteMes = Limite(c.LimiteMes, 20); c.MinutosSemFala = Math.Clamp(c.MinutosSemFala, 1, 30);
         return c;

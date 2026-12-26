@@ -56,6 +56,15 @@ public sealed class Balao : JanelaFlutuante
         _some.Stop(); _some.Interval = TimeSpan.FromSeconds(Segundos(texto)); _some.Start();
     }
 
+    /// <summary>Troca o texto sem sair do lugar, para a resposta aparecer enquanto é escrita. Se crescer além da tela, sobe só o que falta.</summary>
+    internal void Continuar(string texto, Area util)
+    {
+        if (!IsVisible || _lugar is not { } l) return;
+        Escrito.Escrever(_texto, texto); UpdateLayout(); double e = Escala; int w = (int)(_papel.ActualWidth * e), h = (int)(_papel.ActualHeight * e), x = Math.Max(util.X, Math.Min(l.Px.X, util.D - w)), y = Math.Max(util.Y, Math.Min(l.Px.Y, util.B - h));
+        if (x != l.Px.X || y != l.Px.Y) { Left = x / e - Tema.Folga; Top = y / e - Tema.Folga; }
+        _lugar = new(new(x, y, w, h)); if (!IsMouseOver) { _some.Stop(); _some.Interval = TimeSpan.FromSeconds(Segundos(texto)); _some.Start(); }
+    }
+
     /// <summary>A tela mudou atrás do texto: ele se adapta para continuar legível.</summary>
     internal void Vestir(Tom t) { Tom = t; Escrito.Vestir(_papel, _texto, t); }
     internal Tom Tom { get; private set; }

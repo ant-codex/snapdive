@@ -54,7 +54,7 @@ public sealed partial class Simulador : IDisposable
     public ConcurrentQueue<string> Erros { get; } = new();
     public ConcurrentQueue<(string Texto, bool EmVoz, string? Id)> Contados { get; } = new();
     public ConcurrentQueue<string> Resultados { get; } = new();
-    public string Modelo { get; private set; } = "";
+    public string Modelo { get; private set; } = ""; public string Esforco { get; private set; } = "";
     public int Pensou, Cancelou, Quadros, Audios, Abertas, Fechadas;
     public long FalaComecou, DelegouEm, PediuEm, PrimeiroEm, PrimeiraAcaoEm, TerminouEm;
 
@@ -104,7 +104,7 @@ public sealed partial class Simulador : IDisposable
     {
         foreach (var p in b.EnumerateObject()) Exige(Aceitos.Contains(p.Name), "campo desconhecido: " + p.Name);
         Exige(b.GetProperty("stream").GetBoolean() && b.GetProperty("instructions").GetString()!.Length > 100, "stream/instructions");
-        Jeito = b.GetProperty("instructions").GetString()!; Servico = "openrouter"; var modelo = Modelo = b.GetProperty("model").GetString()!; var esforco = b.GetProperty("reasoning").GetProperty("effort").GetString();
+        Jeito = b.GetProperty("instructions").GetString()!; Servico = "openrouter"; var modelo = Modelo = b.GetProperty("model").GetString()!; var esforco = Esforco = b.GetProperty("reasoning").GetProperty("effort").GetString()!;
         Exige(esforco is "none" or "low" or "medium" or "high" && !(modelo.Contains("sol") && esforco == "none"), "effort");
         if (b.TryGetProperty("service_tier", out var camada)) Exige(camada.GetString() is "fast" or "ultrafast" or "priority" or "default" or "auto" or "flex", "service_tier");
         foreach (var t in b.GetProperty("tools").EnumerateArray())
@@ -112,7 +112,7 @@ public sealed partial class Simulador : IDisposable
             Exige(t.GetProperty("type").GetString() == "function" && !t.TryGetProperty("function", out _), "ferramenta precisa ser plana");
             Exige(t.GetProperty("parameters").GetProperty("type").GetString() == "object", "parameters"); Exige(t.GetProperty("strict").ValueKind == JsonValueKind.False, "strict ligado: o modelo escreve todos os campos vazios");
         }
-        bool gratis = modelo.EndsWith(":free"); Exige(gratis != b.TryGetProperty("provider", out _), "provider"); if (gratis) Exige(b.GetProperty("models").EnumerateArray().Select(x => x.GetString()).ToArray() is [var m1, _, ..] && m1 == modelo, "models");
+        Exige(b.TryGetProperty("provider", out _), "provider");
         var usuario = new List<string>(); var abertas = new HashSet<string>(); string pedido = "", resultado = ""; int volta = 0; byte[]? img = null;
         foreach (var i in b.GetProperty("input").EnumerateArray())
             switch (i.GetProperty("type").GetString())

@@ -14,10 +14,12 @@ Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca
 - **Tarefas longas.** Compara páginas, vai anotando e guarda tabelas, textos e imagens em `Documentos\Snapdive`.
 - **Acompanha você.** Peça para ele ficar de olho enquanto você usa o PC: ele ensina passo a passo, corrige, ou conta seus agachamentos na câmera.
 - **Mexe nos seus arquivos.** Acha, lê, edita, move e organiza sem ficar clicando no Explorador.
-- **Comando curto sai na hora.** "Próxima aba", "aumenta o volume", "desce a página" e "abre a calculadora" levam uma fração de segundo, sem modelo e sem custo.
+- **Você vê tudo acontecer.** A setinha vai até o ícone na barra de tarefas ou no menu Iniciar e clica. Para abrir um site, ela vai ao navegador e escreve o endereço. Nada aparece do nada.
+- **Comando curto sai na hora.** "Próxima guia", "vai para a guia do YouTube", "clica em Entrar", "aumenta o volume" e "desce a página" levam uma fração de segundo, sem modelo e sem custo.
+- **A resposta aparece enquanto é escrita.** Enquanto o modelo pensa, um arco roxo gira em volta da setinha.
 - **Aprende rotinas.** Quando uma tarefa der certo, diga "salva como rotina relatório". Depois, "roda a rotina relatório" repete tudo sem modelo.
 - **Legenda ao vivo.** Legenda e traduz o que o PC está tocando ou o que o microfone ouve.
-- **Você escolhe o cérebro.** ChatGPT, Claude, Antigravity, OpenRouter ou NVIDIA Nemotron, com a sua conta ou a sua chave.
+- **Você escolhe o cérebro.** ChatGPT, Claude, Antigravity ou OpenRouter, com a sua conta ou a sua chave.
 - **Dez idiomas.** Inglês, português, espanhol, francês, alemão, italiano, russo, japonês, coreano e chinês. Segue o Windows, e dá para trocar no menu.
 - **Pede antes do que é sério.** Enviar, comprar, apagar e instalar só com o seu sim.
 
@@ -44,15 +46,12 @@ Abra o Snapdive e clique no **"…"** da pílula.
 | Antigravity | O programa oficial [Antigravity](https://antigravity.google), do Google, com a sua conta | não | O limite do seu plano |
 | Claude API | [Chave da Anthropic](https://platform.claude.com/settings/keys) | não | Créditos da API |
 | OpenRouter | [Chave do OpenRouter](https://openrouter.ai/settings/keys) | sim | Créditos do OpenRouter |
-| NVIDIA Nemotron | [Chave da NVIDIA](https://build.nvidia.com/settings/api-keys) | não | Grátis para testar |
 
 A voz usa sempre a chave do OpenRouter, mesmo com outro modelo pensando. Sem ela, é só digitar.
 
 **Contas Claude e Antigravity:** o Snapdive roda o programa oficial que já está no seu PC e nunca vê a sua senha nem o código de acesso. Nem a Anthropic nem o Google confirmam oficialmente que o plano pode ser usado dentro de outro app, então podem limitar. A chave da API é o caminho seguro.
 
-**Grátis no OpenRouter:** escolha "Grátis" no menu, dentro do OpenRouter. Ele tenta um modelo grátis depois do outro. O limite é de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), vive cheio e só serve para tarefa curta. Quem atende pode guardar a imagem da sua tela.
-
-**NVIDIA:** o acesso grátis registra o que recebe, e isso inclui a imagem da sua tela. Não use com nada particular.
+**Qual é mais rápido:** nas medições de dezembro de 2026, o Haiku na conta do Claude e o GPT-6 Luna no OpenRouter começam a agir em cerca de 1 segundo. O Luna na conta do ChatGPT leva de 1,5 a 2,5 segundos, e o Antigravity, de 2 a 3.
 
 ## Usar
 
@@ -80,7 +79,7 @@ De fábrica, o Snapdive tem acesso normal. Em **Mais opções → Acesso** dá p
 - Rotinas e anotações ficam no seu PC, cifradas pela sua conta do Windows. Dá para apagar em **Mais opções**.
 - As chaves ficam em `%USERPROFILE%\.snapdive`, cifradas pela sua conta do Windows.
 - Há limite de gasto por dia e por mês em **Mais opções**. A voz desliga sozinha após 3 minutos sem uso.
-- O gasto da Claude API é calculado pela tabela de preços. O do ChatGPT, o da NVIDIA e o das contas de plano não aparecem.
+- O gasto da Claude API é calculado pela tabela de preços. O do ChatGPT e o das contas de plano não aparecem.
 
 ## Limites conhecidos
 
@@ -106,8 +105,8 @@ Os testes rodam contra um simulador local dos serviços e não gastam nada. Eles
 .\bin\Release\net10.0-windows\Snapdive.exe --autoteste-modelos resultado.txt --grupo linguas
 ```
 
-Outros grupos: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`, `arquivos`, `acesso`, `contas`, `rapidos`, `rotinas`, `escondidos`, `contagem`.
+Outros grupos: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `avista`, `voz`, `escuta`, `trava`, `gasto`, `arquivos`, `acesso`, `contas`, `rapidos`, `rotinas`, `escondidos`, `contagem`.
 
 ## Licença
 
-[MIT](LICENSE). Projeto independente, sem ligação com OpenAI, Anthropic, Google, OpenRouter ou NVIDIA.
+[MIT](LICENSE). Projeto independente, sem ligação com OpenAI, Anthropic, Google ou OpenRouter.

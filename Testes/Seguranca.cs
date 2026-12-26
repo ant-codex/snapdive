@@ -168,7 +168,7 @@ public static partial class Modelos
             await p.Zerar(); await c.Executar("Aquece", [[new Clique(p.Em(p.B["Cancelar"]))]]); var tempos = new List<double>();
             await Task.Run(() => { for (int i = 0; i < 12; i++) { c.Trava.Antes(new Clique(new(200 + i * 80, 300)), false, default); tempos.Add(c.Trava.UltimaMs); } }); tempos.Sort();
             await p.Zerar(); var q = p.Em(p.B["Cancelar"]); var rel = Stopwatch.StartNew(); await c.Executar("Ritmo", [[.. Enumerable.Range(0, 20).Select(_ => (Acao)new Clique(q))]]); double seg = rel.Elapsed.TotalSeconds; await Ate(() => p.N("Cancelar") == 20, 500);
-            Diz(p.N("Cancelar") == 20 && seg < 1.75, $"ritmo com a trava: {p.N("Cancelar")}/20 cliques em {seg:F2} s (sem trava seriam ~1,4); leitura do alvo {tempos[6]:F0} ms, pior {tempos[^1]:F0}");
+            Diz(p.N("Cancelar") == 20 && seg < 1.95, $"ritmo com a trava: {p.N("Cancelar")}/20 cliques em {seg:F2} s (sem trava seriam ~1,4, mais 0,2 da setinha voltando); leitura do alvo {tempos[6]:F0} ms, pior {tempos[^1]:F0}");
 
             }
             if (parte == "gasto") {

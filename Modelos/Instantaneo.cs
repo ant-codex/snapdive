@@ -21,8 +21,8 @@ public static class Instantaneo
         new("Nova aba", "ctrl+t", Navega, false, "nova aba|abre uma nova aba|abrir nova aba|abre uma aba nova|abre outra aba|new tab|open a new tab|open new tab|nueva pestaña|abre una nueva pestaña|abre una pestaña nueva|nouvel onglet|ouvre un nouvel onglet|neuer tab|öffne einen neuen tab|nuova scheda|apri una nuova scheda|новая вкладка|открой новую вкладку|新しいタブ|新しいタブを開いて|새 탭|새 탭 열어줘|新标签页|打开新标签页|新建标签页"),
         new("Fechar a aba", "ctrl+w", Navega, false, "fecha a aba|fecha essa aba|fecha esta aba|fechar aba|fechar a aba|close tab|close the tab|close this tab|cierra la pestaña|cierra esta pestaña|ferme l'onglet|ferme cet onglet|tab schließen|schließ den tab|schließe den tab|chiudi la scheda|chiudi questa scheda|закрой вкладку|закрой эту вкладку|タブを閉じて|このタブを閉じて|탭 닫아줘|이 탭 닫아줘|关闭标签页|关闭这个标签页"),
         new("Reabrir a aba", "ctrl+shift+t", Navega, true, "reabre a aba|reabrir aba|abre de novo a aba que fechei|reopen tab|reopen the tab|reopen closed tab|reabre la pestaña|rouvre l'onglet|tab wieder öffnen|riapri la scheda|верни вкладку|открой закрытую вкладку|閉じたタブを開いて|닫은 탭 다시 열어줘|重新打开标签页"),
-        new("Próxima aba", "ctrl+tab", Navega, true, "próxima aba|vai para a próxima aba|aba seguinte|next tab|go to the next tab|siguiente pestaña|pestaña siguiente|onglet suivant|nächster tab|prossima scheda|scheda successiva|следующая вкладка|次のタブ|다음 탭|下一个标签页"),
-        new("Aba anterior", "ctrl+shift+tab", Navega, true, "aba anterior|volta para a aba anterior|vai para a aba anterior|previous tab|go to the previous tab|pestaña anterior|onglet précédent|vorheriger tab|scheda precedente|предыдущая вкладка|前のタブ|이전 탭|上一个标签页"),
+        new("Próxima aba", "ctrl+tab", Navega, true, "próxima aba|vai para a próxima aba|aba seguinte|troca de aba|muda de aba|trocar de aba|passa para a próxima aba|vai para a outra aba|switch tabs|cambia de pestaña|change d'onglet|tab wechseln|cambia scheda|next tab|go to the next tab|siguiente pestaña|pestaña siguiente|onglet suivant|nächster tab|prossima scheda|scheda successiva|следующая вкладка|次のタブ|다음 탭|下一个标签页"),
+        new("Aba anterior", "ctrl+shift+tab", Navega, true, "aba anterior|volta para a aba anterior|vai para a aba anterior|volta de aba|volta uma aba|previous tab|go to the previous tab|pestaña anterior|onglet précédent|vorheriger tab|scheda precedente|предыдущая вкладка|前のタブ|이전 탭|上一个标签页"),
         new("Voltar", "alt+esquerda", Navega, true, "volta a página|voltar página|volta uma página|página anterior|go back|go back a page|previous page|página anterior|vuelve atrás|retrocede una página|page précédente|reviens en arrière|seite zurück|geh zurück|pagina precedente|torna indietro|вернись назад|предыдущая страница|前のページ|前のページに戻って|이전 페이지|뒤로 가줘|上一页|返回上一页"),
         new("Avançar", "alt+direita", Navega, true, "avança a página|avança uma página|go forward|go forward a page|avanza una página|page suivante|seite vor|vai avanti di una pagina|вперёд на страницу|次のページに進んで|다음 페이지로 가줘|前进一页"),
         new("Atualizar", "f5", Navega, true, "atualiza a página|atualizar página|recarrega a página|recarregar página|refresh|refresh the page|reload|reload the page|actualiza la página|recarga la página|actualise la page|recharge la page|seite neu laden|aktualisiere die seite|aggiorna la pagina|ricarica la pagina|обнови страницу|ページを更新して|ページを再読み込みして|페이지 새로고침|새로고침해줘|刷新页面|刷新"),
@@ -65,7 +65,7 @@ public static class Instantaneo
     static readonly Dictionary<string, object> Tabela = Montar(); static readonly HashSet<string> Repetir = [.. DeNovo.Split('|').Select(Junto)];
     static Dictionary<string, object> Montar()
     {
-        var d = new Dictionary<string, object>(); foreach (var c in Comandos) foreach (var f in c.Frases.Split('|')) d.TryAdd(Junto(f), c); foreach (var r in Rolagens) foreach (var f in r.Frases.Split('|')) d.TryAdd(Junto(f), r); return d;
+        var d = new Dictionary<string, object>(); foreach (var c in Comandos) foreach (var f in c.Frases.Split('|')) { d.TryAdd(Junto(f), c); if (Regex.IsMatch(f, @"\baba\b")) d.TryAdd(Junto(Regex.Replace(f, @"\baba\b", "guia")), c); } foreach (var r in Rolagens) foreach (var f in r.Frases.Split('|')) d.TryAdd(Junto(f), r); return d;
     }
     /// <summary>Frases que apontam para dois comandos diferentes, ou que já querem dizer parar, sim, não ou fechar. Tem de vir vazia.</summary>
     internal static List<string> Confusas()
@@ -96,6 +96,17 @@ public static class Instantaneo
         var a = Abrir.Match(n); if (!a.Success) a = AbrirNoFim.Match(j); if (!a.Success) return null;
         return Programas.Exato(a.Groups[1].Value) is { } nome ? new(Tr("Abrir {0}", nome), [new Local(abrir(nome))]) : null;
         static bool Conhecida(string n) { var j = Idioma.Oriental(n) ? n.Replace(" ", "") : n; return Tabela.ContainsKey(j) || Repetir.Contains(j); }
+    }
+
+    static readonly Regex Clica = new(@"^(?:clica|clique|clicar|click|klick|klicke|clicca|haz clic|cliquez|aperta|aperte) (?:(?:em|no|na|nos|nas|on|en|sur|su|sul|sulla|auf) )?(?:(?:o|a|the|el|la|le|den|die|das|il) )?(?:(botao|link|icone|menu|button|icon|boton|enlace|bouton|lien|knopf|pulsante) (?:(?:do|da|de|of) )?)?(.+?)(?: (?:button|link|icon))?$", RegexOptions.CultureInvariant),
+        Guia = new(@"^(?:vai|va|ir|volta|muda|troca|passa|abre|clica|mostra|go|switch|jump) (?:(?:para|pra|pro|na|a|to) )?(?:(?:a|the) )?(?:(?:aba|guia) (?:(?:do|da|de|dos|das|com|que tem) (?:(?:o|a) )?)?(.+)|(.+) tab)$", RegexOptions.CultureInvariant);
+    /// <summary>"Clica em Entrar" e "vai para a guia do YouTube": o nome do que clicar, se for só isso. Quem chama confere se existe um único na tela.</summary>
+    internal static (string Nome, bool Guia)? Clicar(string texto)
+    {
+        if (texto.Length > 80) return null; var n = Programas.Normal(texto); if (n.StartsWith("voz ")) n = n[4..];
+        for (int i = 0; i < 4; i++) { var m = Depois.Replace(Antes.Replace(n, "", 1), "", 1).Trim(); if (m == n || m.Length == 0) break; n = m; }
+        if (Guia.Match(n) is { Success: true } g) return (g.Groups[1].Success ? g.Groups[1].Value : g.Groups[2].Value, true);
+        return Clica.Match(n) is { Success: true } c && c.Groups[2].Value is { Length: > 1 } nome && nome.Count(x => x == ' ') < 6 ? (nome, false) : null;
     }
 
     static Imediato? Fazer(Comando c, nint janela)

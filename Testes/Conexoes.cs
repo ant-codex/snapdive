@@ -35,13 +35,13 @@ public static partial class Modelos
 
         // menu
         Tocar(c.Barra.Mais); await Task.Delay(200); var am = new Rect(c.Menu.Left + Tema.Folga, c.Menu.Top + Tema.Folga, c.Menu.ActualWidth - 2 * Tema.Folga, c.Menu.ActualHeight - 2 * Tema.Folga);
-        Diz(c.Menu.IsVisible && c.Menu.Protegida && am.Top >= c.Barra.Area.Bottom && am.Bottom <= SystemParameters.WorkArea.Bottom && c.Menu.Conexoes.Count() == 6 && Linha("openrouter").IsChecked == true && c.Menu.Modelos.Count() == Receita.Todas["openrouter"].Length, $"\"…\" abre o menu embaixo da pílula: {am.Width:F0}x{am.Height:F0}, {c.Menu.Conexoes.Count()} conexões, {c.Menu.Modelos.Count()} modelos, fora das capturas: {Sim(c.Menu.Protegida)}");
+        Diz(c.Menu.IsVisible && c.Menu.Protegida && am.Top >= c.Barra.Area.Bottom && am.Bottom <= SystemParameters.WorkArea.Bottom && c.Menu.Conexoes.Count() == 5 && Linha("openrouter").IsChecked == true && c.Menu.Modelos.Count() == Receita.Todas["openrouter"].Length, $"\"…\" abre o menu embaixo da pílula: {am.Width:F0}x{am.Height:F0}, {c.Menu.Conexoes.Count()} conexões, {c.Menu.Modelos.Count()} modelos, fora das capturas: {Sim(c.Menu.Protegida)}");
         if (foto != null) { Fotografar(c.Menu, foto + "-menu"); }
         p.Activate(); await Task.Delay(150); bool fechou = !c.Menu.IsVisible; await Menu(); var meio = new Pt((int)((am.Left + 40) * c.Barra.Escala), (int)((am.Top + 60) * c.Barra.Escala)); var proibido = await c.Executar("Menu", [[new Clique(meio)]]);
         Diz(fechou && proibido == Interface.Fim.Bloqueado, $"clicar fora fecha o menu: {Sim(fechou)}; o agente não consegue clicar nele: {proibido}");
 
         // chaves
-        foreach (var (id, certa) in new[] { ("claude", Simulador.SenhaClaude), ("nvidia", Simulador.SenhaNvidia) })
+        foreach (var (id, certa) in new[] { ("claude", Simulador.SenhaClaude) })
         {
             await Menu(); Tocar(Linha(id)); await Task.Delay(200); bool pediu = c.Chave.IsVisible && c.Chave.Servico.Id == id && m.Cfg.Conexao != id; if (foto != null) Fotografar(c.Chave, foto + "-chave-" + id);
             var (ruim, porque) = await c.Chave.Conferir!(c.Chave.Servico, "chave-errada-123"); bool nada = !m.Contas.Tem(id);
@@ -49,20 +49,12 @@ public static partial class Modelos
             Diz(pediu && !ruim && nada && usou && !c.Chave.IsVisible, $"{id}: pede a chave: {Sim(pediu)}, recusa a errada (\"{porque}\"), guarda a certa e já passa a usar: {Sim(usou)}"); c.Menu.Fechar();
         }
 
-        // NVIDIA com a imagem fora do ar: a chave fica, e a pessoa sabe o motivo; o pedido desiste na hora
-        s.SemImagem = true; var (salva, motivo) = await c.Chave.Conferir!(Servico.Achar("nvidia"), Simulador.SenhaNvidia); m.Cfg.Conexao = "nvidia"; k.Agente.Recomecar(); var relogio = System.Diagnostics.Stopwatch.StartNew(); var cega = await m.Pedir("oi"); double demorou = relogio.Elapsed.TotalSeconds; s.SemImagem = false;
-        Diz(salva && m.Contas.Tem("nvidia") && motivo.Contains("imagem") && cega?.Final == Final.Falhou && cega.Falar.Contains("fora do ar") && demorou < 3, $"NVIDIA sem imagem: chave salva: {Sim(salva)}; \"{motivo}\"; o pedido desiste em {demorou:0.0} s");
-
-        // grátis no OpenRouter: avisa no menu e diz quando está cheio
-        m.Cfg.Conexao = "openrouter"; m.Cfg.Escolher("openrouter", "gratis"); k.Agente.Recomecar(); await Menu(); var avisa = c.Menu.Nota; if (foto != null) Fotografar(c.Menu, foto + "-gratis"); c.Menu.Fechar(); double gg = k.Gasto; bool livre = await Tarefa("de graça"); foreach (int _ in Enumerable.Range(0, 3)) s.Falhas.Enqueue(429); var cheio = await m.Pedir("cheio"); s.Falhas.Clear(); m.Cfg.Escolher("openrouter", "luna");
-        Diz(avisa.Contains("50 pedidos") && livre && k.Gasto == gg && cheio?.Final == Final.Limite && cheio.Falar.Contains("grátis"), $"grátis: avisa o limite, faz a tarefa sem gastar: {Sim(livre)}; cheio: \"{cheio?.Falar}\"{m.ErrosDoSimulador}");
-
         // cada serviço faz a mesma tarefa
-        foreach (var id in new[] { "claude", "nvidia" })
+        foreach (var id in new[] { "claude" })
         {
             m.Cfg.Conexao = id; bool todos = true; double g0 = k.Gasto; var modelos = Receita.Todas[id];
             foreach (var r in modelos) { m.Cfg.Escolher(id, r.Id); k.Agente.Recomecar(); bool ok = await Tarefa($"tarefa {id} {r.Id}") && s.Servico == id && s.Modelo == r.Modelo; todos &= ok; if (!ok) Diz(false, $"{id}/{r.Id}: {p.Acertos}/2 alvos, {k.Ultimo}{m.ErrosDoSimulador}"); }
-            double g = k.Gasto - g0; Diz(todos && (id == "claude" ? g > 0 : g == 0), $"{id}: {modelos.Length} modelos veem a tela, clicam e escrevem em 3 voltas; gasto contado: US$ {g:0.0000}");
+            double g = k.Gasto - g0; Diz(todos && g > 0, $"{id}: {modelos.Length} modelos veem a tela, clicam e escrevem em 3 voltas; gasto contado: US$ {g:0.0000}");
         }
         double Claude(string modelo) => CerebroClaude.Preco(modelo, 1000, 2000, 400, 300);
         Diz(Math.Abs(Claude("opus") - (1000 * 4 + 2000 * 0.2 + 400 * 5 + 300 * 20) / 1e6) < 1e-9 && Math.Abs(Claude("haiku") - (1000 * 0.1 + 2000 * 0.01 + 400 * 0.125 + 300 * 0.5) / 1e6) < 1e-9, $"preço do Claude pela tabela: Opus US$ {Claude("opus"):0.00000}, Haiku US$ {Claude("haiku"):0.00000}");
@@ -74,20 +66,20 @@ public static partial class Modelos
         s.Impostor = true; await Menu(); Tocar(Linha("chatgpt")); bool barrou = await Ate(() => c.Barra.Aviso.Contains("não confere"), 6000); s.Impostor = false; Diz(negou && barrou && !m.Contas.Tem("chatgpt") && m.Cfg.Conexao == "claude", $"ChatGPT: entrada cancelada avisa: {Sim(negou)}, identidade falsa é recusada: {Sim(barrou)}, nada salvo");
         await Menu(); Tocar(Linha("chatgpt")); bool entrou = await Ate(() => m.Cfg.Conexao == "chatgpt" && m.Contas.DoPlano.Count > 0 && c.Menu.Modelos.Count() == 2, 8000);
         Diz(entrou && pagina.Contains("conectado") && c.Menu.Nota.Contains("seu plano"), $"ChatGPT: entrar pelo navegador conecta: {Sim(entrou)}; modelos do plano: {string.Join(", ", m.Contas.DoPlano.Select(r => r.Rotulo))}; explica o plano na primeira vez"); if (foto != null) Fotografar(c.Menu, foto + "-menu-chatgpt"); c.Menu.Fechar();
-        double antes = k.Gasto; bool fez = await Tarefa("pelo plano"); Diz(fez && s.Servico == "chatgpt" && s.Modelo == "gpt-6.1-terra" && k.Gasto == antes, $"ChatGPT: a tarefa roda no plano, sem gastar crédito: {Sim(fez)}{(fez ? "" : $" | {k.Ultimo}{m.ErrosDoSimulador}")}");
+        double antes = k.Gasto; bool fez = await Tarefa("pelo plano"); Diz(fez && s.Servico == "chatgpt" && s.Modelo == "gpt-6-luna" && s.Esforco == "none" && k.Gasto == antes, $"ChatGPT: a tarefa roda no plano, sem gastar crédito: {Sim(fez)}{(fez ? "" : $" | {k.Ultimo}{m.ErrosDoSimulador}")}");
         s.VidaDoAcesso = 1; int r0 = s.Renovacoes; await m.Contas.ChatGPT.Entrar(default); await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => m.Contas.ChatGPT.Renovar(default))); int r1 = s.Renovacoes - r0; s.VidaDoAcesso = 3600; fez = await Tarefa("depois de vencer"); Diz(fez && r1 is >= 1 and <= 5 && s.Renovacoes > r0 + 0, $"ChatGPT: acesso vencido se renova sozinho, uma renovação por vez ({s.Renovacoes - r0}), e a tarefa segue: {Sim(fez)}");
         bool saiu = await m.Contas.SairDoChatGPT(); Diz(saiu && s.Revogados == 1 && !m.Contas.Tem("chatgpt"), "ChatGPT: trocar de conta cancela o acesso antigo no servidor");
 
         // personalidade chega a todos
         bool jeito = true; const string ajuste = "Me chama de chefe e fala \"arretado\"";
         await Menu(); c.Menu.Jeito.Focus(); c.Menu.Jeito.Text = ajuste; c.Menu.Fechar(); bool salvou = Config.Abrir(m.Cfg.Arquivo).Personalidade == ajuste;
-        foreach (var id in new[] { "openrouter", "claude", "nvidia" }) { m.Cfg.Conexao = id; k.Agente.Recomecar(); s.Pensa = _ => Agir("", "feito", "Arretado, chefe."); await m.Pedir("oi " + id); jeito &= s.Servico == id && s.Jeito.Contains(ajuste) && s.Jeito.Contains("Você tem gosto e opinião"); }
-        Diz(salvou && jeito, $"personalidade escrita no menu fica salva: {Sim(salvou)} e vai para os 3 serviços: {Sim(jeito)}");
+        foreach (var id in new[] { "openrouter", "claude" }) { m.Cfg.Conexao = id; k.Agente.Recomecar(); s.Pensa = _ => Agir("", "feito", "Arretado, chefe."); await m.Pedir("oi " + id); jeito &= s.Servico == id && s.Jeito.Contains(ajuste) && s.Jeito.Contains("Você tem gosto e opinião"); }
+        Diz(salvou && jeito, $"personalidade escrita no menu fica salva: {Sim(salvou)} e vai para os 2 serviços: {Sim(jeito)}");
 
         // disco
-        var cofre = IoPath.Combine(pasta, "contas"); using (var d = new Contas(cofre, s.Porta)) { d.Guardar("claude", Simulador.SenhaClaude); d.Guardar("nvidia", Simulador.SenhaNvidia); d.ChatGPT.Navegador = u => _ = web.GetStringAsync(u); await d.ChatGPT.Entrar(default); }
-        var cru = Directory.GetFiles(cofre).Select(File.ReadAllBytes).ToArray(); bool escondida = cru.All(b => !Encoding.UTF8.GetString(b).Contains("simulada") && !Encoding.UTF8.GetString(b).Contains("renova-") && !Encoding.Unicode.GetString(b).Contains("simulada")); using var de = new Contas(cofre, s.Porta); Diz(cru.Length == 3 && escondida && de.Tem("claude") && de.Tem("nvidia") && de.Tem("chatgpt") && !de.TemVoz, $"credenciais em {cru.Length} arquivos cifrados, um por serviço, lidas de volta");
-        Diz(s.Erros.IsEmpty, "formato dos quatro serviços segue a documentação" + m.ErrosDoSimulador); p.Close();
+        var cofre = IoPath.Combine(pasta, "contas"); using (var d = new Contas(cofre, s.Porta)) { d.Guardar("claude", Simulador.SenhaClaude); File.WriteAllText(IoPath.Combine(cofre, "chave-nvidia.bin"), "velha"); d.ChatGPT.Navegador = u => _ = web.GetStringAsync(u); await d.ChatGPT.Entrar(default); }
+        var cru = Directory.GetFiles(cofre).Select(File.ReadAllBytes).ToArray(); bool escondida = cru.All(b => !Encoding.UTF8.GetString(b).Contains("simulada") && !Encoding.UTF8.GetString(b).Contains("renova-") && !Encoding.Unicode.GetString(b).Contains("simulada")); using var de = new Contas(cofre, s.Porta); Diz(cru.Length == 3 && escondida && de.Tem("claude") && !File.Exists(IoPath.Combine(cofre, "chave-nvidia.bin")) && de.Tem("chatgpt") && !de.TemVoz, $"credenciais em {cru.Length} arquivos cifrados, um por serviço, lidas de volta");
+        Diz(s.Erros.IsEmpty, "formato dos três serviços segue a documentação" + m.ErrosDoSimulador); p.Close();
     }
     static void Fotografar(Window w, string arq) { w.UpdateLayout(); var r = new RenderTargetBitmap((int)(w.ActualWidth * 2), (int)(w.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32); r.Render(w); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r)); using var f = File.Create(arq + ".png"); e.Save(f); }
 
@@ -130,6 +122,23 @@ public static partial class Modelos
     }
 
     // ---------- abrir já ouvindo ----------
+    /// <summary>A resposta cresce na tela enquanto é escrita, sem o balão pular, e o arco gira em volta da setinha enquanto o modelo pensa.</summary>
+    static async Task AoVivo(string pasta)
+    {
+        var p = new Painel(); p.Show(); await Task.Delay(400); await p.Zerar(); using (var m = new Mesa(pasta))
+        {
+            var (s, c, k) = (m.S, m.C, m.K); const string tudo = "O jazz nasceu em Nova Orleans, misturando blues, ragtime e marchas de rua, e cresceu improvisando. Se quiser começar por um disco só, vá de Kind of Blue.";
+            s.PrimeiroMs = 700; s.PedacosPorSegundo = 25; s.Pensa = _ => $$$"""{"acoes":[],"situacao":"feito","onde":[0,0],"falar":"{{{tudo}}}"}""";
+            var vistos = new List<string>(); var lugares = new HashSet<(int, int)>(); int girou = 0; double primeiro = 0; var rel = Stopwatch.StartNew(); c.AoReceber!("de onde veio o jazz?");
+            while (rel.ElapsedMilliseconds < 9000 && (k.Agente.Ocupado || rel.ElapsedMilliseconds < 400)) { if (c.Ponteiro.Girando) girou++; var t = c.Balao.Texto; if (t.Length > 0 && (vistos.Count == 0 || vistos[^1] != t)) { if (vistos.Count == 0) primeiro = rel.Elapsed.TotalMilliseconds; vistos.Add(t); } if (c.Balao.Onde is { } o) lugares.Add((o.X, o.Y)); await Task.Delay(15); }
+            double fim = rel.Elapsed.TotalMilliseconds; await Task.Delay(300); Diz(vistos.Count >= 4 && primeiro < fim - 300 && c.Balao.Texto == tudo && lugares.Count <= 2 && k.Ultimo?.Final == Final.Feito, $"resposta ao vivo: primeiras palavras em {primeiro:F0} ms, completa em {fim:F0} ms, {vistos.Count} atualizações, balão em {lugares.Count} lugar(es), texto final certo: {Sim(c.Balao.Texto == tudo)}");
+            Diz(girou > 5 && !c.Ponteiro.Girando, $"o arco gira em volta da setinha enquanto pensa ({girou} vezes visto, animações do Windows: {(Tema.Animar ? "ligadas" : "desligadas")}) e some depois");
+            c.CalarBalao(); s.PedacosPorSegundo = 400; s.PrimeiroMs = 100; bool cedo = false; s.Pensa = _ => """{"acoes":[{"t":"teclas","teclas":"f15"}],"situacao":"feito","falar":"Pronto, está feito agora."}"""; c.AoReceber!("aperta aquela tecla lá"); while (k.Agente.Ocupado || k.Ultimo == null) { if (c.Balao.Texto.Length > 0 && s.Pensou == 0) cedo = true; await Task.Delay(10); } await Task.Delay(300);
+            Diz(!cedo && c.Balao.Texto.StartsWith("Pronto"), $"com ação junto, a fala espera a ação terminar: \"{c.Balao.Texto}\"{m.ErrosDoSimulador}");
+        }
+        p.Close();
+    }
+
     static async Task Abertura(string pasta)
     {
         var p = new Painel(); p.Show(); await Task.Delay(400); await p.Zerar(); nint meu = new System.Windows.Interop.WindowInteropHelper(p).Handle;

@@ -10,7 +10,7 @@ namespace Snapdive.Testes;
 /// <summary>As outras conexões, imitadas pela documentação de cada serviço. Campo ou ordem fora da regra vira erro, como no serviço real.</summary>
 public sealed partial class Simulador
 {
-    public const string SenhaClaude = "sk-ant-simulada", SenhaNvidia = "nvapi-simulada";
+    public const string SenhaClaude = "sk-ant-simulada";
     /// <summary>Último serviço que respondeu.</summary>
     public string Servico { get; private set; } = "";
     public string Jeito { get; private set; } = "";
@@ -37,7 +37,6 @@ public sealed partial class Simulador
             if (c.Request.Headers["anthropic-version"] != "2026-10-21") { Erros.Enqueue("claude: anthropic-version"); await Erro(c, 400, "version"); return true; }
             if (p == "/claude/v1/models") await Texto(c, 200, """{"data":[{"type":"model","id":"claude-opus-5-6"}],"has_more":true}"""); else await Fluxo(c, "claude", DoClaude, FalaClaude); return true;
         }
-        if (p.StartsWith("/nvidia/")) { if (auth != "Bearer " + SenhaNvidia) await Texto(c, 401, """{"status":401,"title":"Unauthorized","detail":"Authentication failed"}"""); else if (SemImagem) { using var l = new System.IO.StreamReader(c.Request.InputStream); if ((await l.ReadToEndAsync()).Contains("\"image_url\"")) await Texto(c, 503, """{"error":{"message":"content safety screening is temporarily unavailable"}}"""); else await Texto(c, 200, """{"choices":[{"message":{"role":"assistant","content":"o"}}]}"""); } else await Fluxo(c, "nvidia", DaNvidia, FalaNvidia); return true; }
         if (p.StartsWith("/chatgpt/"))
         {
             if (_acesso.Length == 0 || auth != "Bearer " + _acesso) { await Texto(c, 401, """{"error":{"code":"subscription_sharing_invalid_user","message":"invalid"}}"""); return true; }
@@ -48,21 +47,18 @@ public sealed partial class Simulador
         return false;
     }
 
-    async Task Fluxo(HttpListenerContext c, string quem, Func<JsonElement, Recebido?> ler, Func<Func<string, Task>, string, Task> falar)
+    async Task Fluxo(HttpListenerContext c, string quem, Func<JsonElement, Recebido> ler, Func<Func<string, Task>, string, Task> falar)
     {
-        using var j = await JsonDocument.ParseAsync(c.Request.InputStream); Recebido? r; Servico = quem;
+        using var j = await JsonDocument.ParseAsync(c.Request.InputStream); Recebido r; Servico = quem;
         try { r = ler(j.RootElement); }
         catch (Exception e) when (e is FormatException or KeyNotFoundException or InvalidOperationException or JsonException) { Erros.Enqueue($"{quem}: {e.Message}"); await Erro(c, 400, e.Message); return; }
-        if (r == null) { await Texto(c, 200, """{"id":"x","choices":[{"message":{"role":"assistant","content":"o"}}]}"""); return; }     // só a conferência da chave
         Pedido = r.Pedido; Interlocked.Increment(ref Pensou); c.Response.ContentType = "text/event-stream"; c.Response.SendChunked = true;
         if (Falhas.TryDequeue(out int f) && f > 0) { await Erro(c, f, "falha simulada"); return; }
         async Task Ev(string s) { await c.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(s + "\n\n")); await c.Response.OutputStream.FlushAsync(); }
         var args = NaEscala(Pensa(r)); await Task.Delay(PrimeiroMs, _fim.Token); await falar(Ev, args);
     }
-    /// <summary>A NVIDIA com a parte de imagem fora do ar.</summary>
-    public bool SemImagem { get; set; }
-    /// <summary>Gemini e Nemotron medem de 0 a 1000 numa tela de 1600.</summary>
-    string NaEscala(string t) => Modelo.StartsWith("gemini") || Modelo.Contains("nemotron") ? System.Text.RegularExpressions.Regex.Replace(t, "\"([xy])\":(\\d+)", x => $"\"{x.Groups[1].Value}\":{(int.Parse(x.Groups[2].Value) / 1.6).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}") : t;
+    /// <summary>Os Gemini medem de 0 a 1000 numa tela de 1600.</summary>
+    string NaEscala(string t) => Modelo.StartsWith("gemini") ? System.Text.RegularExpressions.Regex.Replace(t, "\"([xy])\":(\\d+)", x => $"\"{x.Groups[1].Value}\":{(int.Parse(x.Groups[2].Value) / 1.6).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}") : t;
     static IEnumerable<string> Pedacos(string s) { for (int i = 0; i < s.Length; i += 9) yield return s.Substring(i, Math.Min(9, s.Length - i)); }
     static string Q(string s) => JsonSerializer.Serialize(s);
 
@@ -113,47 +109,13 @@ public sealed partial class Simulador
         await E("content_block_stop", ",\"index\":1"); await E("message_delta", ",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":300}"); await E("message_stop", "");
     }
 
-    // ---------- NVIDIA ----------
-
-    static readonly HashSet<string> CamposNvidia = ["model", "stream", "max_tokens", "chat_template_kwargs", "tool_choice", "tools", "messages"];
-    Recebido? DaNvidia(JsonElement b)
-    {
-        foreach (var p in b.EnumerateObject()) Exige(CamposNvidia.Contains(p.Name), "campo desconhecido: " + p.Name);
-        Modelo = b.GetProperty("model").GetString()!; Exige(Modelo.StartsWith("nvidia/nemotron-"), "model"); if (!b.TryGetProperty("tools", out var ts)) return null;
-        foreach (var t in ts.EnumerateArray()) Exige(t.GetProperty("type").GetString() == "function" && t.GetProperty("function").GetProperty("parameters").GetProperty("type").GetString() == "object", "ferramenta precisa ser aninhada");
-        var r = new Resumo(); HashSet<string> abertas = []; bool primeira = true;
-        foreach (var m in b.GetProperty("messages").EnumerateArray())
-        {
-            var papel = m.GetProperty("role").GetString(); Exige(primeira == (papel == "system"), "system vai primeiro"); primeira = false; Exige(papel is "tool" or "system" || abertas.Count == 0, "chamada sem resultado");
-            switch (papel)
-            {
-                case "system": Jeito = m.GetProperty("content").GetString()!; break;
-                case "tool": Exige(abertas.Remove(m.GetProperty("tool_call_id").GetString()!), "resultado sem chamada"); r.Resultado(m.GetProperty("content").GetString()!); break;
-                case "assistant": if (m.TryGetProperty("tool_calls", out var cs)) foreach (var x in cs.EnumerateArray()) { using (JsonDocument.Parse(x.GetProperty("function").GetProperty("arguments").GetString()!)) { } abertas.Add(x.GetProperty("id").GetString()!); } break;
-                case "user":
-                    foreach (var q in m.GetProperty("content").EnumerateArray())
-                        if (q.GetProperty("type").GetString() == "text") r.Texto(q.GetProperty("text").GetString()!); else { var u = q.GetProperty("image_url").GetProperty("url").GetString()!; Exige(u.StartsWith("data:image/jpeg;base64,"), "image_url"); r.Imagem(u[23..]); }
-                    break;
-                default: throw new FormatException("papel desconhecido");
-            }
-        }
-        return r.Fim();
-    }
-    static async Task FalaNvidia(Func<string, Task> ev, string args)
-    {
-        Task D(string delta, string fim = "null") => ev($$$"""data: {"id":"c","object":"chat.completion.chunk","choices":[{"index":0,"delta":{{{delta}}},"finish_reason":{{{fim}}}}]}""");
-        await D("""{"role":"assistant","content":""}"""); await D("""{"tool_calls":[{"index":0,"id":"chatcmpl-tool-1","type":"function","function":{"name":"agir","arguments":""}}]}""");
-        foreach (var p in Pedacos(args)) await D($$$"""{"tool_calls":[{"index":0,"function":{"arguments":{{{Q(p)}}}}}]}""");
-        await D("{}", "\"tool_calls\""); await ev("data: [DONE]");
-    }
-
     // ---------- plano do ChatGPT ----------
 
     static readonly HashSet<string> CamposPlano = ["model", "instructions", "input", "tools", "tool_choice", "reasoning", "stream", "store"];
     Recebido DoPlano(JsonElement b)
     {
         foreach (var p in b.EnumerateObject()) Exige(CamposPlano.Contains(p.Name), "o plano não aceita: " + p.Name);
-        Exige(!b.GetProperty("store").GetBoolean() && b.GetProperty("stream").GetBoolean(), "store/stream"); Modelo = b.GetProperty("model").GetString()!; Exige(Modelo is "gpt-6.1-terra" or "gpt-6-luna", "model"); Jeito = b.GetProperty("instructions").GetString()!;
+        Exige(!b.GetProperty("store").GetBoolean() && b.GetProperty("stream").GetBoolean(), "store/stream"); Modelo = b.GetProperty("model").GetString()!; Exige(Modelo is "gpt-6.1-terra" or "gpt-6-luna", "model"); Jeito = b.GetProperty("instructions").GetString()!; Esforco = b.GetProperty("reasoning").GetProperty("effort").GetString()!;
         string grupo = ""; foreach (var t in b.GetProperty("tools").EnumerateArray()) { Exige(t.GetProperty("type").GetString() == "namespace" && t.GetProperty("tools")[0].GetProperty("type").GetString() == "function", "função fora de namespace"); Exige(t.GetProperty("tools")[0].GetProperty("strict").ValueKind == JsonValueKind.False, "strict"); grupo = t.GetProperty("name").GetString()!; }
         var r = new Resumo(); HashSet<string> abertas = [];
         foreach (var i in b.GetProperty("input").EnumerateArray())

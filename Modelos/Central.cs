@@ -146,7 +146,7 @@ public sealed class Central : IDisposable
         try
         {
             var resta = await _contas.Rede(s.Id).Conferir(v, CancellationToken.None);
-            _contas.Guardar(s.Id, v); if (await _contas.Rede(s.Id).SemImagem(v, CancellationToken.None) is { } porque) return (true, porque);
+            _contas.Guardar(s.Id, v);
             return (true, resta is { } r ? Tr("Chave salva. Restam US$ {0:0.00} no limite dela.", r) : Tr("Chave salva."));
         }
         catch (FalhaModelo f) { return (false, f.Message); }
@@ -182,9 +182,9 @@ public sealed class Central : IDisposable
     EstadoMenu Situacao()
     {
         bool plano = _config.Conexao == "chatgpt" && _contas.ChatGPT.Dentro; var s = Servico.Achar(_config.Conexao);
-        string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : _contas.Atual(_config) is { Gratis: false, Id: "nemotron" } ? Tr("Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.") : _contas.Atual(_config)?.Gratis == true ? Tr("Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.") : Tr(s.Aviso);
+        string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : Tr(s.Aviso);
         return new(_config.Conexao, [.. Servico.Todos.Select(x => new Opcao(x.Id, x.Nome, Tr(x.Curto), _contas.Tem(x.Id)))],
-            [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Gratis ? Tr("Grátis") : r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
+            [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
             _config.AbrirOuvindo && _contas.TemVoz, _contas.TemVoz ? Tr("Desliga sozinha após {0:0} min sem uso. É cobrada por minuto.", _config.MinutosSemFala) : Tr("A voz precisa da chave do OpenRouter. Sem ela, dá para digitar."), _config.Personalidade, (_config.AcessoTotal ? Tr("Acesso total") + " · " : "") + Tr("{0} hoje", Caixa.Dolar(_caixa.Hoje)), _config.Idioma);
     }
 
@@ -240,6 +240,7 @@ public sealed class Central : IDisposable
     {
         if (_saindo) return;
         if (Falas.Despedida(texto, true)) { Descansar(); return; }
+        if (Procurando && Falas.Parada(texto)) { _vez++; Agente.Esquecer(); return; }
         if ((Agente.Ocupado || Fazendo) && Falas.Parada(texto)) { _c.Parar(); return; }
         if (Instante(texto, false) || Rotineiro(texto)) return;
         if (!_contas.Tem(_config.Conexao)) { _c.Barra.Campo.Text = texto; _c.Menu.Abrir(_c.Barra.Area); return; }
@@ -250,7 +251,7 @@ public sealed class Central : IDisposable
             return;
         }
         if (Agente.Ocupado) { Agente.Acrescentar(texto); return; }
-        await Fazer(texto);
+        if (!await Clicou(texto, texto)) await Fazer(texto);
     }
 
     // ---------- na hora, sem modelo ----------
@@ -266,12 +267,32 @@ public sealed class Central : IDisposable
     bool Instante(string texto, bool porVoz)
     {
         if (Conhece(texto, porVoz) is not { } i) return false;
-        _vez++; _emVista = null; Agente.Esquecer(); _c.CalarBalao(); _c.Cartao.Fechar(); Ultimo = null; _rapido = Fazer(); return true;
+        Ja(i, texto); return true;
+    }
+    void Ja(Imediato i, string texto)
+    {
+        _vez++; _emVista = null; Agente.Esquecer(); _c.CalarBalao(); _c.Cartao.Fechar(); Ultimo = null; _rapido = Fazer();
         async Task Fazer()
         {
             _c.Trava.NovaTarefa(); _c.NovoAssunto(); var fim = await _c.Executar(i.Nome, [i.Acoes]); Ultimo = new(fim switch { Fim.Completo => Final.Feito, Fim.Parado or Fim.Usuario => Final.Parado, _ => Final.Falhou }, ""); _ultimoUso = Environment.TickCount64;
             if (fim == Fim.Completo) { _ultimo = (i, Environment.TickCount64); Agente.Soube($"O usuário pediu \"{texto.Trim()}\" e o app já fez, sem você: {i.Nome}."); Contar("Terminei.", false); }
         }
+    }
+
+    /// <summary>"Clica em Entrar": se há um só Entrar na tela, a setinha vai direto. Enquanto procura, o cérebro já começa a pensar, para nada atrasar se não achar.</summary>
+    async Task<bool> Clicou(string texto, string pensa)
+    {
+        if (Instantaneo.Clicar(texto) is not { } alvo) return false;
+        Procurando = true; try { return await Clicou(alvo, texto, pensa); } finally { Procurando = false; }
+    }
+    internal bool Procurando { get; private set; }
+    async Task<bool> Clicou((string Nome, bool Guia) alvo, string texto, string pensa)
+    {
+        Ultimo = null; int eu = _vez; var h = _c.DoUsuario; var procura = Task.Run(() => AVista.Achar(alvo.Nome, alvo.Guia, h, CancellationToken.None));
+        if (await Task.WhenAny(procura, Task.Delay(130)) != procura) Agente.Adiantar(pensa, true);
+        var achou = await procura; if (eu != _vez) return true;      // você mandou parar, ou já pediu outra coisa
+        if (achou is not { } p || Agente.Ocupado || Fazendo || _c.DoUsuario != h) return false;
+        Ja(new(Tr("Clicar em {0}", alvo.Nome), [new Clique(p)]), texto); return true;
     }
 
     /// <summary>"Salva como rotina X" e "roda a rotina X". Falso se não é isso, ou se é melhor o cérebro responder.</summary>
@@ -421,7 +442,7 @@ public sealed class Central : IDisposable
     async void Comecar()
     {
         var t = Texto(); _fala.Clear(); _delegou = false; if (Instante(t, true) || Rotineiro(t)) return;
-        await Fazer(t);
+        if (!await Clicou(t, t)) await Fazer(t);
     }
 
     // ---------- voz que só ouve ----------
@@ -460,7 +481,7 @@ public sealed class Central : IDisposable
     {
         var resto = Escuta.Resto(texto, _entregue);
         if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2 || Conhece(resto, true) != null || Memoria.Pedido(resto) != null) return;
-        _pronta = texto; _adiantado = Marca + resto; Agente.Adiantar(_adiantado);
+        _pronta = texto; _adiantado = Marca + resto; Agente.Adiantar(_adiantado, true);
     }
 
     /// <summary>A frase acabou e o texto não muda mais.</summary>
@@ -483,8 +504,9 @@ public sealed class Central : IDisposable
         }
         else if (Agente.Ocupado) Agente.Acrescentar(Marca + resto);
         else if (_aguardaResposta && r != null) Responder(resto);
-        else if (_emVista != null || !Instante(resto, true) && !Rotineiro(resto)) Avaliar(resto, false);
+        else if (_emVista != null || !Instante(resto, true) && !Rotineiro(resto)) OuAvaliar(resto);
         async void Responder(string t) => await Fazer(t);
+        async void OuAvaliar(string t) { if (_emVista != null || !await Clicou(t, _adiantado.Length > 0 ? _adiantado : Marca + t)) Avaliar(t, false); }
     }
 
     /// <summary>O cérebro vê se é com ele antes de qualquer coisa se mexer. Fala que chega durante a avaliação se junta ao pedido.</summary>

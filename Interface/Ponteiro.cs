@@ -14,6 +14,9 @@ public sealed class Ponteiro : JanelaFlutuante
 {
     const int Meio = 24;
     readonly Ellipse _anel = new() { Width = 34, Height = 34, Stroke = Tema.Pincel(Tema.Roxo), StrokeThickness = 2.5, Opacity = 0, RenderTransformOrigin = new(0.5, 0.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>Gira em volta da setinha enquanto o modelo pensa: o PC nunca parece parado.</summary>
+    readonly System.Windows.Shapes.Path _gira = new() { Data = Geometry.Parse("M 13,0 A 13,13 0 0 1 26,13"), Stroke = Tema.Pincel(Tema.Roxo), StrokeThickness = 3, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 26, Height = 26, Visibility = Visibility.Hidden, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, RenderTransformOrigin = new(0.5, 0.5) };
+    readonly RotateTransform _volta = new(); volatile bool _pensa;
     readonly ScaleTransform _abre = new(0.3, 0.3);
     long _alvo, _cliques, _vistos;
     TimeSpan _antes;
@@ -24,29 +27,37 @@ public sealed class Ponteiro : JanelaFlutuante
 
     public Ponteiro() : base(true)
     {
-        Title = "Snapdive · clique"; Width = Height = 2 * Meio; _anel.RenderTransform = _abre; Content = new Grid { Children = { _anel } };
+        Title = "Snapdive · clique"; Width = Height = 2 * Meio; _anel.RenderTransform = _abre; _gira.RenderTransform = _volta; Content = new Grid { Children = { _gira, _anel } };
     }
 
     /// <summary>Podem ser chamados de qualquer thread; nunca esperam.</summary>
     public void Ir(Pt p) => Interlocked.Exchange(ref _alvo, ((long)p.X << 32) | (uint)p.Y);
+    public void Pensar(bool sim) => _pensa = sim;
+    internal bool Girando => IsVisible && _gira.Visibility == Visibility.Visible;
     public void Apertar(bool sim) { if (sim) Interlocked.Increment(ref _cliques); }
 
     public void Ligar()
     {
         if (Ligado) return;
         Ligado = true; Vestir(); _antes = default; _vistos = Interlocked.Read(ref _cliques);
-        if (Tema.Animar) CompositionTarget.Rendering += Passo;
+        CompositionTarget.Rendering += Passo;      // mesmo com as animações do Windows desligadas: isto diz o que está acontecendo, não é enfeite
     }
 
     public void Desligar()
     {
         if (!Ligado) return;
-        Ligado = false; Restaurar(); CompositionTarget.Rendering -= Passo; Hide();
+        Ligado = false; _pensa = false; _gira.Visibility = Visibility.Hidden; Restaurar(); CompositionTarget.Rendering -= Passo; Hide();
     }
 
     void Passo(object? quem, EventArgs e)
     {
         var agora = ((RenderingEventArgs)e).RenderingTime; if (agora == _antes) return; _antes = agora;
+        if (_pensa)
+        {
+            Win32.GetCursorPos(out var m); int k = (int)(Meio * Escala); if (!IsVisible) Show(); _gira.Visibility = Visibility.Visible; _volta.Angle = agora.TotalMilliseconds * 0.42 % 360;
+            Colocar(m.X - k + (int)(7 * Escala), m.Y - k + (int)(9 * Escala)); return;                 // o meio do desenho da setinha
+        }
+        if (_gira.Visibility == Visibility.Visible) { _gira.Visibility = Visibility.Hidden; Hide(); }
         long c = Interlocked.Read(ref _cliques); if (c == _vistos) return;
         _vistos = c; long v = Interlocked.Read(ref _alvo); int b = (int)(Meio * Escala);
         if (!IsVisible) Show();

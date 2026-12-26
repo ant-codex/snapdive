@@ -14,10 +14,12 @@ Talk or type, and it uses your Windows PC for you: opens apps, clicks, writes, p
 - **Long tasks.** It compares pages, keeps notes along the way and saves tables, texts and pictures in `Documents\Snapdive`.
 - **It follows along.** Ask it to watch while you use the PC: it teaches step by step, corrects you, or counts your squats on camera.
 - **Works with your files.** It finds, reads, edits, moves and organizes files without clicking through Explorer.
-- **Short commands are instant.** "Next tab", "volume up", "scroll down" and "open Calculator" run in a fraction of a second, with no model and no cost.
+- **You see everything happen.** The arrow goes to the icon on the taskbar or in the Start menu and clicks it. To open a site, it goes to the browser and types the address. Nothing pops up out of nowhere.
+- **Short commands are instant.** "Next tab", "go to the YouTube tab", "click Sign in", "volume up" and "scroll down" take a fraction of a second, with no model and no cost.
+- **Answers appear as they are written.** While the model thinks, a purple arc spins around the arrow.
 - **Learns routines.** After a task works, say "save this as the report routine". Then "run the report routine" repeats it without a model.
 - **Live captions.** It captions and translates what the PC is playing or what the microphone hears.
-- **You choose the brain.** ChatGPT, Claude, Antigravity, OpenRouter or NVIDIA Nemotron, with your own account or key.
+- **You choose the brain.** ChatGPT, Claude, Antigravity or OpenRouter, with your own account or key.
 - **Ten languages.** English, Portuguese, Spanish, French, German, Italian, Russian, Japanese, Korean and Chinese. It follows Windows, and you can switch in the menu.
 - **It asks before anything serious.** Sending, buying, deleting and installing need your yes.
 
@@ -44,15 +46,12 @@ Open Snapdive and click **"…"** on the pill.
 | Antigravity | Google's official [Antigravity](https://antigravity.google) program, signed in with your account | no | Your plan's limit |
 | Claude API | [Anthropic key](https://platform.claude.com/settings/keys) | no | API credits |
 | OpenRouter | [OpenRouter key](https://openrouter.ai/settings/keys) | yes | OpenRouter credits |
-| NVIDIA Nemotron | [NVIDIA key](https://build.nvidia.com/settings/api-keys) | no | Free to try |
 
 Voice always uses the OpenRouter key, even when another model does the thinking. Without it, just type.
 
 **Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. Using a plan inside another app is not something Anthropic or Google officially confirm as allowed, so they may limit it. The API key is the safe route.
 
-**Free on OpenRouter:** pick "Free" under OpenRouter in the menu. It tries one free model after another. The limit is 50 requests a day (1,000 if you have ever bought US$ 10 in credits), it is often full, and it only suits short tasks. Whoever answers may keep the image of your screen.
-
-**NVIDIA:** free access logs what it receives, and that includes the image of your screen. Don't use it with anything private.
+**Which is fastest:** measured in December 2026, Haiku on a Claude account and GPT-6 Luna on OpenRouter start acting in about 1 second. Luna on a ChatGPT account takes 1.5 to 2.5 seconds, and Antigravity 2 to 3.
 
 ## Use
 
@@ -80,7 +79,7 @@ By default Snapdive has normal access. In **More options → Access** you can sw
 - Routines and notes stay on your PC, encrypted by your Windows account. You can delete them in **More options**.
 - Keys stay in `%USERPROFILE%\.snapdive`, encrypted by your Windows account.
 - There is a daily and a monthly spending limit under **More options**. Voice turns off by itself after 3 idle minutes.
-- Claude API spending is worked out from the price list. Usage of ChatGPT, NVIDIA and plan accounts is not shown.
+- Claude API spending is worked out from the price list. Usage of ChatGPT and plan accounts is not shown.
 
 ## Known limits
 
@@ -106,8 +105,8 @@ Tests run against a local simulator of the services and cost nothing. They use t
 .\bin\Release\net10.0-windows\Snapdive.exe --autoteste-modelos result.txt --grupo linguas
 ```
 
-Other groups: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`, `arquivos`, `acesso`, `contas`, `rapidos`, `rotinas`, `escondidos`, `contagem`.
+Other groups: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `avista`, `voz`, `escuta`, `trava`, `gasto`, `arquivos`, `acesso`, `contas`, `rapidos`, `rotinas`, `escondidos`, `contagem`.
 
 ## License
 
-[MIT](LICENSE). Independent project, not affiliated with OpenAI, Anthropic, Google, OpenRouter or NVIDIA.
+[MIT](LICENSE). Independent project, not affiliated with OpenAI, Anthropic, Google or OpenRouter.

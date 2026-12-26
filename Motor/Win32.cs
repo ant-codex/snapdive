@@ -77,6 +77,7 @@ internal static class Win32
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(nint h, char[] nome, int max);
     public static string Classe(nint h) { var t = new char[100]; return new string(t, 0, GetClassNameW(h, t, t.Length)); }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string? classe, string? titulo);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(nint h);
     [DllImport("user32.dll")] public static extern bool PostMessageW(nint h, uint msg, nint w, nint l);
 
     public static bool JanelaEhNossa(nint h) { GetWindowThreadProcessId(h, out var pid); return h != 0 && pid == (uint)Environment.ProcessId; }

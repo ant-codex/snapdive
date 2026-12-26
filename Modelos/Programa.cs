@@ -14,7 +14,7 @@ public abstract class Programa : IDisposable
     static readonly TimeSpan Silencio = TimeSpan.FromSeconds(90);
 
     readonly SemaphoreSlim _vez = new(1, 1); readonly string _pasta; readonly int? _porta; readonly bool _descartavel;
-    string _instrucoes = "", _jeito = ""; string? _ancora; int _telas; bool _aberta, _usada;
+    string _instrucoes = "", _jeito = ""; string? _ancora; bool _cortada; int _telas; bool _aberta, _usada;
 
     protected Programa(Servico servico, string? pasta, int? porta)
     {
@@ -83,11 +83,11 @@ public abstract class Programa : IDisposable
         await _vez.WaitAsync(ct);
         try
         {
-            bool serve = _aberta && _instrucoes == instrucoes && _jeito == Jeito(r) && _telas < MaxTelas; int k = serve && _ancora != null ? Ultimo(itens, _ancora) : -1;
-            if (!serve || _usada && k < 0) { await Comecar(r, instrucoes, ct); k = -1; }
-            var blocos = Blocos(itens.Skip(k + 1).ToList(), k < 0); _telas += blocos.Count(b => b.Jpeg != null); _usada = true; _ancora = null;
+            bool serve = _aberta && _instrucoes == instrucoes && _jeito == Jeito(r) && _telas < MaxTelas; int k = serve && _ancora != null ? Ultimo(itens, _ancora) : -1; var ancora = _ancora; bool nova = serve && ancora == null && _cortada;
+            if (!serve || _usada && k < 0 && !nova) { await Comecar(r, instrucoes, ct); k = -1; }
+            var blocos = Blocos(itens.Skip(k + 1).ToList(), k < 0); if (_cortada) blocos.Insert(0, new("[Snapdive] O que veio antes foi cortado no meio. Vale só o que segue:")); _cortada = false; _telas += blocos.Count(b => b.Jpeg != null); _usada = true; _ancora = null;
             try { await Perguntar(r, blocos, aoPedaco, ct); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { bool parou = false; try { parou = await Parar(); } catch (Exception e) when (e is IOException or FalhaModelo or InvalidOperationException or OperationCanceledException) { } if (!parou) Soltar(); throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { bool parou = false; try { parou = await Parar(); } catch (Exception e) when (e is IOException or FalhaModelo or InvalidOperationException or OperationCanceledException) { } if (!parou) Soltar(); else (_ancora, _cortada) = (k >= 0 ? ancora : null, true); throw; }      // a conversa continua servindo: reabrir custava de 0,7 a 2 s
             catch (Exception e) when (e is IOException or InvalidOperationException or JsonException or KeyNotFoundException) { Soltar(); throw new FalhaModelo(Tr("O programa oficial fechou no meio: {0}.", Servico.Nome), tentarDeNovo: true); }
             catch (FalhaModelo) { Soltar(); throw; }
         }
@@ -95,7 +95,7 @@ public abstract class Programa : IDisposable
     }
     async Task Comecar(Receita r, string instrucoes, CancellationToken ct)
     {
-        (_aberta, _usada, _telas, _ancora) = (false, false, 0, null);
+        (_aberta, _usada, _telas, _ancora, _cortada) = (false, false, 0, null, false);
         try { await Abrir(r, instrucoes, ct); } catch (Exception e) when (e is IOException or InvalidOperationException or JsonException or KeyNotFoundException) { Soltar(); throw new FalhaModelo(Tr("O programa oficial não respondeu: {0}.", Servico.Nome), tentarDeNovo: true); } catch { Soltar(); throw; }
         (_aberta, _instrucoes, _jeito) = (true, instrucoes, Jeito(r));
     }
@@ -303,15 +303,15 @@ public sealed class ProgramaAntigravity(string? pasta, int? porta) : Programa(Se
 public sealed class CerebroPrograma(Programa programa, Rede rede, Receita receita, Seguranca.Caixa caixa, string jeito) : Cerebro(rede, receita, caixa, jeito)
 {
     protected override string Caminho => throw new NotSupportedException(); protected override string Corpo(Receita r, IReadOnlyList<string> itens) => throw new NotSupportedException(); protected override void Evento(Receita r, JsonElement e, Leitura l) => throw new NotSupportedException();
-    /// <summary>Cada pergunta conta no plano da pessoa: nada de pensar antes de a frase acabar.</summary>
+    /// <summary>Cada pergunta conta no plano da pessoa: só pensa antes quando a frase parece completa.</summary>
     public override bool Adianta => false;
     readonly Receita _minha = receita;
     string Ordens => Instrucoes + $"\n\nComo responder aqui\n- Você não tem ferramentas. Onde está escrito \"chamar agir\", escreva só um objeto JSON com os campos de agir, começando em {{ e terminando em }}, sem cerca de código e sem nada em volta, mesmo quando for só falar.\n- {Acoes.Descricao}\n- Esquema dos campos: {Campos.ReplaceLineEndings("")}";
     public Task Aquecer() => programa.Aquecer(_minha, Ordens);
 
-    protected override async Task<Decisao> Uma(Receita r, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)
+    protected override async Task<Decisao> Uma(Receita r, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, Action<Dizendo>? aoFalar, CancellationToken ct)
     {
-        var leitor = new LeitorAcoes(aoNome, aoAcao); var so = new Miolo(leitor.Alimentar); var cru = new StringBuilder();
+        var leitor = new LeitorAcoes(aoNome, aoAcao, aoFalar); var so = new Miolo(leitor.Alimentar); var cru = new StringBuilder();
         await programa.Pensar(r, Ordens, itens, t => { cru.Append(t); so.Alimentar(t); }, ct);
         if (leitor.Vazio) { var fala = cru.ToString().Trim(); programa.Respondeu(Disse(fala)); return new(null, "", fala, 0); }
         if (!so.Fechou) throw new FalhaModelo(Cortada, tentarDeNovo: true);

@@ -156,8 +156,6 @@
  "Com a sua conta": "Dein Konto",
  "Chave da Anthropic": "Anthropic-Schlüssel",
  "Uma chave, com voz": "Ein Schlüssel, mit Stimme",
- "Chave grátis da NVIDIA": "Kostenloser NVIDIA-Schlüssel",
- "A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.": "NVIDIA speichert, was es im kostenlosen Zugang erhält, auch das Bild deines Bildschirms. Nutze es nicht mit privaten Inhalten.",
  "Entre na sua conta do ChatGPT pelo menu.": "Melde dich im Menü bei ChatGPT an.",
  "Falta a chave: {0}.": "Schlüssel fehlt: {0}.",
  "Sem conexão com {0}.": "Keine Verbindung zu {0}.",
@@ -336,9 +334,5 @@
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Wähle ein offenes Programm, dann sieht und nutzt er nur dieses. Passwort-Programme bleiben immer verborgen.",
  "Só vejo e uso: {0}": "Ich sehe und nutze nur: {0}",
  "Programas": "Programme",
- "Grátis": "Kostenlos",
- "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "Die kostenlosen Modelle sind gerade voll, oder das kostenlose Tageslimit ist erreicht. Versuche es später oder wähle ein anderes im Menü.",
- "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "Der Bilddienst von NVIDIA ist gerade ausgefallen. Dein Schlüssel stimmt; nutze vorerst eine andere Verbindung.",
- "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "Kostenloses Modell: 50 Anfragen pro Tag (1.000, wenn du schon einmal 10 US$ Guthaben gekauft hast), und der Anbieter darf das Bild deines Bildschirms speichern. Nicht für Privates nutzen.",
- "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "Schnell und günstig für einen Klick oder kurze Aufgaben. Bei langen verliert es den Faden: nimm dann GPT-6 Luna."
+ "Clicar em {0}": "Auf {0} klicken"
 }

@@ -156,8 +156,6 @@
  "Com a sua conta": "Your account",
  "Chave da Anthropic": "Anthropic key",
  "Uma chave, com voz": "One key, voice included",
- "Chave grátis da NVIDIA": "Free NVIDIA key",
- "A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.": "NVIDIA logs what it receives on free access, and that includes the image of your screen. Don't use it with anything private.",
  "Entre na sua conta do ChatGPT pelo menu.": "Sign in to your ChatGPT account from the menu.",
  "Falta a chave: {0}.": "Key missing: {0}.",
  "Sem conexão com {0}.": "No connection to {0}.",
@@ -336,9 +334,5 @@
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Pick an open app and it only sees and uses that one. Password apps always stay hidden.",
  "Só vejo e uso: {0}": "I only see and use: {0}",
  "Programas": "Apps",
- "Grátis": "Free",
- "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "The free models are full right now, or today's free limit ran out. Try again later or pick another one in the menu.",
- "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "NVIDIA's image service is down right now. Your key is fine; use another connection for now.",
- "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "Free model: limited to 50 requests a day (1,000 if you've ever bought US$ 10 in credits), and the provider may keep the image of your screen. Don't use it with anything private.",
- "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "Fast and cheap for a click or a short task. It gets lost in long ones: use GPT-6 Luna for those."
+ "Clicar em {0}": "Click {0}"
 }

@@ -47,7 +47,7 @@ public sealed class Chave(string? arquivo)
         }
     }
 
-    public void Apagar() { lock (_um) { _valor = null; if (arquivo != null) File.Delete(arquivo); } }
+    public void Apagar() { lock (_um) { _valor = null; if (File.Exists(arquivo)) File.Delete(arquivo); } }
 }
 
 /// <summary>Um serviço de modelos. Endereço fixo no código: nenhum pedido vai para outro lugar.</summary>
@@ -64,8 +64,6 @@ public sealed record Servico(string Id, string Nome, string Curto, string Endere
             TrDepois("Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.")) { Conta = true },
         new("claude", "Claude API", TrDepois("Chave da Anthropic"), "https://api.anthropic.com/", "https://platform.claude.com/settings/keys", "sk-ant-"),
         new("openrouter", "OpenRouter", TrDepois("Uma chave, com voz"), "https://openrouter.ai/api/", "https://openrouter.ai/settings/keys", "sk-or-"),
-        new("nvidia", "NVIDIA Nemotron", TrDepois("Chave grátis da NVIDIA"), "https://integrate.api.nvidia.com/", "https://build.nvidia.com/settings/api-keys", "nvapi-",
-            TrDepois("A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.")),
     ];
     public static Servico Achar(string id) => Todos.FirstOrDefault(s => s.Id == id) ?? Todos.First(s => s.Id == "openrouter");
     /// <summary>Entra com a conta da pessoa pelo programa oficial, em vez de uma chave. "PaginaDaChave" é onde se baixa o programa.</summary>
@@ -107,10 +105,10 @@ public sealed class Rede : IDisposable
         var req = new HttpRequestMessage(metodo, new Uri(Base, caminho)); Assinar(req, chave);
         if (corpo != null) { req.Content = new StringContent(corpo, Encoding.UTF8, "application/json"); req.Headers.Accept.ParseAdd("text/event-stream"); }
         HttpResponseMessage r;
-        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct); prazo.CancelAfter(Servico.Id == "nvidia" ? 10000 : prazoMs > 0 ? prazoMs : 30000);      // a NVIDIA fora do ar não responde nada
+        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct); prazo.CancelAfter(prazoMs > 0 ? prazoMs : 30000);
         try { r = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, prazo.Token); }
         catch (HttpRequestException) { throw new FalhaModelo(Tr("Sem conexão com {0}.", Servico.Nome), tentarDeNovo: true); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FalhaModelo(Tr("{0} não respondeu a tempo.", Servico.Nome), tentarDeNovo: prazoMs > 0 && Servico.Id != "nvidia", talvezCobrado: true); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FalhaModelo(Tr("{0} não respondeu a tempo.", Servico.Nome), tentarDeNovo: prazoMs > 0, talvezCobrado: true); }
         if (r.IsSuccessStatusCode) return r;
         using (r)
         {
@@ -151,7 +149,6 @@ public sealed class Rede : IDisposable
         if (codigo.EndsWith("user_not_eligible")) return new(Tr("Sua conta do ChatGPT não pode ser usada em outros apps."));
         if (http == 400 && detalhe.Contains("credit balance", StringComparison.OrdinalIgnoreCase)) return new(Tr("Sem saldo: {0}.", s.Nome), limite: true);
         if (http == 400 && detalhe.Contains("retention", StringComparison.OrdinalIgnoreCase)) return new(Tr("Este modelo exige guardar dados por 30 dias, e a sua conta não permite. Escolha outro no menu."));
-        if (http == 503 && detalhe.Contains("screening", StringComparison.OrdinalIgnoreCase)) return new(Tr("A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto."));
         return http switch
         {
             401 when plano => new(Tr("O ChatGPT pediu para entrar de novo. Abra o menu.")),
@@ -170,29 +167,16 @@ public sealed class Rede : IDisposable
     /// <summary>Confere a chave sem gastar. Devolve quanto falta do limite dela, ou null se o serviço não diz.</summary>
     public async Task<double?> Conferir(string chave, CancellationToken ct)
     {
-        switch (Servico.Id)
-        {
-            case "claude": using (await Enviar(HttpMethod.Get, "v1/models?limit=1", null, ct, chave)) return null;
-            // a lista de modelos da NVIDIA abre sem chave: só um pedido de verdade prova que ela vale
-            case "nvidia": using (await Enviar(HttpMethod.Post, "v1/chat/completions", $$"""{"model":"{{Receita.Todas["nvidia"][0].Modelo}}","messages":[{"role":"user","content":"oi"}],"max_tokens":1}""", ct, chave)) return null;
-        }
+        if (Servico.Id == "claude") using (await Enviar(HttpMethod.Get, "v1/models?limit=1", null, ct, chave)) return null;
         using var r = await Enviar(HttpMethod.Get, "v1/key", null, ct, chave);
         using var j = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
         return j.RootElement.GetProperty("data").TryGetProperty("limit_remaining", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
     }
 
-    /// <summary>Confere se o modelo está enxergando: na NVIDIA o texto pode funcionar com a imagem fora do ar. Devolve o motivo, ou nulo se está tudo bem.</summary>
-    public async Task<string?> SemImagem(string chave, CancellationToken ct)
-    {
-        if (Servico.Id != "nvidia") return null; var foto = Convert.ToBase64String(new Motor.Quadro(64, 64, 256, new byte[64 * 256]).Jpeg());
-        try { using (await Enviar(HttpMethod.Post, "v1/chat/completions", $$$"""{"model":"{{{Receita.Todas["nvidia"][0].Modelo}}}","messages":[{"role":"user","content":[{"type":"text","text":"oi"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,{{{foto}}}"}}]}],"max_tokens":1}""", ct, chave)) return null; }
-        catch (FalhaModelo f) { return f.Message; }
-    }
-
     /// <summary>Deixa a conexão aberta para o primeiro pedido não pagar o aperto de mão.</summary>
     public async void Aquecer()
     {
-        if (Credencial == null || Servico.Id == "nvidia") return;
+        if (Credencial == null) return;
         try { using var r = await Enviar(HttpMethod.Get, Servico.Id == "openrouter" ? "v1/key" : "v1/models", null, new CancellationTokenSource(8000).Token); }
         catch (Exception e) when (e is FalhaModelo or OperationCanceledException or JsonException or HttpRequestException or IOException) { }
     }

@@ -10,7 +10,8 @@ public abstract record Acao
     /// <summary>O modelo avisou que esta ação tem consequência: o que vai acontecer, para você autorizar.</summary>
     public string? Aviso { get; init; }
 }
-public sealed record Clique(Pt Em, bool Direito = false, int Vezes = 1) : Acao;
+/// <param name="Ctrl">Com Ctrl. Na barra de tarefas, traz a última janela usada de um programa que tem várias.</param>
+public sealed record Clique(Pt Em, bool Direito = false, int Vezes = 1, bool Ctrl = false) : Acao;
 public sealed record Traco(IReadOnlyList<Pt> Pontos, int MinimoMs = 25) : Acao;
 public sealed record Rolar(Pt Em, int Passos) : Acao;
 public sealed record Digitar(string Texto) : Acao;
@@ -31,6 +32,8 @@ public sealed class Maos
 {
     public int IntervaloMs { get; init; } = 50;
     public int TeclaMs { get; init; } = 4;
+    /// <summary>O tempo máximo que a setinha leva andando até o alvo. Perto, leva menos; o caminho cabe quase todo no intervalo entre ações.</summary>
+    public int CaminhoMs { get; init; } = 150;
     /// <summary>Trava opcional: só aperta onde a função permitir.</summary>
     public Func<Pt, bool>? PodeApertar { get; init; }
     public Func<bool>? PodeDigitar { get; init; }
@@ -60,7 +63,7 @@ public sealed class Maos
                 foreach (var a in acoes)
                 {
                     ct.ThrowIfCancellationRequested();
-                    if (Inicio(a) is { } p) Ir(p);
+                    if (Inicio(a) is { } p) Andar(p, ct);
                     if (Antes != null)
                     {
                         Ate(relogio, livre - _conferencia, ct);           // confere dentro do intervalo, sem perder o ritmo
@@ -91,7 +94,8 @@ public sealed class Maos
                 for (int i = 0; i < c.Vezes; i++)
                 {
                     if (i > 0) Pausa(40, ct);
-                    Apertar(c.Em, c.Direito); Pausa(20, ct); SoltarMouse();
+                    if (c.Ctrl) { Tecla(17, false); _teclas.Add(17); Pausa(12, ct); }
+                    Apertar(c.Em, c.Direito); Pausa(20, ct); SoltarMouse(); if (c.Ctrl) { Pausa(12, ct); SoltarTeclas(); }
                 }
                 break;
             case Traco t: Tracar(t, ct); break;
@@ -180,6 +184,22 @@ public sealed class Maos
     }
 
     void Ir(Pt p) { Mover(p); AoMover?.Invoke(p); }
+
+    /// <summary>Vai até o alvo e mostra a escolha, sem clicar: a confirmação vem do teclado.</summary>
+    public void Apontar(Pt em, CancellationToken ct) { Andar(em, ct); AoApertar?.Invoke(true); Pausa(40, ct); AoApertar?.Invoke(false); }
+
+    /// <summary>Vai até o alvo andando, para a pessoa ver de onde veio e aonde foi.</summary>
+    public void Andar(Pt para, CancellationToken ct)
+    {
+        GetCursorPos(out var m); Pt de = new(m.X, m.Y); double longe = Dist(de, para), ms = Math.Min(CaminhoMs, 25 + longe * 0.2);
+        if (longe > 6 && CaminhoMs > 0)
+            for (var r = Stopwatch.StartNew(); r.Elapsed.TotalMilliseconds is var t && t < ms;)
+            {
+                double f = 1 - Math.Pow(1 - t / ms, 3); Ir(new((int)Math.Round(de.X + (para.X - de.X) * f), (int)Math.Round(de.Y + (para.Y - de.Y) * f)));      // sai rápido e chega devagar
+                Pausa(6, ct);
+            }
+        Ir(para);
+    }
 
     public static void Mover(Pt p)
     {

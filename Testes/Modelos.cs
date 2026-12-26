@@ -57,6 +57,8 @@ public static partial class Modelos
                     case "conexoes": await Ligacoes(t, foto); break;
                     case "balao": await Baloes(t); break;
                     case "abrir": await Abertura(t); break;
+                    case "avista": await AVistas(t); break;
+                    case "aovivo": await AoVivo(t); break;
                     case "digitar": await Digitacao(); break;
                     case "cantos": await Cantos(); break;
                     case "frente": await Frente(t); break;
@@ -92,6 +94,9 @@ public static partial class Modelos
             tudo &= nome == "Nome com \"aspas\" e }" && a.Count == 3 && a[0].Contains("a } ] {") && a[2].EndsWith("{\"a\":[{}]}}");
         }
         Diz(tudo, "ações lidas no meio do fluxo, com 40 tamanhos de pedaço");
+        List<Dizendo> Ditas(string texto, int n) { var l = new List<Dizendo>(); var x = new LeitorAcoes(_ => { }, _ => { }, l.Add); for (int i = 0; i < texto.Length; i += n) x.Alimentar(texto.Substring(i, Math.Min(n, texto.Length - i))); return l; }
+        const string fala = """{"acoes":[],"situacao":"feito","onde":[120,340],"falar":"Ol\u00e1! \"Paris\", chefe."}"""; bool vivo = true; for (int n = 1; n <= 20; n++) { var l = Ditas(fala, n); vivo &= l.Count > 0 && l[^1] == new Dizendo("Olá! \"Paris\", chefe.", 120, 340) && l.Zip(l.Skip(1)).All(p => p.Second.Texto.StartsWith(p.First.Texto)); }
+        Diz(vivo && Ditas(fala, 1).Count > 15 && Ditas("""{"acoes":[{"t":"teclas"}],"situacao":"feito","falar":"Pronto"}""", 1).Count == 0 && Ditas("""{"acoes":[],"situacao":"perguntar","falar":"Qual?"}""", 1).Count == 0, "fala entregue enquanto é escrita, com o ponto dela; com ação ou pergunta, só no fim");
 
         bool teclas = Acoes.LerTeclas("ctrl+shift+s") is [17, 16, 83] && Acoes.LerTeclas("volume+") is [175] && Acoes.LerTeclas("ctrl++") is [17, 187] && Acoes.LerTeclas("F11") is [122];
         bool recusa = false; try { Acoes.LerTeclas("ctrl+banana"); } catch (ArgumentException) { recusa = true; }
@@ -144,7 +149,7 @@ public static partial class Modelos
             C = new(Cfg); K = new(C, Cfg, Contas, Cx, IoPath.Combine(pasta, "som" + Guid.NewGuid().ToString("N")[..6]), som);
             C.Barra.Mostrar(Cfg);
         }
-        public async Task<Desfecho?> Pedir(string t, int ms = 15000) { C.AoReceber!(t); await Task.Delay(30); await Ate(() => !K.Agente.Ocupado, ms); await Task.Delay(30); return K.Ultimo; }
+        public async Task<Desfecho?> Pedir(string t, int ms = 15000) { C.AoReceber!(t); await Task.Delay(30); await Ate(() => !K.Agente.Ocupado && !K.Procurando, ms); await Task.Delay(30); return K.Ultimo; }
         public string ErrosDoSimulador => S.Erros.IsEmpty ? "" : " | SIMULADOR RECLAMOU: " + string.Join("; ", S.Erros);
         public void Dispose() { K.Dispose(); C.Dispose(); Contas.Dispose(); S.Dispose(); }
     }

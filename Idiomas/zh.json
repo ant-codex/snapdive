@@ -156,8 +156,6 @@
  "Com a sua conta": "用你的账户登录",
  "Chave da Anthropic": "Anthropic 密钥",
  "Uma chave, com voz": "一个密钥，含语音",
- "Chave grátis da NVIDIA": "NVIDIA 免费密钥",
- "A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.": "NVIDIA 会记录免费访问中收到的内容，包括你的屏幕图像。请勿用于私人内容。",
  "Entre na sua conta do ChatGPT pelo menu.": "请从菜单登录你的 ChatGPT 账户。",
  "Falta a chave: {0}.": "缺少密钥：{0}。",
  "Sem conexão com {0}.": "无法连接 {0}。",
@@ -336,9 +334,5 @@
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "选择一个已打开的程序后，它只会看到并使用该程序。密码管理程序始终隐藏。",
  "Só vejo e uso: {0}": "只查看和使用：{0}",
  "Programas": "程序",
- "Grátis": "免费",
- "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "免费模型现在已满，或今天的免费额度已用完。请稍后再试，或在菜单中选择其他模型。",
- "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "NVIDIA 的图像服务目前中断。你的密钥没问题，请先使用其他连接。",
- "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "免费模型：每天限 50 次请求（若曾购买 10 美元额度则为 1,000 次），且提供方可能保存你的屏幕图像。请勿用于任何私人内容。",
- "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "单次点击或短任务又快又便宜。长任务容易迷路，建议用 GPT-6 Luna。"
+ "Clicar em {0}": "点击 {0}"
 }

@@ -18,8 +18,6 @@ public sealed record Receita(string Id, string Rotulo, string Modelo, string Esf
             new("terra", "GPT-6.1 Terra (mais preciso)", "openai/gpt-6.1-terra", "none", "fast", 0.01, true),
             new("sol", "GPT-6.2 Sol (mais caro)", "openai/gpt-6.2-sol", "low", "ultrafast", 0.04, true),
             new("flash", "DeepSeek V4.1 Flash (barato)", "deepseek/deepseek-v4.1-flash-1214", "none", "ultrafast", 0.005),
-            new("nemotron", "Nemotron 3.5 Super VL (barato)", "nvidia/nemotron-3.5-super-vl", "none", null, 0.002),
-            new("gratis", "Grátis (automático)", "nvidia/nemotron-3.5-super-vl:free", "none", null, 0) { Reservas = ["particle-ai/particle-1:free"] },      // os Gemma grátis erravam a altura do clique
         ],
         ["claude"] =
         [
@@ -29,9 +27,9 @@ public sealed record Receita(string Id, string Rotulo, string Modelo, string Esf
         ],
         ["claude-conta"] =
         [
+            new("haiku", "Haiku (rápido)", "haiku", "low", null, 0),
             new("sonnet", "Sonnet (equilibrado)", "sonnet", "low", null, 0),
             new("opus", "Opus (mais capaz)", "opus", "low", null, 0),
-            new("haiku", "Haiku (gasta menos do plano)", "haiku", "low", null, 0),
         ],
         ["antigravity"] =
         [
@@ -40,19 +38,11 @@ public sealed record Receita(string Id, string Rotulo, string Modelo, string Esf
             new("sonnet", "Claude Sonnet 5.5", "claude-sonnet-5-5", "low", null, 0),
             new("opus", "Claude Opus 5.5", "claude-opus-5-5", "low", null, 0),
         ],
-        ["nvidia"] =
-        [
-            new("super", "Nemotron 3.5 Super VL", "nvidia/nemotron-3.5-super-vl-120b-a12b", "none", null, 0),
-        ],
     };
     /// <summary>O nome sem a explicação entre parênteses.</summary>
     public string Nome => Rotulo.Split(" (")[0];
-    /// <summary>Modelos que o OpenRouter tenta em seguida se o primeiro não puder atender.</summary>
-    public string[] Reservas { get; init; } = [];
-    /// <summary>Sem custo no OpenRouter: tem limite por dia, e quem atende pode guardar o que recebe.</summary>
-    public bool Gratis => Modelo.EndsWith(":free");
-    /// <summary>Estes respondem de 0 a 1000 e misturam as duas escalas se a gente pede pixels: a mesma tela saía certa num pedido e deslocada no outro.</summary>
-    public bool EmMil => Modelo.StartsWith("gemini") || Modelo.Contains("nemotron");
+    /// <summary>Os Gemini respondem de 0 a 1000 e misturam as duas escalas se a gente pede pixels: a mesma tela saía certa num pedido e deslocada no outro.</summary>
+    public bool EmMil => Modelo.StartsWith("gemini");
 }
 
 /// <summary>Uma decisão do cérebro. Chamada nula: respondeu só com texto.</summary>
@@ -76,7 +66,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         Entenda antes de agir
         - Quando o pedido descreve algo sem dizer o nome (a música de um filme ou de um meme, "aquele site de…", o ator de…), descubra primeiro com o que você sabe qual é a coisa exata e aja sobre ela. Nunca pesquise as palavras do pedido se você já sabe a resposta.
         - Música de um filme é a que marcou o filme, com o nome dela e de quem canta, e não uma que só tem o mesmo título. Exemplo: a de Top Gun é Danger Zone, do Kenny Loggins.
-        - Escreva o nome exato em "tarefa" e na busca. Se o usuário corrigir, troque na hora. Só pesquise para descobrir quando você realmente não souber.
+        - Escreva o nome exato em "plano" e use na busca. Se o usuário corrigir, troque na hora. Só pesquise para descobrir quando você realmente não souber.
 
         Desenhar
         - Pedido para desenhar, sem dizer onde: desenhe por cima da tela com "mostrar" e forma "desenho". Se pedir no Paint ou em outro programa, use "tracar" com o programa aberto.
@@ -155,12 +145,12 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
     public static string Disse(string texto) => $$"""{"type":"message","role":"assistant","content":[{"type":"output_text","text":{{J(texto)}}}]}""";
 
     /// <summary>Repete falhas passageiras até duas vezes, mas só se nenhuma ação tiver saído ainda.</summary>
-    public async Task<Decisao> Pensar(IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)
+    public async Task<Decisao> Pensar(IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct, Action<Dizendo>? aoFalar = null)
     {
         bool saiu = false; var r = receita ?? await Escolher(ct);
         if (r.Esforco == "low" && PedeDesenho(itens)) r = r with { Esforco = "medium" };      // desenho bom precisa de planejamento; o resto segue rápido
         for (int t = 0; ; t++)
-            try { return await Uma(r, itens, aoNome, a => { saiu = true; aoAcao(a); }, ct); }
+            try { return await Uma(r, itens, aoNome, a => { saiu = true; aoAcao(a); }, aoFalar, ct); }
             catch (FalhaModelo f) when (f.TentarDeNovo && !saiu && t < 2 && (f.Espera ?? TimeSpan.Zero) <= TimeSpan.FromSeconds(4)) { await Task.Delay(f.Espera ?? TimeSpan.FromMilliseconds(400 << t), ct); }
     }
     /// <summary>O último pedido da pessoa é para desenhar.</summary>
@@ -185,20 +175,19 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
 
     /// <summary>As coordenadas dele vão de 0 a 1000 numa imagem quadrada, em vez de pixels.</summary>
     public bool Mil => receita?.EmMil == true;
-    /// <summary>Vale começar a pensar com a frase ainda pela metade.</summary>
+    /// <summary>Vale começar a pensar com a frase ainda pela metade. Quando ela parece completa, todos começam.</summary>
     public virtual bool Adianta => true;
 
     /// <summary>Quanto um modelo que responde sem pensar pode ficar mudo antes do primeiro sinal. O normal é 1 a 2 s: passou disso, travou lá, e pedir de novo sai mais rápido.</summary>
     internal static int MudoMs = 12000;
-    protected virtual async Task<Decisao> Uma(Receita receita, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)
+    protected virtual async Task<Decisao> Uma(Receita receita, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, Action<Dizendo>? aoFalar, CancellationToken ct)
     {
         using var reserva = receita.Palpite == 0 ? null : caixa.Reservar(rede.Servico.Id + receita.Id, receita.Palpite);   // sem fechar (cancelada, cortada), vale o custo provável
         int mudo = receita.Esforco == "none" ? MudoMs : 25000; HttpResponseMessage r;
         try { r = await rede.Enviar(HttpMethod.Post, Caminho, Corpo(receita, itens), ct, prazoMs: mudo); }
-        catch (FalhaModelo f) when (receita.Gratis && (f.TentarDeNovo || f.TalvezCobrado)) { throw new FalhaModelo(Tr("Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu."), limite: true); }
         catch (FalhaModelo f) when (!f.TalvezCobrado) { reserva?.Soltar(); throw; }
         using var resposta = r;
-        var l = new Leitura(new LeitorAcoes(aoNome, aoAcao));
+        var l = new Leitura(new LeitorAcoes(aoNome, aoAcao, aoFalar));
         using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
@@ -221,7 +210,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         if (!l.Terminou && !l.Inteira) throw new FalhaModelo(Tr("A conexão caiu no meio da resposta."), tentarDeNovo: true);
         return new(l.Leitor.Vazio ? null : l.Chamada, l.Leitor.Vazio ? "" : Abrir(l.Leitor.Tudo, aoAcao), l.Texto.ToString(), reserva?.Fechar(l.Custo) ?? 0);
     }
-    /// <summary>O Nemotron às vezes manda "acoes" como um texto com a lista dentro. Sem abrir o texto, nada era feito e ele dizia que fez.</summary>
+    /// <summary>Há modelo que manda "acoes" como um texto com a lista dentro. Sem abrir o texto, nada era feito e ele dizia que fez.</summary>
     internal static string Abrir(string tudo, Action<string> aoAcao)
     {
         try
@@ -259,8 +248,7 @@ public sealed class CerebroResponses(Rede rede, Receita? receita, Caixa caixa, s
         else
         {
             b.Append($"\"session_id\":\"{_sessao}\",\"max_output_tokens\":8000,\"tools\":[{f}],"); if (r.Camada != null) b.Append($"\"service_tier\":\"{r.Camada}\",");
-            if (r.Reservas.Length > 0) b.Append($"\"models\":{JsonSerializer.Serialize(r.Reservas.Prepend(r.Modelo))},");
-            if (!r.Gratis) b.Append(r.SoOpenAI ? "\"provider\":{\"only\":[\"openai\"]}," : "\"provider\":{\"data_collection\":\"deny\"},");   // a imagem da sua tela não vai para quem guarda dados
+            b.Append(r.SoOpenAI ? "\"provider\":{\"only\":[\"openai\"]}," : "\"provider\":{\"data_collection\":\"deny\"},");   // a imagem da sua tela não vai para quem guarda dados
         }
         b.Append("\"input\":["); const string chamada = "{\"type\":\"function_call\",";
         return b.AppendJoin(',', Plano ? itens.Select(i => i.StartsWith(chamada) ? $"{chamada}\"namespace\":\"{Grupo}\",{i[chamada.Length..]}" : i) : itens).Append("]}").ToString();
@@ -350,45 +338,5 @@ public sealed class CerebroClaude(Rede rede, Receita receita, Caixa caixa, strin
     {
         var (e, s, cache) = id switch { "opus" => (4.0, 20.0, 0.05), "sonnet" => (2.0, 10.0, 0.05), _ => entrada + lido + gravado > 100000 ? (0.5, 2.5, 0.1) : (0.1, 0.5, 0.1) };
         return (entrada * e + lido * e * cache + gravado * e * 1.25 + saida * s) / 1e6;
-    }
-}
-
-/// <summary>Chat Completions: os Nemotron no endereço da NVIDIA.</summary>
-public sealed class CerebroChat(Rede rede, Receita receita, Caixa caixa, string jeito) : Cerebro(rede, receita, caixa, jeito)
-{
-    protected override string Caminho => "v1/chat/completions";
-
-    static string Mensagem(string t)
-    {
-        using var d = JsonDocument.Parse(t); var i = d.RootElement;
-        switch (Txt(i, "type"))
-        {
-            case "function_call": return $$$"""{"role":"assistant","content":null,"tool_calls":[{"id":{{{J(Txt(i, "call_id")!)}}},"type":"function","function":{"name":"{{{Acoes.Nome}}}","arguments":{{{J(Txt(i, "arguments")!)}}}}}]}""";
-            case "function_call_output": return $$"""{"role":"tool","tool_call_id":{{J(Txt(i, "call_id")!)}},"content":{{J(Txt(i, "output")!)}}}""";
-        }
-        var c = i.GetProperty("content"); if (Txt(i, "role") != "user") return $$"""{"role":"assistant","content":{{J(Txt(c[0], "text") ?? "")}}}""";
-        return $$"""{"role":"user","content":[{{string.Join(',', c.EnumerateArray().Select(p => Txt(p, "text") is { } s ? $$"""{"type":"text","text":{{J(s)}}}""" : $$$"""{"type":"image_url","image_url":{"url":"{{{Txt(p, "image_url")}}}"}}"""))}}]}""";
-    }
-
-    protected override string Corpo(Receita r, IReadOnlyList<string> itens) => $$$$"""
-        {"model":"{{{{r.Modelo}}}}","stream":true,"max_tokens":8000,"chat_template_kwargs":{"enable_thinking":false},"tool_choice":"auto","tools":[{"type":"function","function":{"name":"{{{{Acoes.Nome}}}}","description":{{{{J(Acoes.Descricao + " Use sempre, mesmo quando for só falar.")}}}},"parameters":{{{{Campos}}}}}}],"messages":[{"role":"system","content":{{{{J(Instrucoes)}}}}},{{{{string.Join(',', itens.Select(Mensagem))}}}}]}
-        """;
-
-    protected override void Evento(Receita r, JsonElement e, Leitura l)
-    {
-        if (e.TryGetProperty("error", out var erro) && erro.ValueKind != JsonValueKind.Null) throw new FalhaModelo(Tr("O modelo falhou.") + " " + Txt(erro, "message"), tentarDeNovo: true);
-        if (!e.TryGetProperty("choices", out var cs) || cs.GetArrayLength() == 0) return;          // só a contagem de tokens
-        var c = cs[0];
-        if (c.TryGetProperty("delta", out var d))
-        {
-            l.Texto.Append(Txt(d, "content"));
-            if (d.TryGetProperty("tool_calls", out var ts) && ts.ValueKind == JsonValueKind.Array)
-                foreach (var t in ts.EnumerateArray())
-                {
-                    var n = Num(t, "index").ToString(); l.Item ??= n; if (l.Item != n) continue;
-                    l.Chamada ??= Txt(t, "id"); if (t.TryGetProperty("function", out var f)) l.Leitor.Alimentar(Txt(f, "arguments") ?? "");
-                }
-        }
-        switch (Txt(c, "finish_reason")) { case "length": throw new FalhaModelo(Cortada); case { }: l.Chamada ??= l.Leitor.Vazio ? null : "call_1"; l.Terminou = true; break; }
     }
 }

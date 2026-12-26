@@ -10,7 +10,7 @@ public sealed class Contas : IDisposable
 {
     readonly Dictionary<string, Chave> _chaves = []; readonly Dictionary<string, Rede> _redes = []; readonly Dictionary<string, Programa> _programas = [];
     public ContaChatGPT ChatGPT { get; }
-    /// <summary>Modelos que o plano da pessoa no ChatGPT oferece, na ordem da OpenAI.</summary>
+    /// <summary>Modelos que o plano da pessoa no ChatGPT oferece: os rápidos primeiro, o resto na ordem da OpenAI.</summary>
     public IReadOnlyList<Receita> DoPlano { get; private set; } = [];
     public bool Simulado { get; }
 
@@ -18,6 +18,7 @@ public sealed class Contas : IDisposable
     public Contas(string? pasta, int? portaSimulador = null)
     {
         Simulado = portaSimulador != null; string? Em(string n) => pasta == null ? null : Path.Combine(pasta, n);
+        if (pasta != null) new Chave(Em("chave-nvidia.bin")).Apagar();      // a conexão com a NVIDIA saiu na 1.4: a chave dela não fica no disco
         ChatGPT = new(new Chave(Em("chatgpt.bin")), portaSimulador);
         foreach (var s in Servico.Todos)
         {
@@ -46,7 +47,7 @@ public sealed class Contas : IDisposable
         var jeito = c.Personalidade; var rede = Rede(c.Conexao);
         if (c.Conexao == "chatgpt") return new CerebroResponses(rede, Atual(c), caixa, jeito, async ct => { await CarregarPlano(ct); return Atual(c) ?? throw new FalhaModelo(Tr("O seu plano do ChatGPT não ofereceu nenhum modelo.")); });
         var r = Atual(c)!; if (_programas.TryGetValue(c.Conexao, out var p)) return new CerebroPrograma(p, rede, r, caixa, jeito);
-        return c.Conexao switch { "claude" => new CerebroClaude(rede, r, caixa, jeito), "nvidia" => new CerebroChat(rede, r, caixa, jeito), _ => new CerebroResponses(rede, r, caixa, jeito) };
+        return c.Conexao == "claude" ? new CerebroClaude(rede, r, caixa, jeito) : new CerebroResponses(rede, r, caixa, jeito);
     }
 
     /// <summary>Pergunta à OpenAI quais modelos o plano oferece.</summary>
@@ -57,10 +58,10 @@ public sealed class Contas : IDisposable
         try
         {
             using var j = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct)); static string T(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-            foreach (var m in j.RootElement.GetProperty("models").EnumerateArray()) if (T(m, "visibility") == "list" && T(m, "slug") is { Length: > 0 } s) l.Add(new(s, T(m, "display_name") is { Length: > 0 } n ? n : s, s, "low", null, 0));
+            foreach (var m in j.RootElement.GetProperty("models").EnumerateArray()) if (T(m, "visibility") == "list" && T(m, "slug") is { Length: > 0 } s) l.Add(new(s, T(m, "display_name") is { Length: > 0 } n ? n : s, s, s.Contains("luna") ? "none" : "low", null, 0));
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { throw new FalhaModelo(Tr("Não entendi a lista de modelos do ChatGPT.")); }
-        DoPlano = l;
+        DoPlano = [.. l.OrderBy(r => r.Esforco != "none")];      // os Luna na frente: respondem em 1,6 s, contra 3 a 4 s dos outros (26/12/2026)
     }
     public async Task<bool> SairDoChatGPT() { DoPlano = []; return await ChatGPT.Sair(); }
 
