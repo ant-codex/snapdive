@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ant-codex.github.io/snapdive/sitemap.xml

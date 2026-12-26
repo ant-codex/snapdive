@@ -1,0 +1,53 @@
+/* The little desktop used by the videos and by the "try it" demo. */
+.desk{position:relative;overflow:hidden;color:#1d1433;font:400 16px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none;text-align:left}
+.desk *{box-sizing:border-box;margin:0;padding:0}
+.desk .abs{position:absolute}
+.desk svg{display:block;max-width:none}
+.desk.lilac{background:radial-gradient(90% 80% at 12% 0,#fbe3ff,transparent 60%),radial-gradient(80% 90% at 100% 100%,#b79bff,transparent 65%),#dccfff}
+.desk.rose{background:radial-gradient(90% 80% at 100% 0,#fff0dc,transparent 60%),radial-gradient(90% 90% at 0 100%,#d79bff,transparent 62%),#ffd2f0}
+.desk.dusk{background:radial-gradient(70% 70% at 80% 8%,#f08be8,transparent 62%),radial-gradient(80% 90% at 0 100%,#7c58ff,transparent 66%),#4b2a9c}
+.d-win{position:absolute;left:0;top:0;border-radius:14px;background:#fff;box-shadow:0 18px 50px #1d0f4a47,0 0 0 1px #1d0f4a14;overflow:hidden;will-change:transform}
+.d-win.dark{background:#1f1438;color:#f3efff;box-shadow:0 18px 50px #1d0f4a66,0 0 0 1px #ffffff1c}
+.d-bar{height:38px;display:flex;align-items:center;padding:0 14px 0 16px;font-size:14px;font-weight:600;color:#5b5075}
+.dark .d-bar{color:#b9aede}
+.d-bar b{margin-left:auto;width:13px;height:13px;background:linear-gradient(45deg,transparent 44%,currentColor 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,currentColor 44% 56%,transparent 56%)}
+.d-dock{position:absolute;left:50%;bottom:8px;display:flex;gap:10px;padding:7px;border-radius:17px;background:#ffffff73;box-shadow:0 0 0 1px #ffffff66;transform:translateX(-50%)}
+.d-dock span{width:42px;height:42px;border-radius:11px;display:grid;place-items:center}
+.d-pill{position:absolute;left:50%;top:10px;height:44px;display:flex;align-items:center;padding:0 7px 0 18px;border-radius:22px;background:#2c2c2e;border:1px solid #4a4a4e;color:#f5f5f7;font-size:17px;font-weight:600;white-space:nowrap;transform:translateX(-50%);box-shadow:0 8px 24px #14082e59}
+.d-led{width:9px;height:9px;border-radius:50%;background:#7c58ff;margin-right:10px;flex:none}
+.d-txt{overflow:hidden;margin-right:14px}
+.d-pill i{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-left:5px}
+.d-stop{background:#ececee}.d-stop::before{content:'';width:11px;height:11px;border-radius:2.500px;background:#202022}
+.d-mic{gap:2.500px;background:#3d3d40}.d-mic u{width:2.500px;height:14px;border-radius:2px;background:#fff;transform-origin:center}
+.d-more{gap:3px;width:24px!important}.d-more u{width:4px;height:4px;border-radius:50%;background:#a5a5aa}
+.d-card{position:absolute;left:50%;top:62px;background:#2c2c2e;border:1px solid #4a4a4e;border-radius:18px;color:#f5f5f7;box-shadow:0 14px 40px #14082e73;transform-origin:50% -20px}
+.d-ask{width:330px;margin-left:-165px;padding:14px 16px 14px;font-size:16px}
+.d-ask p{color:#a9a9ae;margin-top:3px}
+.d-ask div{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.d-ask button{font:600 15px/1 inherit;font-family:inherit;border:0;border-radius:99px;padding:10px 17px;background:#3d3d40;color:#f5f5f7}
+.d-ask button.yes{background:#c4b5ff;color:#201248}
+.demo .d-ask button{cursor:pointer}.demo .d-ask button:hover{filter:brightness(1.15)}
+.d-menu{width:330px;margin-left:-165px;padding:14px 14px 16px}
+.d-menu h6{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;padding:0 6px 10px}
+.d-menu small{display:block;font-size:14px;font-weight:600;color:#a9a9ae;padding:0 6px 6px}
+.d-opt{position:relative;height:50px;padding:5px 12px 0 44px;font-size:16px;font-weight:600;line-height:1.25}
+.d-opt em{display:block;font-style:normal;font-weight:400;font-size:13.500px;color:#a9a9ae}
+.d-opt s{position:absolute;left:14px;top:16px;width:18px;height:18px;border:2px solid #8e8e93;border-radius:50%}
+.d-opt s::after{content:'';position:absolute;inset:2.500px;border-radius:50%;background:#c4b5ff;transform:scale(var(--on,0))}
+.d-sel{position:absolute;left:10px;right:10px;height:50px;border-radius:13px;background:#3d3d40}
+.d-chip{display:inline-block;margin-left:6px;padding:8px 15px;border-radius:99px;background:#c4b5ff;color:#201248;font-size:15px;font-weight:600}
+.d-ink{position:absolute;inset:0;overflow:visible}
+.d-ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.d-ink text{font:600 26px "Segoe Print","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+.d-arrow{position:absolute;left:0;top:0;width:32px;height:32px;overflow:visible;filter:drop-shadow(0 2px 3px #0005);will-change:transform}
+.d-ring{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #7c58ff}
+.d-row{display:flex;align-items:center;gap:13px;height:54px;padding:0 14px;border-radius:12px;font-weight:600}
+.d-row small{display:block;font-size:13.500px;font-weight:400;opacity:.7}
+.d-row .cov{width:38px;height:38px;border-radius:9px;flex:none}
+.d-field{height:40px;border-radius:11px;display:flex;align-items:center;padding:0 14px;background:#f1ecff;white-space:pre}
+.dark .d-field{background:#33244f}
+.d-caret{display:inline-block;width:2px;height:1.150em;background:#7c58ff;margin-left:1px;vertical-align:-.2em}
+.d-bub{max-width:78%;width:max-content;padding:9px 15px;border-radius:17px;background:#f0ebff}
+.d-bub.me{margin-left:auto;background:#7c58ff;color:#fff}
+.d-cap{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:max-content;max-width:86%;padding:10px 24px 14px;border-radius:18px;background:#101013d9;color:#fff;font-weight:700;font-size:25px;line-height:1.3;text-align:center}
+.d-cap small{display:block;font-size:18px;opacity:.6}
