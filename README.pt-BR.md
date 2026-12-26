@@ -4,9 +4,9 @@
 
 [English](README.md) · **Português**
 
-Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca música, desenha na tela e explica apontando.
+**Uma alternativa de código aberto ao Skydive da OpenAI, para Windows e em português.** Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca música, desenha na tela e explica apontando.
 
-**[Baixar para Windows](https://github.com/ant-codex/snapdive/releases/latest)** · grátis, código aberto, beta
+**[Baixar para Windows](https://github.com/ant-codex/snapdive/releases/latest)** · [Site](https://ant-codex.github.io/snapdive/pt-br/) · grátis, código aberto, beta
 
 ![O Snapdive desenhando um coração na tela com a setinha do mouse](docs/screen.png)
 
@@ -81,6 +81,19 @@ Exemplos: "coloca a música do Homem de Ferro", "abre o bloco de notas e escreve
 ## Acesso total
 
 De fábrica, o Snapdive tem acesso normal. Em **Mais opções → Acesso** dá para trocar para **Total**: aparece um aviso e depois o Windows pede a sua permissão. Ligado, ele roda como administrador, mexe em arquivos sem perguntar a cada um e pode rodar comandos. Pagar, enviar, instalar, apagar de vez e mexer nas pastas do Windows continuam pedindo o seu sim. O Windows pergunta de novo cada vez que o Snapdive abre, e dá para voltar ao normal quando quiser.
+
+## Comparação com o Skydive da OpenAI
+
+| | Snapdive | Skydive da OpenAI |
+|---|---|---|
+| Preço | Programa grátis. Você usa o limite do seu plano ou paga pelo uso da API | Vem no ChatGPT Pro e no Business Premium |
+| Código | Aberto, MIT | Produto da OpenAI. Não achamos código publicado |
+| Sistemas | Windows 10 e 11 | macOS 26 ou mais novo, Windows 10 versão 2004 ou mais novo |
+| Modelos | ChatGPT, Claude, Antigravity ou OpenRouter | ChatGPT |
+| Voz | Precisa de uma chave do OpenRouter | Já vem pronta |
+| Maturidade | Beta novo, testado em um PC | Produto com o suporte da OpenAI |
+
+O Skydive é a melhor escolha no Mac ou para conversar por voz sem configurar nada. A [comparação completa](https://ant-codex.github.io/snapdive/pt-br/#comparar) traz as fontes, conferidas em 26 de dezembro de 2026.
 
 ## Privacidade e gasto
 

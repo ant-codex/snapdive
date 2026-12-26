@@ -1,0 +1,46 @@
+:root{--ink:#17122b;--soft:#544d6e;--paper:#efecff;--sheet:#fff;--line:#d3cbf5;--purple:#6a45ff;--deep:#4a28d9;--pill:#2b2b2d;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif}
+a{color:var(--deep);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--purple);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:#fff;padding:8px 14px;z-index:9}
+/* the header is the app itself: a dark pill at the top of the screen */
+.pill{position:sticky;top:10px;z-index:5;display:flex;align-items:center;gap:18px;width:max-content;max-width:calc(100% - 24px);margin:10px auto 0;padding:7px 8px 7px 14px;background:var(--pill);border-radius:99px;box-shadow:0 6px 24px #17122b40;font-size:15px}
+.pill a{color:#eee;text-decoration:none;white-space:nowrap}.pill a:hover{color:#c4b5ff}
+.pill .mark{display:flex;align-items:center;gap:8px;font-weight:600;color:#fff}
+.pill .get{background:#c4b5ff;color:#201248;font-weight:600;padding:6px 15px;border-radius:99px}.pill .get:hover{background:#fff;color:#201248}
+h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.3rem,6.2vw,4.3rem);font-weight:650;max-width:15em}
+h2{font-size:clamp(1.6rem,3.4vw,2.35rem);font-weight:650}
+h3{font-size:1.12rem;letter-spacing:-.01em}
+p{margin:.7em 0;max-width:66ch}
+.hero{padding:clamp(56px,7vw,92px) 0 clamp(44px,6vw,76px);display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(28px,5vw,64px);align-items:center}
+.hero .shot{aspect-ratio:1/1.04;object-fit:cover;border-radius:24px}
+.lead{font-size:clamp(1.1rem,1.9vw,1.34rem);line-height:1.5;color:var(--soft);max-width:44ch;margin:26px 0 0}
+.ring{position:relative;white-space:nowrap;display:inline-block}
+.ring svg{position:absolute;left:-5%;top:-12%;width:110%;height:128%;overflow:visible;pointer-events:none}
+.ring path{fill:none;stroke:var(--purple);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.ring .arrow{position:absolute;left:0;top:0;width:26px;height:26px;margin:-2px 0 0 -2px;overflow:visible}
+.ring .arrow path{fill:#111;stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:32px}
+.btn{display:inline-block;background:var(--purple);color:#fff;font-weight:600;text-decoration:none;padding:13px 24px;border-radius:99px}.btn:hover{background:var(--deep)}
+.fine{font-size:.92rem;color:var(--soft);margin-top:18px;max-width:62ch}
+section{padding:clamp(40px,5.5vw,68px) 0;scroll-margin-top:36px}
+.sheet{background:var(--sheet)}
+.shot{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+table{width:100%;border-collapse:collapse;margin-top:26px;font-size:.98rem}
+caption{text-align:left;color:var(--soft);font-size:.92rem;padding-bottom:10px}
+th,td{text-align:left;vertical-align:top;padding:13px 18px 13px 0;border-bottom:1px solid var(--line)}
+thead th{font-size:1.02rem;border-bottom:2px solid var(--ink)}tbody th{font-weight:600;width:19%}td{width:40%}thead td{width:19%}
+ul,ol{padding-left:1.2em;max-width:66ch}li{margin:.45em 0}li::marker{color:var(--purple);font-weight:600}
+.faq h3{margin-top:28px}.faq p{margin-top:.35em}
+.src{font-size:.92rem;color:var(--soft)}
+footer{padding:40px 0 56px;font-size:.94rem;color:var(--soft)}
+@media(max-width:760px){
+ .two,.hero{grid-template-columns:1fr}.hero .shot{aspect-ratio:3/2}caption{display:block}.pill .hide{display:none}
+ thead{position:absolute;left:-999px}table,tbody,tr,th,td{display:block;width:auto!important}tr{padding:14px 0;border-bottom:1px solid var(--line)}tbody th,td{border:0;padding:3px 0}
+ td::before{content:attr(data-of) ": ";font-weight:600;color:var(--deep)}
+}

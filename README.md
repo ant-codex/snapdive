@@ -4,9 +4,9 @@
 
 **English** · [Português](README.pt-BR.md)
 
-Talk or type, and it uses your Windows PC for you: opens apps, clicks, writes, plays music, draws on the screen and explains by pointing.
+**An open-source alternative to OpenAI Skydive for Windows.** Talk or type, and it uses your PC for you: opens apps, clicks, writes, plays music, draws on the screen and explains by pointing.
 
-**[Download for Windows](https://github.com/ant-codex/snapdive/releases/latest)** · free, open source, beta
+**[Download for Windows](https://github.com/ant-codex/snapdive/releases/latest)** · [Website](https://ant-codex.github.io/snapdive/) · free, open source, beta
 
 ![Snapdive drawing a heart on the screen with the mouse arrow](docs/screen.png)
 
@@ -81,6 +81,19 @@ Try: "play the Iron Man song", "open Notepad and write a shopping list", "show m
 ## Full access
 
 By default Snapdive has normal access. In **More options → Access** you can switch to **Total**: it shows a warning, then Windows asks for your permission. With it on, Snapdive runs as administrator, edits files without asking each time and can run commands. Paying, sending, installing, deleting for good and touching Windows folders still need your yes. Windows asks again each time Snapdive opens, and you can switch back at any time.
+
+## Compared with OpenAI Skydive
+
+| | Snapdive | OpenAI Skydive |
+|---|---|---|
+| Price | Free app. You use your plan's limit or pay for API use | Included in ChatGPT Pro and Business Premium |
+| Code | Open, MIT | An OpenAI product. We found no published source code |
+| Systems | Windows 10 and 11 | macOS 26 or later, Windows 10 version 2004 or later |
+| Models | ChatGPT, Claude, Antigravity or OpenRouter | ChatGPT |
+| Voice | Needs an OpenRouter key | Built in |
+| Maturity | New beta, tested on one PC | A product with OpenAI's support |
+
+Skydive is the better choice on a Mac, or for a spoken conversation with no setup. The [full comparison](https://ant-codex.github.io/snapdive/#compare) lists the sources, checked on December 26, 2026.
 
 ## Privacy and cost
 
