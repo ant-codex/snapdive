@@ -181,9 +181,9 @@ public static partial class Modelos
             c.Ajustes.Abrir(); await Task.Delay(300); if (foto != null) { Foto(c.Ajustes, foto + "-ajustes"); Foto(c.Barra, foto + "-limite"); }
             var campo = c.Ajustes.Campos[0]; campo.Focus(); campo.Text = "abc"; campo.MoveFocus(new(FocusNavigationDirection.Next)); await Task.Delay(50); bool recusou = c.Ajustes.Aviso.Contains("0,10") && LerCampo(campo) == m.Cfg.LimiteDia;
             campo.Focus(); campo.Text = "7,5"; campo.MoveFocus(new(FocusNavigationDirection.Next)); await Task.Delay(50); bool liberou = m.Cfg.LimiteDia == 7.5 && c.Barra.Estado == Estado.Pronto;
-            var fichas = Achar<RadioButton>(c.Ajustes).ToList(); foreach (var f in fichas) { f.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } await Task.Delay(50);
+            var fichas = Achar<RadioButton>(c.Ajustes).Where(b => !AutomationProperties.GetName(b).StartsWith("Programas:")).ToList(); foreach (var f in fichas) { f.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); } await Task.Delay(50);
             bool ultima = m.Cfg.Voz == "duplex" && m.Cfg.MinutosSemFala == 10 && m.Cfg.Rigorosa && !m.Cfg.SimPorVoz && m.Cfg.VisivelEmCapturas; var lido = Config.Abrir(m.Cfg.Arquivo); bool gravou = lido.LimiteDia == 7.5 && lido.Rigorosa && !lido.SimPorVoz && lido.VisivelEmCapturas && lido.MinutosSemFala == 10;
-            Diz(recusou && liberou && ultima && gravou && fichas.Count(f => f.IsChecked == true) == 6 && !m.Cfg.FalaRespostas && !lido.FalaRespostas, $"configurações: valor ruim recusado: {Sim(recusou)}, limite novo destrava na hora: {Sim(liberou)}, {fichas.Count} opções valem: {Sim(ultima)} e ficam salvas: {Sim(gravou)}");
+            Diz(recusou && liberou && ultima && gravou && fichas.Count(f => f.IsChecked == true) == 7 && !m.Cfg.FalaRespostas && !lido.FalaRespostas, $"configurações: valor ruim recusado: {Sim(recusou)}, limite novo destrava na hora: {Sim(liberou)}, {fichas.Count} opções valem: {Sim(ultima)} e ficam salvas: {Sim(gravou)}");
             c.EmCapturas = false; m.Cfg.Rigorosa = false; var em = campo.PointToScreen(new(10, 10)); var fim = await c.Executar("Proibido", [[new Clique(new((int)em.X, (int)em.Y))]]);
             c.Ajustes.Activate(); bool fora = c.Ajustes.Protegida && c.Cartao.Protegida; Diz(fim == Interface.Fim.Bloqueado && fora, $"o agente não consegue mexer nas configurações: {fim}; janelas novas fora das capturas: {Sim(fora)}"); c.Ajustes.Fechar();
             s.Custo = null; m.Cfg.LimiteDia = 1000; m.Cfg.Cerebro = "terra"; double g1 = k.Gasto; await p.Zerar(); s.Pensa = _ => Agir("""{"t":"esperar","ms":1}"""); d = await m.Pedir("sem custo"); double g2 = k.Gasto;
@@ -267,17 +267,17 @@ bool NoLugar(int x, int y) => GetAncestor(WindowFromPoint(new() { X = Em(x, y).X
         nint h = 0; await Ate(() => (h = FindWindowW(null, titulo)) != 0, 15000); await Task.Delay(1500); int veio = 0, contas = 0; const int vezes = 4; var ms = new List<double>();
         try
         {
-            using var m = new Mesa(pasta); m.S.PrimeiroMs = 100;
+            using var m = new Mesa(pasta); m.S.PrimeiroMs = 100; await Programas.Pronto();
             for (int i = 0; i < vezes; i++)
             {
                 GetWindowRect(h, out var r); var meio = new Pt((r.E + r.D) / 2, (r.T + r.B) / 2);
                 if (GetAncestor(WindowFromPoint(new() { X = meio.X, Y = meio.Y }), 2) != h) { Diz(false, $"outra janela por cima: \"{Titulo(GetAncestor(WindowFromPoint(new() { X = meio.X, Y = meio.Y }), 2))}\""); return; }
                 Andar(meio); Usuario(new Entrada { MouseFlags = 2 }, new Entrada { MouseFlags = 4 }); await Task.Delay(200); for (int j = 0; j < 3; j++) Usuario(new Entrada { Tipo = 1, Tecla = 0x41 }, new Entrada { Tipo = 1, Tecla = 0x41, TeclaFlags = 2 });
                 await Task.Delay(150); if (GetForegroundWindow() != h) { Diz(false, "não consegui preparar o foco"); return; }
-                var rel = Stopwatch.StartNew(); var d = await m.Pedir("abre a calculadora", 9000); ms.Add(rel.Elapsed.TotalSeconds); if (GetForegroundWindow() == Calc() && Calc() != 0) veio++; if (d?.Final == Final.Feito) contas++;
+                var rel = Stopwatch.StartNew(); bool naHora = i % 2 == 0; int p0 = m.S.Pensou; var d = await m.Pedir(naHora ? "abre a calculadora" : "abre a calculadora que eu quero fazer uma conta", 9000); if (await Ate(() => Calc() != 0 && GetForegroundWindow() == Calc(), 5000)) veio++; ms.Add(rel.Elapsed.TotalSeconds); if (naHora ? m.S.Pensou == p0 : d?.Final == Final.Feito) contas++;
                 m.C.Parar(); await Ate(() => { if (Calc() is var j && j != 0) PostMessageW(j, 0x10, 0, 0); return j == 0; }, 5000); await Task.Delay(300);
             }
-            Diz(veio == vezes && contas == vezes, $"você digitando em outro programa: janela nova veio para a frente {veio}/{vezes}, tarefa feita {contas}/{vezes}, {string.Join(" / ", ms.Select(x => x.ToString("F1")))} s");
+            Diz(veio == vezes && contas == vezes, $"você digitando em outro programa: janela nova veio para a frente {veio}/{vezes}, com comando na hora e com modelo; tarefa feita {contas}/{vezes}, {string.Join(" / ", ms.Select(x => x.ToString("F1")))} s");
         }
         finally { if (h != 0) PostMessageW(h, 0x10, 0, 0); if (!edge.WaitForExit(6000)) try { edge.Kill(true); } catch (InvalidOperationException) { } }
     }

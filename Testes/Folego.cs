@@ -42,7 +42,7 @@ public static partial class Modelos
             // campos preenchidos com zero, como o modelo real faz, e fim que falhou
             var ditas = new List<string>(); void Ouvir(string t, Pt? o) => ditas.Add(t); m.K.Agente.Falou += Ouvir; string motivo = ""; int cliques = p.Cliques;
             s.Pensa = r => { if (r.Volta == 1) motivo = r.UltimoResultado; return r.Volta == 0 ? Agir("""{"t":"guardar","nome":"zeros.csv","texto":"a;b","largura":0,"altura":0},{"t":"clicar","x":0,"y":0}""", "feito", "Pronto, salvei e cliquei!") : Agir("", "feito", "Só salvei."); };
-            d = await m.Pedir("salva"); m.K.Agente.Falou -= Ouvir; Diz(Directory.GetFiles(Guarda.Raiz, "zeros.csv", SearchOption.AllDirectories).Length == 1 && ditas.Count == 0 && d?.Falar == "Só salvei." && motivo.Contains("0,0 não é um alvo") && p.Cliques == cliques, $"zeros sobrando não atrapalham; ação que falhou não vira \"pronto\": disse só \"{d?.Falar}\"");
+            d = await m.Pedir("salva a tabela e clica ali"); m.K.Agente.Falou -= Ouvir; Diz(Directory.GetFiles(Guarda.Raiz, "zeros.csv", SearchOption.AllDirectories).Length == 1 && ditas.Count == 0 && d?.Falar == "Só salvei." && motivo.Contains("0,0 não é um alvo") && p.Cliques == cliques, $"zeros sobrando não atrapalham; ação que falhou não vira \"pronto\": disse só \"{d?.Falar}\""); 
 
             // espera sem gastar: volta quando a tela muda
             string volta = ""; await p.Zerar(); s.Pensa = r => { if (r.Volta > 0) volta = r.UltimoResultado; return r.Volta == 0 ? Agir("""{"t":"esperar","ate_mudar":true,"ms":20000}""", "continuar") : Agir("", "feito", "Terminou."); };

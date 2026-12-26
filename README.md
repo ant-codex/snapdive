@@ -12,9 +12,12 @@ Talk or type, and it uses your Windows PC for you: opens apps, clicks, writes, p
 - **It draws like a person.** The mouse arrow traces each line, one at a time, and paints at the end. Ask for a change and it fixes only that drawing.
 - **Answers where you are looking.** Messages show up next to the subject, stay clear of what matters and go away by themselves.
 - **Long tasks.** It compares pages, keeps notes along the way and saves tables, texts and pictures in `Documents\Snapdive`.
-- **It follows along.** Ask it to watch while you use the PC: it teaches step by step and corrects you.
+- **It follows along.** Ask it to watch while you use the PC: it teaches step by step, corrects you, or counts your squats on camera.
+- **Works with your files.** It finds, reads, edits, moves and organizes files without clicking through Explorer.
+- **Short commands are instant.** "Next tab", "volume up", "scroll down" and "open Calculator" run in a fraction of a second, with no model and no cost.
+- **Learns routines.** After a task works, say "save this as the report routine". Then "run the report routine" repeats it without a model.
 - **Live captions.** It captions and translates what the PC is playing or what the microphone hears.
-- **You choose the brain.** ChatGPT, Claude, OpenRouter or NVIDIA Nemotron, with your own account or key.
+- **You choose the brain.** ChatGPT, Claude, Antigravity, OpenRouter or NVIDIA Nemotron, with your own account or key.
 - **Ten languages.** English, Portuguese, Spanish, French, German, Italian, Russian, Japanese, Korean and Chinese. It follows Windows, and you can switch in the menu.
 - **It asks before anything serious.** Sending, buying, deleting and installing need your yes.
 
@@ -37,13 +40,15 @@ Open Snapdive and click **"…"** on the pill.
 | Connection | What you need | Voice | Who pays |
 |---|---|---|---|
 | ChatGPT | Sign in with your account, in the browser | no | Your plan's limit |
-| Claude | [Anthropic key](https://platform.claude.com/settings/keys) | no | API credits |
+| Claude | The official [Claude Code](https://code.claude.com/docs/en/overview) program, signed in with your account | no | Your plan's limit |
+| Antigravity | Google's official [Antigravity](https://antigravity.google) program, signed in with your account | no | Your plan's limit |
+| Claude API | [Anthropic key](https://platform.claude.com/settings/keys) | no | API credits |
 | OpenRouter | [OpenRouter key](https://openrouter.ai/settings/keys) | yes | OpenRouter credits |
 | NVIDIA Nemotron | [NVIDIA key](https://build.nvidia.com/settings/api-keys) | no | Free to try |
 
 Voice always uses the OpenRouter key, even when another model does the thinking. Without it, just type.
 
-**Claude:** Anthropic doesn't let other apps use a Pro or Max plan login, so it is key only.
+**Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. Using a plan inside another app is not something Anthropic or Google officially confirm as allowed, so they may limit it. The API key is the safe route.
 
 **NVIDIA:** free access logs what it receives, and that includes the image of your screen. Don't use it with anything private.
 
@@ -60,20 +65,28 @@ Voice always uses the OpenRouter key, even when another model does the thinking.
 
 Try: "play the Iron Man song", "open Notepad and write a shopping list", "show me where to change the wallpaper", "draw a heart on the screen", "compare the price with shipping in these stores and save a table", "teach me to solve this and watch me", "translate this video live".
 
+## Full access
+
+By default Snapdive has normal access. In **More options → Access** you can switch to **Total**: it shows a warning, then Windows asks for your permission. With it on, Snapdive runs as administrator, edits files without asking each time and can run commands. Paying, sending, installing, deleting for good and touching Windows folders still need your yes. Windows asks again each time Snapdive opens, and you can switch back at any time.
+
 ## Privacy and cost
 
 - To work, it sends an image of your screen to the service you picked. With voice on, microphone audio goes to OpenRouter. Nothing goes through a server of ours.
 - While it follows along, it keeps sending images of your screen. While captions listen to the PC, the PC's sound goes to OpenRouter. Both stop when you ask.
+- Password managers (1Password, Bitwarden, KeePass and others) are painted gray before the image leaves your PC, and it can't click or type in them. This covers the programs, not browser extensions or password pages.
+- In **More options → Apps** you can limit it to a single app. Everything else is painted gray and off limits.
+- Routines and notes stay on your PC, encrypted by your Windows account. You can delete them in **More options**.
 - Keys stay in `%USERPROFILE%\.snapdive`, encrypted by your Windows account.
 - There is a daily and a monthly spending limit under **More options**. Voice turns off by itself after 3 idle minutes.
-- Claude spending is worked out from the price list. ChatGPT and NVIDIA usage is not shown.
+- Claude API spending is worked out from the price list. Usage of ChatGPT, NVIDIA and plan accounts is not shown.
 
 ## Known limits
 
 - It only sees and clicks on the main monitor.
-- It can't control programs running as administrator.
+- It can only control programs running as administrator with full access on.
 - Spoken replies use the voices installed in Windows. If there is none for your language, replies stay on the screen.
-- Counting movements on camera (such as squats) is experimental: in our test it counted 3 out of 4.
+- Counting movements works best with the camera still and one person in view. Leaving and coming back mid-set can add one.
+- A routine follows the buttons by name. If the screen changed too much, the model takes over from that step.
 - Live captions need the OpenRouter key.
 - It makes mistakes. Stay close when it matters.
 
@@ -85,14 +98,14 @@ C# with WPF and no UI framework. The only dependency is WebView2, used for audio
 dotnet build -c Release
 ```
 
-Tests run against a local simulator of the four services and cost nothing. They use the mouse and cover the screen for a few minutes:
+Tests run against a local simulator of the services and cost nothing. They use the mouse and cover the screen for a few minutes:
 
 ```powershell
 .\bin\Release\net10.0-windows\Snapdive.exe --autoteste-modelos result.txt --grupo linguas
 ```
 
-Other groups: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`.
+Other groups: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`, `arquivos`, `acesso`, `contas`, `rapidos`, `rotinas`, `escondidos`, `contagem`.
 
 ## License
 
-[MIT](LICENSE). Independent project, not affiliated with OpenAI, Anthropic, OpenRouter or NVIDIA.
+[MIT](LICENSE). Independent project, not affiliated with OpenAI, Anthropic, Google, OpenRouter or NVIDIA.
