@@ -78,7 +78,9 @@ public sealed class Cabine : IDisposable
         };
         Recursos = new((alvo, ct) => (AoAbrir ?? Programas.Abrir)(alvo, ct),
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
-            () => Barra.Dispatcher.Invoke(Lousa.Limpar));
+            nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
+            (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult());
+        _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
         Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += Sair; Menu.PediuOpcoes += Ajustes.Abrir;
         Barra.Arrastou += Guardar;
@@ -155,23 +157,33 @@ public sealed class Cabine : IDisposable
         else if (a is Traco t) { var r = new Area(t.Pontos[0].X, t.Pontos[0].Y, 1, 1); foreach (var p in t.Pontos) r = Junta(r, new(p.X, p.Y, 1, 1)); _assunto = new(_assunto is { } j ? Junta(j.Px, r) : r); }
     }
 
-    /// <summary>Diz algo num balão: ao lado de "onde", do que foi desenhado ou mexido, ou de onde está o seu mouse.</summary>
+    /// <summary>Escreve a fala na tela: ao lado de "onde", do que foi desenhado ou mexido, ou de onde está o seu mouse.</summary>
     public async void Falar(string texto, Pt? onde = null)
     {
         int eu = ++_fala; if (texto.Length > 600) texto = texto[..599] + "…";
         var (l, a) = Balao.Medir(texto); var desenhos = Lousa.Areas().ToArray(); Area sobre;
-        if (onde is { } p) sobre = Volta(p, 26); else if (desenhos.Length > 0) sobre = desenhos.Aggregate(Junta); else if (_assunto is { } s) sobre = s.Px; else { GetCursorPos(out var m); sobre = Volta(new(m.X, m.Y), 30); }
-        var em = await Vaga(l, a, sobre, desenhos); if (eu == _fala) Balao.Mostrar(texto, em);
+        if (onde is { } p) sobre = Volta(p, 26); else if (Lousa.Recente is { } r) sobre = r; else if (_assunto is { } s) sobre = s.Px; else { GetCursorPos(out var m); sobre = Volta(new(m.X, m.Y), 30); }
+        var (em, tom) = await Vaga(l, a, sobre, desenhos); if (eu == _fala) { Balao.Mostrar(texto, em, tom); _olhar.Start(); }
     }
     public void CalarBalao() { _fala++; Balao.Sumir(); }
 
-    async Task<Area> Vaga(int l, int a, Area sobre, IReadOnlyList<Area> desenhos)
+    readonly System.Windows.Threading.DispatcherTimer _olhar = new() { Interval = TimeSpan.FromMilliseconds(900) };
+    /// <summary>O que está atrás da fala mudou (rolou, trocou de janela)? Então a cor dela muda junto.</summary>
+    async Task Reler()
+    {
+        if (Balao.Onde is not { } em) { _olhar.Stop(); return; }
+        int eu = _fala; var ver = Ver; var tom = await Task.Run(() => { try { return Fundo(ver?.Invoke(), em); } catch (InvalidOperationException) { return Tom.Placa; } });
+        if (eu == _fala && Balao.IsVisible && Balao.Tom != tom) Balao.Vestir(tom);
+    }
+    static Tom Fundo(Quadro? q, Area em) { if (q == null) return Tom.Placa; var (luz, confusa) = Espaco.Fundo(q, em); return confusa > 0.42 ? Tom.Placa : luz < 125 ? Tom.Claro : Tom.Escuro; }
+
+    async Task<(Area Em, Tom Tom)> Vaga(int l, int a, Area sobre, IReadOnlyList<Area> desenhos)
     {
         double e = Barra.Escala; Area Px(Rect r) => new((int)(r.X * e), (int)(r.Y * e), (int)(r.Width * e), (int)(r.Height * e));
         List<Area> ocupado = [.. desenhos]; if (Barra.IsVisible) ocupado.Add(Px(Barra.Area)); var util = Px(SystemParameters.WorkArea); int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
         foreach (var j in new JanelaFlutuante[] { Cartao, Menu, Ajustes, Chave }) if (j.IsVisible) ocupado.Add(Px(new(j.Left + Tema.Folga, j.Top + Tema.Folga, Math.Max(0, j.ActualWidth - 2 * Tema.Folga), Math.Max(0, j.ActualHeight - 2 * Tema.Folga))));
         var ver = Ver;
-        return await Task.Run(() => { Quadro? q = null; try { q = ver?.Invoke(); } catch (InvalidOperationException) { } return Espaco.Achar(q ?? new Quadro(w, h, w * 4, new byte[w * h * 4]), l, a, sobre, ocupado, util); });
+        return await Task.Run(() => { Quadro? q = null; try { q = ver?.Invoke(); } catch (InvalidOperationException) { } var em = Espaco.Achar(q ?? new Quadro(w, h, w * 4, new byte[w * h * 4]), l, a, sobre, ocupado, util); return (em, Fundo(q, em)); });
     }
 
     /// <summary>Um desenho pedido pelo cérebro. A nota vai para o lado do que ela explica, sem tapar.</summary>
@@ -180,9 +192,19 @@ public sealed class Cabine : IDisposable
         if (d is Nota n)
         {
             var (l, a) = Balao.Medir(n.Texto); GetCursorPos(out var m); var desenhos = Lousa.Areas().ToArray();
-            var sobre = n.Em != Modelos.Acoes.SemLugar ? Volta(n.Em, 20) : desenhos.Length > 0 ? desenhos[^1] : Volta(new(m.X, m.Y), 30); var em = await Vaga(l + 20, a, sobre, desenhos); d = n with { Em = new(em.X, em.Y) };
+            var sobre = n.Em != Modelos.Acoes.SemLugar ? Volta(n.Em, 20) : desenhos.Length > 0 ? desenhos[^1] : Volta(new(m.X, m.Y), 30); var (em, tom) = await Vaga(l, a, sobre, desenhos); d = n with { Em = new(em.X, em.Y), Tom = tom };
+        }
+        else if (d is Letreiro { Fundo: null } t)
+        {
+            var em = Lousa.AreaDe(t); var ver = Ver; d = t with { Tom = await Task.Run(() => { try { return Fundo(ver?.Invoke(), em); } catch (InvalidOperationException) { return Tom.Placa; } }, ct) };
         }
         await Mostrar(d, ct, cor);
+    }
+
+    async Task Ajustar(string nome, Pt? em, double escala, Color? cor, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested(); Lousa.Ajustar(nome, em, escala, cor);
+        try { await Task.Delay(Lousa.Falta + 30, ct); } catch (OperationCanceledException) { Lousa.Completar(); throw; }
     }
 
     /// <summary>A captura não mostra os nossos desenhos. Aqui eles entram na imagem que vai para o cérebro, para ele conferir o que fez. Fora da thread da interface.</summary>

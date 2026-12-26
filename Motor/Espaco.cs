@@ -42,6 +42,15 @@ public static class Espaco
         return melhor;
     }
 
+    /// <summary>Como é a tela debaixo de uma área: luz média de 0 a 255 e quanto ela é confusa, de 0 a 1.</summary>
+    public static (double Luz, double Confusa) Fundo(Quadro q, Area a)
+    {
+        int x0 = Math.Clamp(a.X, 0, q.Largura - 5), x1 = Math.Clamp(a.D, x0 + 1, q.Largura - 4), y0 = Math.Clamp(a.Y, 0, q.Altura - 5), y1 = Math.Clamp(a.B, y0 + 1, q.Altura - 4); var b = q.Bgra; double soma = 0, quad = 0; int n = 0, muda = 0;
+        int Luz(int x, int y) { int i = y * q.Passo + x * 4; return (b[i] + b[i + 1] * 2 + b[i + 2]) >> 2; }
+        for (int y = y0; y < y1; y += 3) for (int x = x0; x < x1; x += 3) { int l = Luz(x, y); soma += l; quad += l * l; n++; if (Math.Abs(l - Luz(x + 3, y)) + Math.Abs(l - Luz(x, y + 3)) > 30) muda++; }
+        double m = soma / n; return (m, Math.Min(1, Math.Max(muda * 5.0 / n, Math.Sqrt(Math.Max(0, quad / n - m * m)) / 80)));
+    }
+
     /// <summary>Soma acumulada, por célula, de quanto a imagem muda de um ponto para o vizinho.</summary>
     static double[,] Detalhes(Quadro q, out int cx, out int cy)
     {

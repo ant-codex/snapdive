@@ -6,7 +6,7 @@ using Snapdive.Motor;
 namespace Snapdive.Modelos;
 
 /// <summary>O que o cérebro pode pedir além de mouse e teclado.</summary>
-public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action Limpar);
+public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action<string> Apagar, Action<string, Pt?, double, Color?, CancellationToken> Ajustar);
 
 /// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
 public static class Acoes
@@ -20,27 +20,32 @@ public static class Acoes
         "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
         "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
-        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","apagar_desenhos"]},
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
         "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
         "direito":{"type":"boolean","description":"clicar com o botão direito"},
         "pontos":{"type":"array","items":{"type":"number"},"description":"tracar para arrastar algo, ou mostrar com seta: x1,y1,x2,y2,..."},
         "caminho":{"type":"string","description":"Desenho com curvas: o atributo d do SVG (M L H V C S Q T A Z), em pixels da imagem. Em tracar, cada M começa um traço novo do mouse. Em mostrar, use com a forma desenho."},
         "passos":{"type":"integer","description":"rolar: positivo desce, negativo sobe"},
-        "texto":{"type":"string","description":"digitar, ou mostrar com nota (até 200 letras)"},
+        "texto":{"type":"string","description":"digitar, ou mostrar com nota (até 200 letras) ou texto (até 120)"},
         "teclas":{"type":"string","description":"Ex.: ctrl+s, enter, win, alt+tab, volume+, play"},
         "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s)"},
         "ms":{"type":"integer","description":"esperar, até 3000"},
-        "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado"},
+        "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota","texto"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado. texto: letreiro grande com o meio em x,y"},
+        "nome":{"type":"string","description":"mostrar: nome do desenho, igual em todas as partes dele. ajustar_desenho: qual. apagar_desenhos: qual; vazio apaga todos"},
+        "escala":{"type":"number","description":"ajustar_desenho: 1.5 aumenta, 0.7 diminui. Com x,y, leva o meio dele para lá; com cor, repinta"},
+        "tamanho":{"type":"number","description":"mostrar com texto: altura da letra em pixels. Normal 72, bem grande 140"},
+        "letra":{"type":"string","enum":["reta","mao"],"description":"mostrar com texto: mao é letra de mão"},
+        "enfeite":{"type":"boolean","description":"mostrar com texto: sublinhado e brilhos, para algo bonito ou carinhoso"},
         "rx":{"type":"number"},"ry":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number"},
-        "cor":{"type":"string","description":"mostrar: cor da linha. roxo (a sua cor, use na dúvida), azul, rosa, verde, amarelo, vermelho, cinza, preto, branco ou #RRGGBB"},
-        "fundo":{"type":"string","description":"mostrar com desenho: cor de dentro. Sem isto, só o contorno"},
+        "cor":{"type":"string","description":"mostrar: cor da linha. roxo (a sua cor, use na dúvida), azul, rosa, verde, amarelo, laranja, vermelho, cinza, preto, branco ou #RRGGBB"},
+        "fundo":{"type":"string","description":"mostrar com desenho: cor de dentro; sem isto, só o contorno. Com texto: cor da placa atrás; sem isto, o app decide"},
         "grossura":{"type":"number","description":"mostrar com desenho: largura da linha em pixels, normal 4"},
         "confirmar":{"type":"string","description":"Obrigatório na ação que envia, publica, compra, paga, apaga, instala ou muda conta ou segurança: uma frase com o que vai acontecer. O app pede o sim do usuário antes de fazer."}
         },"required":["t"]}},
         "situacao":{"type":"string","enum":["continuar","feito","perguntar","encerrar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário. encerrar: ele dispensou você e o Snapdive fecha"},
         "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
-        "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o balão aparecer perto. Omita se não for sobre algo na tela."}
+        "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."}
         },"required":["tarefa","acoes","situacao","falar"]}
         """.ReplaceLineEndings("").Replace("UNIDADE", unidade);
 
@@ -71,7 +76,7 @@ public static class Acoes
 
     static Color? LerCor(string? s) => s?.ToLowerInvariant() switch
     {
-        null or "" => null, "roxo" => Tema.Roxo, "azul" => Color.FromRgb(47, 140, 255), "rosa" => Color.FromRgb(255, 94, 158), "verde" => Tema.Verde, "amarelo" or "laranja" => Tema.Ambar, "vermelho" => Tema.Vermelho, "cinza" => Tema.Neutro,
+        null or "" => null, "roxo" => Tema.Roxo, "azul" => Color.FromRgb(47, 140, 255), "rosa" => Color.FromRgb(255, 94, 158), "verde" => Tema.Verde, "amarelo" => Color.FromRgb(255, 209, 64), "laranja" => Tema.Ambar, "vermelho" => Tema.Vermelho, "cinza" => Tema.Neutro,
         { Length: 7 } h when h[0] == '#' && uint.TryParse(h[1..], System.Globalization.NumberStyles.HexNumber, null, out var v) => Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v),
         "preto" => Color.FromRgb(28, 28, 30), "branco" => Colors.White, _ => null,
     };
@@ -112,7 +117,10 @@ public static class Acoes
             case "teclas": return new Teclas(LerTeclas(Txt("teclas")));
             case "esperar": return new Esperar((int)Math.Clamp(Num("ms") ?? 300, 0, 3000));
             case "abrir": var alvo = Txt("alvo"); return new Local(ct => r.Abrir(alvo, ct));
-            case "apagar_desenhos": return new Local(_ => r.Limpar());
+            case "apagar_desenhos": var qual = Txt("nome"); return new Local(_ => r.Apagar(qual));
+            case "ajustar_desenho":
+                var alvoDele = Txt("nome"); Pt? novo = Num("x") != null || Num("y") != null ? Em() : null; double escala = Math.Clamp(Num("escala") ?? 1, 0.1, 10); var tinta = LerCor(Txt("cor"));
+                return new Local(ct => r.Ajustar(alvoDele, novo, escala, tinta, ct));
             case "mostrar":
                 Desenho q = Txt("forma") switch
                 {
@@ -122,9 +130,10 @@ public static class Acoes
                     "desenho" => new Caminho(regua.Curva(Txt("caminho")), Txt("fundo").Length == 0 ? null : LerCor(Txt("fundo")) ?? Tema.Roxo, Math.Clamp(Num("grossura") ?? 4, 1, 40) * regua.X),
                     "rabisco" => new Rabisco(Pontos()),
                     "nota" => Txt("texto") is { Length: > 0 and <= 400 } n ? new Nota(Num("x") != null && Num("y") != null ? Em() : SemLugar, n) : throw new ArgumentException("A nota precisa de texto curto."),
+                    "texto" => Txt("texto").Trim() is { Length: > 0 and <= 160 } n ? new Letreiro(Em(), n, Math.Clamp(Num("tamanho") ?? 72, 18, 400) * regua.Y, LerCor(Txt("fundo")), Txt("letra") == "mao", a.TryGetProperty("enfeite", out var z) && z.ValueKind == JsonValueKind.True) : throw new ArgumentException("O letreiro precisa de até 120 letras."),
                     var f => throw new ArgumentException($"Forma desconhecida: {f}"),
                 };
-                var cor = LerCor(Txt("cor")) ?? (q is Caminho ? Color.FromRgb(28, 28, 30) : null);
+                q = q with { Nome = Txt("nome") }; var cor = LerCor(Txt("cor")) ?? (q is Caminho ? Color.FromRgb(28, 28, 30) : null);
                 return new Local(ct => r.Mostrar(q, cor, ct));
             case var outro: throw new ArgumentException($"Ação desconhecida: {outro}");
         }

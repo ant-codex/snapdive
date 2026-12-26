@@ -43,12 +43,12 @@ public static partial class Modelos
     }
 
     /// <summary>A lousa e a pílula sobre o painel liso, como aparecem na tela.</summary>
-    static void Quadrinho(Cabine c, Window painel, string arquivo)
+    static void Quadrinho(Cabine c, Window painel, string arquivo, Brush? fundo = null)
     {
         double w = painel.ActualWidth, h = painel.ActualHeight; var d = new DrawingVisual();
         using (var q = d.RenderOpen())
         {
-            q.DrawRectangle(painel.Background, null, new(0, 0, w, h));
+            q.DrawRectangle(fundo ?? painel.Background, null, new(0, 0, w, h));
             foreach (var j in new Window[] { c.Lousa, c.Barra, c.Balao }) if (j.IsVisible) q.DrawImage(Retrato(j), new(j.Left, j.Top, j.ActualWidth, j.ActualHeight));
             if (c.Ponteiro.Ligado) { Motor.Win32.GetCursorPos(out var m); double z = c.Barra.Escala; q.PushTransform(new TranslateTransform(m.X / z - 2, m.Y / z - 2)); q.DrawGeometry(Tema.Pincel(Color.FromRgb(17, 18, 20)), new Pen(Brushes.White, 2.2) { LineJoin = PenLineJoin.Round }, Ponteiro.Seta); q.Pop(); }
         }

@@ -8,11 +8,10 @@ using System.Windows.Threading;
 using Snapdive.Motor;
 namespace Snapdive.Interface;
 
-/// <summary>A fala do Snapdive. Aparece perto do assunto ou num canto livre, some sozinha e tem um X quando o mouse passa.</summary>
+/// <summary>A fala do Snapdive: texto solto na tela, perto do assunto ou num canto livre. Some sozinha e tem um X quando o mouse passa.</summary>
 public sealed class Balao : JanelaFlutuante
 {
-    const double Largura = 320;
-    readonly TextBlock _texto = new() { FontSize = 14, LineHeight = 20, Foreground = Tema.Pincel(Tema.Texto), TextWrapping = TextWrapping.Wrap, MaxWidth = Largura, Margin = new(15, 9, 16, 11) };
+    readonly TextBlock _texto;
     readonly DispatcherTimer _some = new();
     readonly Button _x; readonly Border _papel; readonly Grid _tudo;
     volatile Lugar? _lugar; sealed record Lugar(Area Px);
@@ -26,7 +25,7 @@ public sealed class Balao : JanelaFlutuante
     public Balao() : base(false)
     {
         Title = "Snapdive · fala"; SizeToContent = SizeToContent.WidthAndHeight;
-        _papel = Tema.Superficie(_texto); AutomationProperties.SetLiveSetting(_texto, AutomationLiveSetting.Polite);
+        (_papel, _texto) = Escrito.Montar(); _papel.Margin = new(Tema.Folga); AutomationProperties.SetLiveSetting(_texto, AutomationLiveSetting.Polite);
         _x = Tema.Bolinha(Marca.Traco("M5,5 L11,11 M11,5 L5,11", Tema.Texto), Tema.Relevo); _x.Width = _x.Height = 22; _x.HorizontalAlignment = HorizontalAlignment.Left; _x.VerticalAlignment = VerticalAlignment.Top; _x.Margin = new(Tema.Folga - 8, Tema.Folga - 8, 0, 0); _x.Opacity = 0; _x.Focusable = false;
         AutomationProperties.SetName(_x, Tr("Fechar mensagem")); _x.Click += (_, _) => Sumir();
         Content = _tudo = new Grid { Children = { _papel, _x } };
@@ -34,19 +33,19 @@ public sealed class Balao : JanelaFlutuante
         _some.Tick += (_, _) => { _some.Stop(); Apagar(); };
     }
 
-    /// <summary>Tempo de leitura folgado: frase curta fica 5 s, texto longo até 20 s.</summary>
-    internal static double Segundos(string t) => Math.Clamp(3 + t.Length * 0.07, 5, 20);
+    /// <summary>Tempo de leitura folgado: frase curta fica 8 s, texto longo até 30 s. Um pedido novo tira antes.</summary>
+    internal static double Segundos(string t) => Math.Clamp(6 + t.Length * 0.08, 8, 30);
 
     /// <summary>Mede o texto sem mostrar. Devolve o tamanho do papel em pixels.</summary>
     internal (int L, int A) Medir(string texto)
     {
-        var t = new TextBlock { Text = texto, FontFamily = FontFamily, FontSize = 14, LineHeight = 20, TextWrapping = TextWrapping.Wrap, MaxWidth = Largura, Margin = _texto.Margin };
-        t.Measure(new(Largura + 31, 2000)); double e = Escala; return ((int)Math.Ceiling((t.DesiredSize.Width + 2) * e), (int)Math.Ceiling((t.DesiredSize.Height + 2) * e));
+        var (p, t) = Escrito.Montar(); t.FontFamily = FontFamily; Escrito.Escrever(t, texto);
+        p.Measure(new(520, 2000)); double e = Escala; return ((int)Math.Ceiling(p.DesiredSize.Width * e), (int)Math.Ceiling(p.DesiredSize.Height * e));
     }
 
-    internal void Mostrar(string texto, Area em)
+    internal void Mostrar(string texto, Area em, Tom tom)
     {
-        _vez++; _tudo.BeginAnimation(OpacityProperty, null); _texto.Text = texto; double e = Escala, f = Tema.Folga;
+        _vez++; _tudo.BeginAnimation(OpacityProperty, null); Escrito.Escrever(_texto, texto); Vestir(tom); double e = Escala, f = Tema.Folga;
         Left = em.X / e - f; Top = em.Y / e - f; Show(); UpdateLayout(); Subir();
         _lugar = new(new(em.X, em.Y, (int)(_papel.ActualWidth * e), (int)(_papel.ActualHeight * e)));
         if (Tema.Animar)
@@ -56,6 +55,10 @@ public sealed class Balao : JanelaFlutuante
         }
         _some.Stop(); _some.Interval = TimeSpan.FromSeconds(Segundos(texto)); _some.Start();
     }
+
+    /// <summary>A tela mudou atrás do texto: ele se adapta para continuar legível.</summary>
+    internal void Vestir(Tom t) { Tom = t; Escrito.Vestir(_papel, _texto, t); }
+    internal Tom Tom { get; private set; }
 
     void Apagar()
     {

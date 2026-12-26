@@ -205,6 +205,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         }
     }
 
+    /// <summary>O que ele já desenhou, com nome e lugar, para poder corrigir um só.</summary>
+    string Desenhos(double e) => cabine.Lousa.Vazia ? "" : " Seus desenhos: " + string.Join("; ", Interface.Invoke(cabine.Lousa.Lista).Select(d => $"{(d.Nome.Length > 0 ? d.Nome : "sem nome")} de {d.Px.X * e:0},{d.Px.Y * e:0} a {d.Px.D * e:0},{d.Px.B * e:0}")) + ".";
+
     Rodada Pensar(string? pedido, List<Item> itens)
     {
         var r = new Rodada { Pedido = pedido }; var ct = r.Cts.Token; var quem = cerebro(); cabine.Trava.Acordar();
@@ -215,7 +218,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 var q = cabine.ComDesenhos(olho.Olhar(700, ct));
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura);
-                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}", q.Jpeg(72, e)), true);
+                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(e)}", q.Jpeg(72, e)), true);
                 return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
             }
             finally { r.Fila.CompleteAdding(); }

@@ -63,7 +63,9 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Desenhe com "caminho", que é um caminho SVG, e use curvas (C, Q, A) em tudo o que é redondo na vida real: carroceria, rosto, folha, onda, roda. Reta só no que é reto. "pontos" é para arrastar coisas, não para desenhar.
         - Antes dos traços, preencha "plano": a vista (carro fica melhor de lado), a caixa onde o desenho cabe, com números, e cada parte com posição e tamanho. Mantenha as proporções reais. Exemplo: carro de lado tem comprimento de três vezes a altura; rodas encostadas no chão, com diâmetro de quase metade da altura total; cabine na metade do meio; vidros só dentro da cabine, acima da linha das portas, separados por uma coluna; portas e maçanetas abaixo dessa linha.
         - Desenhe grande, do fundo para a frente: silhueta inteira num caminho só, depois as partes, depois os detalhes que dão vida (faróis, maçaneta, brilho no vidro). Cada parte pintada é um caminho fechado só dela, menor que a peça onde está e dentro dela, para não tapar a silhueta. Partes que se tocam usam as mesmas coordenadas. Por cima da tela, pinte com "fundo".
-        - Ao acabar, responda "continuar" uma vez para ver o resultado, compare com o plano (algo tapou outra parte, ficou pequeno demais, solto ou torto?) e só então "feito". Se a base ficou errada, use "apagar_desenhos" e refaça inteiro; se foi um detalhe, desenhe por cima.
+        - Ao acabar, responda "continuar" uma vez para ver o resultado, compare com o plano (algo tapou outra parte, ficou pequeno demais, solto ou torto?) e só então "feito". Se a base ficou errada, apague esse desenho pelo nome e refaça inteiro; se foi um detalhe, desenhe por cima com o mesmo nome.
+        - Dê "nome" a tudo o que mostrar. Quando ele corrigir ("mais para a esquerda", "maior", "em azul"), não desenhe outro: use "ajustar_desenho" com o nome e o lugar, a escala ou a cor nova. Para mudar as palavras de um texto, apague só ele e escreva de novo. O que ele não citou fica como está.
+        - Pedido para escrever algo na tela: "mostrar" com forma "texto", do tamanho e na cor que combinem com o recado, num lugar que não tape rosto nem o que ele está usando. Bonito ou carinhoso pede "enfeite" e uma cor viva.
 
         Com o usuário
         - O pedido pode ser fala transcrita, com erros e ainda pela metade. Comece pelo que já está claro. Linhas anteriores são contexto; cumpra a mais recente.
@@ -72,7 +74,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Pedido para ensinar, explicar ou mostrar: use "mostrar" e não clique por ele.
         - Pergunta ou papo: responda em "falar", com "acoes" vazio e "feito".
         - Se ele dispensar você (pode descansar, pode ir, por hoje é só, tchau Snapdive), responda "encerrar" com uma despedida curta. Só quando for com você: fechar um programa ou se despedir de outra pessoa não é isso.
-        - "falar" aparece num balão. No trabalho, uma frase curta; em conversa, até três. Deixe vazio enquanto trabalha, a não ser que ele precise saber de algo. Se a fala é sobre algo na tela, ponha em "onde" o ponto x,y disso.
+        - "falar" aparece escrito solto na tela. No trabalho, uma frase curta; em conversa, até três. Deixe vazio enquanto trabalha, a não ser que ele precise saber de algo. Se a fala é sobre algo na tela, ponha em "onde" o ponto x,y disso.
 
         """;
     const string Jeito = """
