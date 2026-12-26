@@ -5,14 +5,14 @@ public sealed class Olho : IDisposable
 {
     readonly Lock _um = new();
     Tela? _tela;
-    Quadro? _ultimo;
+    Quadro? _ultimo; bool _fechado;
 
     /// <summary>Espera a tela ficar parada por 90 ms, no máximo pelo prazo. Tela que nunca para (vídeo) devolve o quadro mais novo.</summary>
     public Quadro Olhar(int prazoMs, CancellationToken ct)
     {
         lock (_um)
         {
-            long fim = Environment.TickCount64 + prazoMs, limite = fim + 1500;
+            ObjectDisposedException.ThrowIf(_fechado, this); long fim = Environment.TickCount64 + prazoMs, limite = fim + 1500;
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
@@ -28,12 +28,12 @@ public sealed class Olho : IDisposable
     Quadro? Pegar(int ms)
     {
         try { return (_tela ??= new()).Capturar(ms); }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or ArgumentException)
         {
             _tela?.Dispose(); _tela = null; Thread.Sleep(60);      // tela de senha do Windows ou troca de resolução: tenta de novo até o prazo
             return null;
         }
     }
 
-    public void Dispose() { lock (_um) { _tela?.Dispose(); _tela = null; _ultimo = null; } }
+    public void Dispose() { lock (_um) { _fechado = true; _tela?.Dispose(); _tela = null; _ultimo = null; } }
 }

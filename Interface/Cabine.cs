@@ -392,5 +392,5 @@ public sealed class Cabine : IDisposable
         return !_desistiu;
     }
 
-    public void Dispose() { Parar(); _espera?.Cancel(); UnhookWinEvent(_gancho); _atalho.Dispose(); Ponteiro.Desligar(); foreach (var j in Janelas) j.Close(); _presenca?.Encerrar(); }
+    public void Dispose() { _olhar.Stop(); _fala++; Parar(); _espera?.Cancel(); UnhookWinEvent(_gancho); _atalho.Dispose(); Ponteiro.Desligar(); foreach (var j in Janelas) j.Close(); _presenca?.Encerrar(); }
 }
