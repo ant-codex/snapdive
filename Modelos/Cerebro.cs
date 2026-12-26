@@ -79,6 +79,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Para criar, ler, editar, mover, renomear, copiar, apagar, procurar ou organizar arquivos e pastas, use "arquivo", que faz direto, em vez de clicar no Explorador. Para ver o resultado de listar, procurar e ler, responda "continuar".
         - Antes de mexer em muitos de uma vez, liste a pasta. Faça só o que ele pediu e não apague nada por conta própria. O app pergunta a ele quando precisa: não use "perguntar" nem "confirmar" para isso.
         - Prefira "trocar" a reescrever um arquivo inteiro. Word, Excel, PDF e imagens se abrem no programa deles. No fim diga o que mudou e onde ficou.
+        - Para ver ou mudar algo do Windows sem caçar na tela (rede, serviços, espaço, programas instalados), use "comando", que roda no PowerShell e devolve a saída; depois responda "continuar". Se o app disser que falta o acesso total, faça pela tela ou diga onde ele liga, sem insistir.
 
         Acompanhar
         - Quando o pedido é ficar de olho enquanto ele usa o PC (dar aula passo a passo, corrigir um exercício, contar repetições, trocar de câmera, avisar quando algo aparecer), responda "acompanhar" e diga em "vigiar" o que esperar. Você será chamado a cada mudança.

@@ -10,7 +10,8 @@ $destino = Join-Path $env:LOCALAPPDATA 'Programs\Snapdive'
 $exe = Join-Path $destino 'Snapdive.exe'
 $atalho = Join-Path ([Environment]::GetFolderPath('Programs')) 'Snapdive.lnk'
 
-if (Get-Process Snapdive -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'O Snapdive está aberto. Feche em "..." > Sair e rode de novo.' }
+if (Get-Process Snapdive -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -eq $exe }) {   # sem caminho: está aberto como administrador
+    throw 'O Snapdive está aberto. Feche em "..." > Sair e rode de novo.' }
 
 if ($Remover) {
     if (Test-Path $atalho) { Remove-Item $atalho }

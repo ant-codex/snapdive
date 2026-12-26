@@ -46,6 +46,7 @@ public static partial class Modelos
                     case "folego": await Folego(t); break;
                     case "escritos": await Escritos(t, foto); break;
                     case "arquivos": await ProvaArquivos(t); break;
+                    case "acesso": await Acesso(t, foto); break;
                     case "risco": await Riscos(t, foto); break;
                     case "escutasim": await SimFalado(t); break;
                     case "conexoes": await Ligacoes(t, foto); break;
@@ -93,7 +94,7 @@ public static partial class Modelos
 
         List<(string, string)> menu = [("Microsoft Edge", "1"), ("Edge Tools", "2"), ("Bloco de Notas", "3"), ("Calculadora", "4"), ("Paint 3D", "5"), ("Paint", "6")];
         bool nomes = Programas.Achar("paint", menu)?.Item2 == "6" && Programas.Achar("CALCULADORA", menu)?.Item2 == "4" && Programas.Achar("notas", menu)?.Item2 == "3" && Programas.Achar("photoshop", menu) == null;
-        bool caminho = false; try { Programas.Abrir(@"C:\Windows\System32\cmd.exe /c echo", new CancellationTokenSource(9000).Token); } catch (InvalidOperationException) { caminho = true; }
+        bool caminho = false; try { Programas.Abrir(@"C:\Windows\System32\cmd.exe /c echo", false, new CancellationTokenSource(9000).Token); } catch (InvalidOperationException) { caminho = true; }
         Diz(nomes && caminho, $"abrir acha pelo nome e recusa caminho com argumentos: {Sim(caminho)}");
 
         bool D(params string[] t) => Cerebro.PedeDesenho([.. t.Select(Cerebro.Fala), Cerebro.Tela("Tela agora.", [1])]);

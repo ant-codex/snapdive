@@ -27,6 +27,9 @@ public sealed class Trava
     /// <summary>Também pergunta quando o botão não tem nome legível.</summary>
     public Func<bool> Rigorosa { get; init; } = () => false;
 
+    /// <summary>Acesso total: mandar arquivo para a Lixeira não pergunta.</summary>
+    public Func<bool> Total { get; init; } = () => false;
+
     readonly Dictionary<nint, long> _liberadas = [];
     readonly ConcurrentDictionary<uint, string> _processos = new();
     readonly ConcurrentDictionary<uint, bool> _acordados = new();
@@ -90,6 +93,7 @@ public sealed class Trava
         if (r == Risco.Ilegivel && _liberadas.TryGetValue(janela, out var ate) && agora < ate) { if (enter) Enter(); return false; }
         string Marca(Alvo? x) => $"{r}|{x?.Processo}|{x?.Alca}|{Programas.Normal(x?.Nome ?? "")}|{(a is Teclas y ? string.Join('+', y.Codigos) : a.GetType().Name)}";
         var marca = Marca(alvo); bool definitivo = Juiz.SemVolta(alvo?.Volta + " " + a.Aviso) || a is Teclas w && w.Codigos.Contains((ushort)46) && w.Codigos.Contains((ushort)16);
+        if (r == Risco.Apagar && !definitivo && a.Aviso == null && a is Teclas or Traco && alvo?.Processo == "explorer" && Total()) return false;
         if (_passe is { } passe && passe.Marca == marca && passe.Texto == _digitado && agora < passe.Ate) { Feito(); return false; }
         // o "tem certeza?" que vem logo depois do que você acabou de autorizar
         if (_seguinte is { } s && a.Aviso == null && alvo != null && Juiz.Generico(alvo.Nome) && s.Risco == r && s.Processo == alvo.Processo && (s.Definitivo || !definitivo) && agora < s.Ate) { _seguinte = null; if (enter) Enter(); return false; }

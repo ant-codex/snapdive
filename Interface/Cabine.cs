@@ -68,22 +68,23 @@ public sealed class Cabine : IDisposable
         Trava = new()
         {
             Perguntar = (q, ct) => Barra.Dispatcher.InvokeAsync(() => Confirmar(q, ct)).Task.Unwrap().GetAwaiter().GetResult(),
-            Nossa = Minha, Rigorosa = () => config.Rigorosa,
+            Nossa = Minha, Rigorosa = () => config.Rigorosa, Total = () => config.AcessoTotal,
         };
         Maos = new()
         {
-            Antes = (a, dentro, ct) => { Cerca?.Invoke(a); if (!dentro) { Desviar(a); Anotar(a); } return Trava.Antes(a, dentro, ct); },
+            Antes = (a, dentro, ct) => { Cerca?.Invoke(a); if (!dentro) { Alcancar(a); Desviar(a); Anotar(a); } return Trava.Antes(a, dentro, ct); },
             AoMover = Ponteiro.Ir, AoApertar = Ponteiro.Apertar,
             PodeApertar = p => !Minha(WindowFromPoint(new() { X = p.X, Y = p.Y })),   // o agente nunca aperta os próprios botões
             PodeDigitar = () => !Minha(GetForegroundWindow()),
         };
-        Recursos = new((alvo, ct) => (AoAbrir ?? Programas.Abrir)(alvo, ct),
+        Recursos = new((alvo, ct) => { if (AoAbrir is { } f) f(alvo, ct); else Programas.Abrir(alvo, false, ct); },
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
             (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
             Guardar, AteMudar, (fonte, para, volta) => Barra.Dispatcher.InvokeAsync(() => (AoLegendar ?? throw new InvalidOperationException("Sem legenda."))(fonte, para, volta)).Task.Unwrap().GetAwaiter().GetResult())
         {
             ExameArquivo = p => Arquivos.Exame(p, config.AcessoTotal), Arquivo = (p, ct) => { Retornos.Enqueue(Arquivos.Cumprir(p, ct)); if (Arquivos.Consulta(p.Fazer)) Leu = true; },
+            ExameComando = c => Comandos.Exame(c, config.AcessoTotal), Comando = (c, ms, ct) => { Retornos.Enqueue(Comandos.Rodar(c, ms, ct)); Leu = true; }, AbrirAdmin = (alvo, ct) => Programas.Abrir(alvo, true, ct),
         };
         _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
@@ -96,6 +97,13 @@ public sealed class Cabine : IDisposable
         _gancho = SetWinEventHook(3, 3, 0, _aoTrocarJanela, 0, 0, 0);
         bool ok = _atalho.Trocar(config.Atalho);
         if (!ok) Barra.Recado(Tr("{0} já está em uso. Escolha outro em Configurações.", Atalho.Mostrar(config.Atalho)));
+    }
+
+    /// <summary>O Windows descarta em silêncio o que um programa comum manda para uma janela de administrador: melhor avisar.</summary>
+    static void Alcancar(Acao a)
+    {
+        nint h = a switch { Clique c => WindowFromPoint(new() { X = c.Em.X, Y = c.Em.Y }), Rolar r => WindowFromPoint(new() { X = r.Em.X, Y = r.Em.Y }), Traco t => WindowFromPoint(new() { X = t.Pontos[0].X, Y = t.Pontos[0].Y }), Teclas or Digitar => GetForegroundWindow(), _ => 0 };
+        if (h != 0 && Elevacao.Acima(h)) throw new InvalidOperationException(Elevacao.Falta);
     }
 
     /// <summary>A pílula sai de cima do que o Snapdive vai clicar, traçar ou rolar.</summary>

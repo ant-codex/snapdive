@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using static Snapdive.Motor.Win32;
 namespace Snapdive.Interface;
 
@@ -26,8 +27,9 @@ public sealed class JanelaConfig : JanelaFlutuante
         var fechar = Tema.Botao(Tr("Fechar"), true); fechar.Click += (_, _) => Fechar();
         var fim = new DockPanel { Margin = new(0, 14, 0, 0) }; DockPanel.SetDock(fechar, Dock.Right); _aviso.VerticalAlignment = VerticalAlignment.Center; fim.Children.Add(fechar); fim.Children.Add(_aviso);
         var titulo = Texto(16); titulo.Text = Tr("Configurações"); titulo.FontWeight = FontWeights.SemiBold; titulo.Margin = new(0, 0, 0, 8); _aviso.Foreground = _gasto.Foreground = Tema.Pincel(Tema.Fraco);
-        Content = Tema.Superficie(new StackPanel { Margin = new(20, 16, 20, 16), Children = { titulo, _rolagem, fim } });
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Fechar(); } };
+        _tudo = new StackPanel { Children = { titulo, _rolagem, fim } };
+        Content = Tema.Superficie(new Grid { Margin = new(20, 16, 20, 16), Children = { _tudo, _alerta } });
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; if (_alerta.IsVisible) Voltar(); else Fechar(); } };
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
     }
 
@@ -90,13 +92,35 @@ public sealed class JanelaConfig : JanelaFlutuante
         Linha(rotulo, p);
     }
 
+    readonly StackPanel _tudo, _alerta = new() { Visibility = Visibility.Collapsed };
+    internal bool Avisando => _alerta.IsVisible;
+    internal IEnumerable<Button> BotoesDoAviso => ((StackPanel)_alerta.Children[^1]).Children.OfType<Button>();
+    void Voltar() { _alerta.Visibility = Visibility.Collapsed; _tudo.Visibility = Visibility.Visible; Atualizar(); Centrar(); }
+    public void Dizer(string s) { Atualizar(); _aviso.Text = s; }
+
+    /// <summary>A tela de aviso antes de uma escolha séria, no lugar das configurações. Os primeiros cliques não valem: dá tempo de ler.</summary>
+    public void Avisar(string titulo, string abre, string[] pode, string pergunta, string perigo, string rodape, string sim, Action aoSim)
+    {
+        _alerta.Children.Clear(); long desde = Environment.TickCount64;
+        TextBlock T(string s, double t, bool fraco, Thickness m) { var b = Texto(t); b.Text = s; b.Margin = m; b.LineHeight = t * 1.42; if (fraco) b.Foreground = Tema.Pincel(Tema.Fraco); return b; }
+        var alto = T(titulo, 17, false, new(0, 0, 0, 8)); alto.FontWeight = FontWeights.SemiBold; AutomationProperties.SetLiveSetting(alto, AutomationLiveSetting.Assertive);
+        _alerta.Children.Add(alto); _alerta.Children.Add(T(abre, Tema.Letra, false, new(0, 0, 0, 6)));
+        foreach (var p in pode) { var ponto = Texto(Tema.Letra); ponto.Text = "•"; ponto.Width = 16; ponto.Foreground = Tema.Pincel(Tema.Claro); DockPanel.SetDock(ponto, Dock.Left); _alerta.Children.Add(new DockPanel { Margin = new(4, 2, 0, 2), Children = { ponto, T(p, Tema.Letra, false, new(0)) } }); }
+        _alerta.Children.Add(T(pergunta, Tema.Letra, false, new(0, 10, 0, 0)));
+        _alerta.Children.Add(new Border { Margin = new(0, 14, 0, 0), Padding = new(13, 10, 13, 11), CornerRadius = new(10), Background = Tema.Pincel(Color.FromRgb(255, 176, 72), 0.13), BorderBrush = Tema.Pincel(Color.FromRgb(255, 176, 72), 0.5), BorderThickness = new(1), Child = T(perigo, Tema.Letra, false, new(0)) });
+        _alerta.Children.Add(T(rodape, 12.5, true, new(0, 12, 0, 0)));
+        var nao = Tema.Botao(Tr("Cancelar"), false); var ok = Tema.Botao(sim, true); ok.Margin = new(8, 0, 0, 0); nao.Click += (_, _) => Voltar(); ok.Click += (_, _) => { if (Environment.TickCount64 - desde < 700) return; Voltar(); aoSim(); };
+        _alerta.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 16, 0, 0), Children = { nao, ok } });
+        _tudo.Visibility = Visibility.Collapsed; _alerta.Visibility = Visibility.Visible; Centrar();
+    }
+    void Centrar() { UpdateLayout(); var area = SystemParameters.WorkArea; Left = area.Left + (area.Width - Width) / 2; Top = area.Top + Math.Max(0, (area.Height - ActualHeight) / 2); }
+
     public void Atualizar() { foreach (var a in _atualizar) a(); }
 
     public void Abrir()
     {
         var area = SystemParameters.WorkArea; _rolagem.MaxHeight = Math.Max(200, area.Height - 170);
-        _aviso.Text = Rodape; Atualizar(); Show(); UpdateLayout();
-        Left = area.Left + (area.Width - Width) / 2; Top = area.Top + Math.Max(0, (area.Height - ActualHeight) / 2);
+        _alerta.Visibility = Visibility.Collapsed; _tudo.Visibility = Visibility.Visible; _aviso.Text = Rodape; Atualizar(); Show(); Centrar();
         PodeAtivar(true); Activate(); SetForegroundWindow(Alca);
     }
     public void Fechar() { if (!IsVisible) return; Keyboard.ClearFocus(); PodeAtivar(false); Hide(); }

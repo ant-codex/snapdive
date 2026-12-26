@@ -94,12 +94,33 @@ public sealed class Central : IDisposable
         a.Escolha(Tr("Desligar a voz após"), [("1", Tr("1 min")), ("3", Tr("3 min")), ("5", Tr("5 min")), ("10", Tr("10 min"))], () => g.MinutosSemFala.ToString("0"), id => { g.MinutosSemFala = int.Parse(id); _c.Guardar(); }, Tr("Conta o tempo sem uso. A voz é cobrada por minuto, mesmo em silêncio."));
         a.Limites([(Tr("por dia"), () => g.LimiteDia, v => { g.LimiteDia = v; Liberar(); }), (Tr("por mês"), () => g.LimiteMes, v => { g.LimiteMes = v; Liberar(); })],
             () => Tr("Gasto: {0} hoje, {1} no mês.", Caixa.Dolar(_caixa.Hoje), Caixa.Dolar(_caixa.Mes)));
+        a.Escolha(Tr("Acesso"), [("n", Tr("Normal")), ("t", Tr("Total"))], () => g.AcessoTotal ? "t" : "n", id => { if (id == "t") AvisarTotal(); else SairDoTotal(); }, Tr("Total: age como administrador e mexe em arquivos sem perguntar a cada um."));
         a.Escolha(Tr("Pedir seu sim"), [("n", Tr("Só em ações sérias")), ("r", Tr("Também em botão sem nome"))], () => g.Rigorosa ? "r" : "n", id => { g.Rigorosa = id == "r"; _c.Guardar(); }, Tr("Enviar, publicar, comprar, apagar, instalar e mudar conta sempre perguntam."));
         a.Escolha(Tr("\"Sim\" falado"), [("s", Tr("Vale")), ("n", Tr("Só no botão"))], () => g.SimPorVoz ? "s" : "n", id => { g.SimPorVoz = id == "s"; _c.Guardar(); }, Tr("Compra e pagamento sempre exigem o botão."));
         a.Escolha(Tr("Respostas da voz"), [("s", Tr("Falar")), ("n", Tr("Só na tela"))], () => g.FalaRespostas ? "s" : "n", id => { g.FalaRespostas = id == "s"; _c.Guardar(); if (id == "n" && SoOuve) Calar(); }, Tr("Vale para o Scribe, que só ouve. Quem fala é a voz do Windows."));
         a.Escolha(Tr("Prints e gravações"), [("n", Tr("Esconder o Snapdive")), ("s", Tr("Mostrar"))], () => _c.EmCapturas ? "s" : "n", id => _c.EmCapturas = id == "s");
         a.Acoes(Tr("Atalho"), (() => Tr("Trocar ({0})", _c.AtalhoAtual is { } x ? Atalho.Mostrar(x) : Tr("nenhum")), () => { a.Fechar(); if (!_c.Barra.IsVisible) _c.Barra.Mostrar(g); _c.Barra.GravarAtalho(); }));
         void Liberar() { _c.Guardar(); if (_c.Barra.Estado == Estado.Limite && _caixa.Impede(0.0001) == null) _c.Barra.Definir(_c.Repouso); }
+    }
+
+    void AvisarTotal() => _c.Ajustes.Avisar(Tr("Ligar o acesso total?"), Tr("O Snapdive passa a agir como administrador do Windows, sem pedir seu ok a cada arquivo. Ele vai poder:"),
+        [Tr("Criar, editar, mover e apagar arquivos em quase todo o PC"), Tr("Rodar comandos e abrir programas como administrador"), Tr("Mexer em janelas de administrador, como instaladores e ferramentas do Windows")],
+        Tr("Ele ainda pergunta antes de pagar, enviar, publicar, instalar, rodar um comando que muda algo, apagar de vez ou mexer nas pastas do Windows. Arquivos de senha ficam de fora."),
+        Tr("Um site, e-mail ou arquivo pode trazer um texto feito para enganar o Snapdive, e com acesso total o estrago é maior: você pode perder arquivos. Ligue só se confia no que ele vai abrir."),
+        Tr("O Windows vai pedir o seu sim agora e cada vez que o Snapdive abrir. Dá para voltar ao normal aqui, quando quiser."), Tr("Ligar acesso total"), LigarTotal);
+
+    async void LigarTotal()
+    {
+        var (a, g) = (_c.Ajustes, _config); g.AcessoTotal = true; _c.Guardar();
+        if (Elevacao.Ligada) { a.Dizer(Tr("Acesso total ligado.")); return; }
+        if (!Elevacao.ContaPode()) { a.Dizer(Tr("Ligado para os seus arquivos. A sua conta do Windows não é de administrador, então essa parte fica de fora.")); return; }
+        a.Dizer(Tr("Responda à pergunta do Windows")); if (await Task.Run(() => Elevacao.Subir($"--depois {Environment.ProcessId}"))) { _c.Sair(); return; }
+        g.AcessoTotal = false; _c.Guardar(); a.Dizer(Tr("Você não autorizou no Windows. Continua no acesso normal."));
+    }
+    void SairDoTotal()
+    {
+        _config.AcessoTotal = false; _c.Guardar(); if (!Elevacao.Ligada) return;
+        try { Elevacao.Descer($"--depois {Environment.ProcessId}"); _c.Sair(); } catch (InvalidOperationException) { _c.Ajustes.Dizer(Tr("Feche e abra o Snapdive para sair do modo administrador.")); }
     }
 
     // ---------- chave ----------
@@ -139,7 +160,7 @@ public sealed class Central : IDisposable
         m.MudouVoz += sim => { _config.AbrirOuvindo = sim; _c.Guardar(); if (sim && !_contas.TemVoz) Conectar("openrouter"); };
         m.EscolheuIdioma += id => { if (id == _config.Idioma) return; _config.Idioma = id; _c.Guardar(); if ((id.Length > 0 ? id : Automatica) != Atual.Id) _c.Reabrir(); };
         m.MudouJeito += t => { if (t == _config.Personalidade) return; _config.Personalidade = t; _c.Guardar(); Agente.Esquecer(); };
-        m.TocouNota += () => { if (!_config.SabeDoPlano) { _config.SabeDoPlano = true; _c.Guardar(); m.Atualizar(); } else Process.Start(new ProcessStartInfo("https://chatgpt.com/#settings") { UseShellExecute = true })?.Dispose(); };
+        m.TocouNota += () => { if (!_config.SabeDoPlano) { _config.SabeDoPlano = true; _c.Guardar(); m.Atualizar(); } else Elevacao.Comum("https://chatgpt.com/#settings"); };
         _ = Plano();
     }
 
@@ -149,7 +170,7 @@ public sealed class Central : IDisposable
         string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : Tr(s.Aviso);
         return new(_config.Conexao, [.. Servico.Todos.Select(x => new Opcao(x.Id, x.Nome, Tr(x.Curto), _contas.Tem(x.Id)))],
             [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
-            _config.AbrirOuvindo && _contas.TemVoz, _contas.TemVoz ? Tr("Desliga sozinha após {0:0} min sem uso. É cobrada por minuto.", _config.MinutosSemFala) : Tr("A voz precisa da chave do OpenRouter. Sem ela, dá para digitar."), _config.Personalidade, Tr("{0} hoje", Caixa.Dolar(_caixa.Hoje)), _config.Idioma);
+            _config.AbrirOuvindo && _contas.TemVoz, _contas.TemVoz ? Tr("Desliga sozinha após {0:0} min sem uso. É cobrada por minuto.", _config.MinutosSemFala) : Tr("A voz precisa da chave do OpenRouter. Sem ela, dá para digitar."), _config.Personalidade, (_config.AcessoTotal ? Tr("Acesso total") + " · " : "") + Tr("{0} hoje", Caixa.Dolar(_caixa.Hoje)), _config.Idioma);
     }
 
     /// <summary>Passa a usar uma conexão que já está pronta.</summary>

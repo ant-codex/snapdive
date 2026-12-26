@@ -29,8 +29,10 @@ public static class App
         if (Depois("--pedidos") is { } pedidos) return Testes.Modelos.Pedidos(pedidos, Depois("--teto"));
         if (Depois("--medir") is { } destino) return Testes.Modelos.Medir(destino, args.Contains("--simulador"), Depois("--so"), Depois("--teto"));
 
-        using var abrir = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Snapdive.Abrir", out bool primeiro);
+        using var abrir = Elevacao.Campainha(@"Local\Snapdive.Abrir", out bool primeiro);
         if (!primeiro) { Win32.AllowSetForegroundWindow(-1); abrir.Set(); return 0; }   // já está aberto: só mostra a barra
+        // com acesso total, quem autoriza é você, na tela do Windows. Sem o seu sim, abre comum desta vez
+        bool sobe = Config.Abrir(Config.Padrao).AcessoTotal && !Elevacao.Ligada && Elevacao.ContaPode() && !args.Contains("--simulador"); if (sobe && Elevacao.Subir($"--depois {Environment.ProcessId}")) return 0;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         Ponteiro.Restaurar(true); AppDomain.CurrentDomain.ProcessExit += (_, _) => Ponteiro.Restaurar(); AppDomain.CurrentDomain.UnhandledException += (_, _) => Ponteiro.Restaurar();
         var config = Config.Abrir(Config.Padrao);
@@ -42,7 +44,7 @@ public static class App
         using var central = new Central(cabine, config, contas, caixa);
         bool reabrir = false; cabine.Saiu += app.Shutdown; cabine.Reabriu += () => { reabrir = true; app.Shutdown(); };
         var espera = ThreadPool.RegisterWaitForSingleObject(abrir, (_, _) => app.Dispatcher.BeginInvoke(cabine.Abrir), null, -1, false);
-        app.Startup += (_, _) => { cabine.NaBarraDeTarefas(); cabine.Abrir(); };
+        app.Startup += (_, _) => { cabine.NaBarraDeTarefas(); cabine.Abrir(); if (sobe) cabine.Barra.Recado(Tr("Sem administrador desta vez: faltou o seu sim na tela do Windows.")); };
         app.Run();
         espera.Unregister(null);
         if (reabrir) System.Diagnostics.Process.Start(Environment.ProcessPath!, $"--depois {Environment.ProcessId}" + (simulador != null ? " --simulador" : ""))?.Dispose();

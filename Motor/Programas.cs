@@ -1,10 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Snapdive.Seguranca;
 using static Snapdive.Motor.Win32;
 namespace Snapdive.Motor;
 
-/// <summary>Abre só o que está no menu Iniciar ou um endereço http(s). Não aceita caminhos nem argumentos.</summary>
+/// <summary>Abre o que está no menu Iniciar, um endereço http(s), uma pasta ou um documento. Não aceita argumentos.</summary>
 public static class Programas
 {
     static readonly Lazy<Task<List<(string Nome, string Id)>>> Menu = new(() => Task.Run(Listar));
@@ -44,17 +45,19 @@ public static class Programas
             .Where(x => x.nota < 9).OrderBy(x => x.nota).ThenBy(x => x.Length).Select(x => ((string, string)?)x.m).FirstOrDefault();
     }
 
-    public static void Abrir(string alvo, CancellationToken ct)
+    /// <param name="admin">Como administrador. Sem isso abre com os poderes normais, mesmo que o Snapdive tenha mais.</param>
+    public static void Abrir(string alvo, bool admin, CancellationToken ct)
     {
+        if (admin && !Elevacao.Ligada) throw new InvalidOperationException("Abrir como administrador precisa do acesso total. O usuário liga em \"…\" > Mais opções > Acesso.");
         var antes = GetForegroundWindow(); var titulo = Titulo(antes);
         if (alvo.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) alvo = "https://" + alvo;
-        var doc = Arquivos.PodeAbrir(alvo); if (doc != null || Guarda.Minha(alvo)) Process.Start(new ProcessStartInfo(doc ?? alvo) { UseShellExecute = true })?.Dispose();
-        else if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Process.Start(new ProcessStartInfo(u!.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        var doc = Arquivos.PodeAbrir(alvo); if (doc != null || Guarda.Minha(alvo)) Elevacao.Comum(doc ?? alvo);
+        else if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Elevacao.Comum(u!.AbsoluteUri);
         else
         {
             Menu.Value.Wait(ct);
             var m = Achar(alvo, Menu.Value.Result) ?? throw new InvalidOperationException(Tr("Não achei \"{0}\" no menu Iniciar.", alvo));
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"shell:AppsFolder\\{m.Id}\"") { UseShellExecute = false })?.Dispose();
+            if (admin) Process.Start(new ProcessStartInfo("shell:AppsFolder\\" + m.Id) { UseShellExecute = true, Verb = "runas" })?.Dispose(); else Elevacao.Comum("explorer.exe", $"\"shell:AppsFolder\\{m.Id}\"");
         }
         // as próximas ações da rajada precisam cair na janela nova, já pronta para o teclado
         long fim = Environment.TickCount64 + 6000, visto = 0, pronto = 0; nint nova = 0;

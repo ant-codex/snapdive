@@ -17,7 +17,7 @@ public sealed class ContaChatGPT : IDisposable
     readonly Chave _cofre; readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) }; readonly SemaphoreSlim _um = new(1, 1);
     readonly string _emissor, _autorizar, _token, _revogar, _chaves; Dados _d;
     /// <summary>Abre a página de entrada. O teste troca por um navegador de mentira.</summary>
-    internal Action<string> Navegador { get; set; } = u => Process.Start(new ProcessStartInfo(u) { UseShellExecute = true })?.Dispose();
+    internal Action<string> Navegador { get; set; } = u => Snapdive.Seguranca.Elevacao.Comum(u);
 
     public ContaChatGPT(Chave cofre, int? portaSimulador = null)
     {

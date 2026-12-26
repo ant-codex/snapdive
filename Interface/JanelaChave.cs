@@ -35,7 +35,7 @@ public sealed class JanelaChave : JanelaFlutuante
         botoes.Children.Add(_pegar); botoes.Children.Add(_salvar); botoes.Children.Add(_apagar);
         Content = Tema.Superficie(new StackPanel { Margin = new(18, 14, 18, 16), Children = { _titulo, _alerta, _campo, _aviso, botoes } });
         _salvar.Click += (_, _) => Salvar(); _apagar.Click += (_, _) => { Apagou?.Invoke(_servico); Fechar(); };
-        _pegar.Click += (_, _) => Process.Start(new ProcessStartInfo(_servico.PaginaDaChave) { UseShellExecute = true })?.Dispose();
+        _pegar.Click += (_, _) => Snapdive.Seguranca.Elevacao.Comum(_servico.PaginaDaChave);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Fechar(); } else if (e.Key == Key.Return && _campo.IsKeyboardFocused) { e.Handled = true; Salvar(); } };
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
     }

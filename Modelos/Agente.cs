@@ -148,7 +148,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     // ---------- de olho na tela ----------
 
-    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "arquivo", "esperar", "legenda"];
+    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "arquivo", "comando", "esperar", "legenda"];
     /// <summary>A resposta clica, digita ou abre algo: precisa do mouse.</summary>
     static bool PedeMouse(Decisao d)
     {
