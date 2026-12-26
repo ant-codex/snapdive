@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "{0} routines au maximum. Supprimez-en une dans les réglages.",
  "Posso me lembrar disto?": "Puis-je retenir ceci ?",
  "Sim, lembrar": "Oui, retenir",
- "{0} · passos: {1}": "{0} · étapes : {1}"
+ "{0} · passos: {1}": "{0} · étapes : {1}",
+ "Todos": "Tous",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Choisissez un programme ouvert : il ne verra et n’utilisera que celui-là. Les gestionnaires de mots de passe restent toujours masqués.",
+ "Só vejo e uso: {0}": "Je ne vois et n’utilise que : {0}",
+ "Programas": "Programmes"
 }

@@ -27,6 +27,21 @@ public sealed class Trava
     /// <summary>Também pergunta quando o botão não tem nome legível.</summary>
     public Func<bool> Rigorosa { get; init; } = () => false;
 
+    /// <summary>O que não pode ser visto também não pode ser tocado.</summary>
+    public Veu? Veu { get; init; }
+    void Barrar(Acao a)
+    {
+        if (Veu == null) return; var f = GetForegroundWindow();
+        var por = a switch
+        {
+            Clique c => Veu.Motivo(Raiz(c.Em)), Rolar r => Veu.Motivo(Raiz(r.Em)), Traco t => Veu.Motivo(Raiz(t.Pontos[0])) ?? Veu.Motivo(Raiz(t.Pontos[^1])), Digitar => Veu.Motivo(f),
+            Teclas k when k.Codigos.All(c => c is >= 173 and <= 179) => null,                                                  // som e música não são de janela nenhuma
+            Teclas k => Veu.Motivo(f) ?? (Veu.SoUm().Length > 0 && Foge(k.Codigos) ? Veu.Limite : null), _ => null,
+        };
+        if (por != null) throw new InvalidOperationException(por);
+        static bool Foge(ushort[] k) => k.Contains((ushort)91) || k.Contains((ushort)92) || k.Contains((ushort)18) && (k.Contains((ushort)9) || k.Contains((ushort)27)) || k.Contains((ushort)17) && k.Contains((ushort)27);
+    }
+
     /// <summary>Acesso total: mandar arquivo para a Lixeira não pergunta.</summary>
     public Func<bool> Total { get; init; } = () => false;
 
@@ -43,7 +58,7 @@ public sealed class Trava
 
     /// <summary>O que estava sob o último clique, para as rotinas acharem de novo.</summary>
     internal Alvo? Visto { get; set; }
-    internal string Programa(nint janela) => janela == 0 ? "" : Processo(janela).ToLowerInvariant();
+    internal string Programa(nint janela) => janela == 0 ? "" : Veu.Programa(janela);
     internal Alvo? Ver(Pt p, CancellationToken ct) => NoPonto(p, ct);
     /// <summary>Procura na janela da frente um elemento com este nome e tipo, visível, e diz onde é o meio dele.</summary>
     internal Pt? Procurar(string nome, string tipo, CancellationToken ct)
@@ -67,7 +82,7 @@ public sealed class Trava
     public bool Antes(Acao a, bool dentroDoTexto, CancellationToken ct)
     {
         var rel = Stopwatch.StartNew();
-        if (!dentroDoTexto) _enterCoberto = false;
+        if (!dentroDoTexto) _enterCoberto = false; Barrar(a);
         if (a is Local { Pede: { } pede })
         {
             if (pede() is not { } p0 || p0.Chave is { } feita && _sins.Contains(feita)) return false;

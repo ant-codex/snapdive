@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "ルーチンは最大{0}件です。設定で一つ削除してください。",
  "Posso me lembrar disto?": "これを覚えてもいいですか？",
  "Sim, lembrar": "はい、覚える",
- "{0} · passos: {1}": "{0} · 手順: {1}"
+ "{0} · passos: {1}": "{0} · 手順: {1}",
+ "Todos": "すべて",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "開いているアプリを選ぶと、それだけを見て使います。パスワード管理アプリは常に隠されます。",
+ "Só vejo e uso: {0}": "見て使うのは{0}だけ",
+ "Programas": "アプリ"
 }

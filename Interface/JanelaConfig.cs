@@ -55,6 +55,17 @@ public sealed class JanelaConfig : JanelaFlutuante
         Linha(rotulo, p, explica);
     }
 
+    /// <summary>Opções que mudam com o que está aberto: são lidas de novo a cada vez.</summary>
+    public void EscolhaViva(string rotulo, Func<(string Id, string Rotulo)[]> opcoes, Func<string> atual, Action<string, string> escolher, string explica)
+    {
+        var p = new WrapPanel(); Linha(rotulo, p, explica);
+        _atualizar.Add(() =>
+        {
+            p.Children.Clear(); var grupo = Guid.NewGuid().ToString("N");
+            foreach (var (id, nome) in opcoes()) { var b = Tema.Ficha(nome, grupo); AutomationProperties.SetName(b, $"{rotulo}: {nome}"); b.Margin = new(0, 0, 6, 4); b.IsChecked = atual() == id; b.Click += (_, _) => { if (atual() != id) escolher(id, nome); Atualizar(); }; p.Children.Add(b); }
+        });
+    }
+
     /// <summary>Limites em dólar, com o gasto atual embaixo.</summary>
     public void Limites((string Rotulo, Func<double> Atual, Action<double> Mudar)[] campos, Func<string> gasto)
     {

@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "{0} routines at most. Delete one in settings.",
  "Posso me lembrar disto?": "May I remember this?",
  "Sim, lembrar": "Yes, remember",
- "{0} · passos: {1}": "{0} · steps: {1}"
+ "{0} · passos: {1}": "{0} · steps: {1}",
+ "Todos": "All",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Pick an open app and it only sees and uses that one. Password apps always stay hidden.",
+ "Só vejo e uso: {0}": "I only see and use: {0}",
+ "Programas": "Apps"
 }

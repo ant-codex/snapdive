@@ -17,7 +17,7 @@ public sealed class Central : IDisposable
 {
     const int SilencioMs = 300;
     readonly Cabine _c; readonly Config _config; readonly Contas _contas; readonly Caixa _caixa;
-    readonly Olho _olho = new();
+    readonly Olho _olho;
     readonly string _pastaSom, _extrasSom;
     readonly DispatcherTimer _parou = new() { Interval = TimeSpan.FromMilliseconds(SilencioMs) }, _quadros = new() { Interval = TimeSpan.FromSeconds(1) }, _ronda = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly StringBuilder _fala = new(), _trecho = new();
@@ -41,6 +41,7 @@ public sealed class Central : IDisposable
     {
         (_c, _config, _contas, _caixa, _extrasSom) = (c, config, contas, caixa, extrasSom);
         _pastaSom = pastaSom ?? Path.Combine(Path.GetDirectoryName(Config.Padrao)!, "som");
+        _olho = new() { Veu = c.Veu };
         Agente = new(c, _olho, () => contas.Cerebro(config, caixa));
         Agente.Falou += (t, onde) => { _c.Falar(t, onde); Contar(t, true); };
         c.Ver = () => _olho.Olhar(0, CancellationToken.None); c.AoAbrirPilula = Abriu; c.Ocultou += DesligarVoz;
@@ -102,6 +103,10 @@ public sealed class Central : IDisposable
         a.Limites([(Tr("por dia"), () => g.LimiteDia, v => { g.LimiteDia = v; Liberar(); }), (Tr("por mês"), () => g.LimiteMes, v => { g.LimiteMes = v; Liberar(); })],
             () => Tr("Gasto: {0} hoje, {1} no mês.", Caixa.Dolar(_caixa.Hoje), Caixa.Dolar(_caixa.Mes)));
         a.Escolha(Tr("Acesso"), [("n", Tr("Normal")), ("t", Tr("Total"))], () => g.AcessoTotal ? "t" : "n", id => { if (id == "t") AvisarTotal(); else SairDoTotal(); }, Tr("Total: age como administrador e mexe em arquivos sem perguntar a cada um."));
+        a.EscolhaViva(Tr("Programas"), () =>
+        {
+            var l = _c.Veu.Abertos().ToList(); if (g.SoApp.Length > 0 && l.All(x => x.Programa != g.SoApp)) l.Insert(0, (g.SoApp, g.SoAppNome)); return [("", Tr("Todos")), .. l];
+        }, () => g.SoApp, (id, nome) => { (g.SoApp, g.SoAppNome) = (id, id.Length > 0 ? nome : ""); _c.Guardar(); }, Tr("Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos."));
         a.Escolha(Tr("Pedir seu sim"), [("n", Tr("Só em ações sérias")), ("r", Tr("Também em botão sem nome"))], () => g.Rigorosa ? "r" : "n", id => { g.Rigorosa = id == "r"; _c.Guardar(); }, Tr("Enviar, publicar, comprar, apagar, instalar e mudar conta sempre perguntam."));
         a.Escolha(Tr("\"Sim\" falado"), [("s", Tr("Vale")), ("n", Tr("Só no botão"))], () => g.SimPorVoz ? "s" : "n", id => { g.SimPorVoz = id == "s"; _c.Guardar(); }, Tr("Compra e pagamento sempre exigem o botão."));
         a.Escolha(Tr("Respostas da voz"), [("s", Tr("Falar")), ("n", Tr("Só na tela"))], () => g.FalaRespostas ? "s" : "n", id => { g.FalaRespostas = id == "s"; _c.Guardar(); if (id == "n" && SoOuve) Calar(); }, Tr("Vale para o Scribe, que só ouve. Quem fala é a voz do Windows."));
@@ -153,6 +158,7 @@ public sealed class Central : IDisposable
     /// <summary>A pílula apareceu: com conexão e voz, já escuta; sem conexão, mostra o menu.</summary>
     bool Abriu()
     {
+        if (_config.SoApp.Length > 0) _c.Barra.Recado(Tr("Só vejo e uso: {0}", _config.SoAppNome));
         if (_voz != null || _abrindo) return true;
         if (!_contas.Tem(_config.Conexao)) { _c.Menu.Abrir(_c.Barra.Area); return true; }
         if (!_config.AbrirOuvindo || !_contas.TemVoz) return false;

@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "最多 {0} 个流程。请在设置中删除一个。",
  "Posso me lembrar disto?": "我可以记住这个吗？",
  "Sim, lembrar": "是，记住",
- "{0} · passos: {1}": "{0} · 步骤：{1}"
+ "{0} · passos: {1}": "{0} · 步骤：{1}",
+ "Todos": "全部",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "选择一个已打开的程序后，它只会看到并使用该程序。密码管理程序始终隐藏。",
+ "Só vejo e uso: {0}": "只查看和使用：{0}",
+ "Programas": "程序"
 }

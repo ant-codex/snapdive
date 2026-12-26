@@ -50,6 +50,7 @@ public sealed class Cabine : IDisposable
     internal Maos Maos { get; }
     internal Modelos.Recursos Recursos { get; }
     internal Modelos.Memoria Memoria { get; }
+    internal Veu Veu { get; }
     /// <summary>O que o usuário pediu nesta tarefa, nas palavras dele.</summary>
     internal volatile string PedidoDele = "";
     /// <summary>Quem entende os pedidos digitados. Sem ele, só "demo" e "limpar" funcionam.</summary>
@@ -68,10 +69,11 @@ public sealed class Cabine : IDisposable
         _config = config; Memoria = new(config.Arquivo.Length > 0 ? System.IO.Path.ChangeExtension(config.Arquivo, ".memoria") : null);
         Lousa = new() { Livre = () => _tarefa == null, Levar = Riscar };
         foreach (var j in Janelas) { j.EmCapturas = config.VisivelEmCapturas && j != Chave; j.Preparar(); }
+        Veu = new() { SoUm = () => config.SoApp, NomeDoUnico = () => config.SoAppNome, Nossa = h => Janelas.Any(j => j.Alca == h) };
         Trava = new()
         {
             Perguntar = (q, ct) => Barra.Dispatcher.InvokeAsync(() => Confirmar(q, ct)).Task.Unwrap().GetAwaiter().GetResult(),
-            Nossa = Minha, Rigorosa = () => config.Rigorosa, Total = () => config.AcessoTotal,
+            Nossa = Minha, Rigorosa = () => config.Rigorosa, Total = () => config.AcessoTotal, Veu = Veu,
         };
         Maos = new()
         {
@@ -80,14 +82,15 @@ public sealed class Cabine : IDisposable
             PodeApertar = p => !Minha(WindowFromPoint(new() { X = p.X, Y = p.Y })),   // o agente nunca aperta os próprios botões
             PodeDigitar = () => !Minha(GetForegroundWindow()),
         };
-        Recursos = new((alvo, ct) => { if (AoAbrir is { } f) f(alvo, ct); else Programas.Abrir(alvo, false, ct); },
+        void Livre(string alvo = "") { if (config.SoApp.Length > 0 && (alvo.Length == 0 || Programas.Normal(alvo) != Programas.Normal(config.SoAppNome) && !alvo.Equals(config.SoApp, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException(Veu.Limite); }
+        Recursos = new((alvo, ct) => { Livre(alvo); if (AoAbrir is { } f) f(alvo, ct); else Programas.Abrir(alvo, false, ct); },
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
             (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
             Guardar, AteMudar, (fonte, para, volta) => Barra.Dispatcher.InvokeAsync(() => (AoLegendar ?? throw new InvalidOperationException("Sem legenda."))(fonte, para, volta)).Task.Unwrap().GetAwaiter().GetResult())
         {
-            ExameArquivo = p => Arquivos.Exame(p, config.AcessoTotal), Arquivo = (p, ct) => { Retornos.Enqueue(Arquivos.Cumprir(p, ct)); if (Arquivos.Consulta(p.Fazer)) Leu = true; },
-            ExameComando = c => Comandos.Exame(c, config.AcessoTotal), Comando = (c, ms, ct) => { Retornos.Enqueue(Comandos.Rodar(c, ms, ct)); Leu = true; }, AbrirAdmin = (alvo, ct) => Programas.Abrir(alvo, true, ct),
+            ExameArquivo = p => { Livre(); return Arquivos.Exame(p, config.AcessoTotal); }, Arquivo = (p, ct) => { Livre(); Retornos.Enqueue(Arquivos.Cumprir(p, ct)); if (Arquivos.Consulta(p.Fazer)) Leu = true; },
+            ExameComando = c => { Livre(); return Comandos.Exame(c, config.AcessoTotal); }, Comando = (c, ms, ct) => { Livre(); Retornos.Enqueue(Comandos.Rodar(c, ms, ct)); Leu = true; }, AbrirAdmin = (alvo, ct) => { Livre(alvo); Programas.Abrir(alvo, true, ct); },
             ExameLembrar = t => Modelos.Memoria.PedeLembrar(PedidoDele) ? null : new(Risco.Marcado, Tr("Posso me lembrar disto?"), Trava!.Programa(GetForegroundWindow()) + ": " + t, Tr("Sim, lembrar")),
             Lembrar = t => Memoria.Lembrar(Trava!.Programa(GetForegroundWindow()), t),
         };

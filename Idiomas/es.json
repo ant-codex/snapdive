@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "Máximo {0} rutinas. Borra una en los ajustes.",
  "Posso me lembrar disto?": "¿Puedo recordar esto?",
  "Sim, lembrar": "Sí, recordar",
- "{0} · passos: {1}": "{0} · pasos: {1}"
+ "{0} · passos: {1}": "{0} · pasos: {1}",
+ "Todos": "Todos",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Elige un programa abierto y solo verá y usará ese. Los programas de contraseñas siempre quedan ocultos.",
+ "Só vejo e uso: {0}": "Solo veo y uso: {0}",
+ "Programas": "Programas"
 }

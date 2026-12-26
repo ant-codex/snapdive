@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "Höchstens {0} Routinen. Lösche eine in den Einstellungen.",
  "Posso me lembrar disto?": "Darf ich mir das merken?",
  "Sim, lembrar": "Ja, merken",
- "{0} · passos: {1}": "{0} · Schritte: {1}"
+ "{0} · passos: {1}": "{0} · Schritte: {1}",
+ "Todos": "Alle",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Wähle ein offenes Programm, dann sieht und nutzt er nur dieses. Passwort-Programme bleiben immer verborgen.",
+ "Só vejo e uso: {0}": "Ich sehe und nutze nur: {0}",
+ "Programas": "Programme"
 }

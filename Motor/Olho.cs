@@ -6,20 +6,22 @@ public sealed class Olho : IDisposable
     readonly Lock _um = new();
     Tela? _tela;
     Quadro? _ultimo; bool _fechado;
+    /// <summary>Tapa o que não pode ser visto. Toda imagem que sai daqui passa por ele.</summary>
+    public Veu? Veu { get; init; }
 
     /// <summary>Espera a tela ficar parada por 90 ms, no máximo pelo prazo. Tela que nunca para (vídeo) devolve o quadro mais novo.</summary>
     public Quadro Olhar(int prazoMs, CancellationToken ct)
     {
         lock (_um)
         {
-            ObjectDisposedException.ThrowIf(_fechado, this); long fim = Environment.TickCount64 + prazoMs, limite = fim + 1500;
+            ObjectDisposedException.ThrowIf(_fechado, this); Veu?.Preparar(ct); long fim = Environment.TickCount64 + prazoMs, limite = fim + 1500;
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
                 var q = Pegar(90);
                 if (q != null) _ultimo = q;
                 long agora = Environment.TickCount64;
-                if (_ultimo != null && (q == null || agora >= fim)) return _ultimo;
+                if (_ultimo != null && (q == null || agora >= fim)) return Veu?.Cobrir(_ultimo) ?? _ultimo;
                 if (agora > limite) throw new InvalidOperationException(Tr("Não consegui ver a tela."));
             }
         }

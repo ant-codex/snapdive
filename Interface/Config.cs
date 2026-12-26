@@ -39,6 +39,9 @@ public sealed class Config
     public double LimiteMes { get; set; } = 20;
     /// <summary>Mexe em arquivos sem perguntar a cada um. Apagar de vez, pagar e enviar perguntam sempre.</summary>
     public bool AcessoTotal { get; set; }
+    /// <summary>O único programa que o Snapdive vê e usa, e o nome dele para a pessoa. Vazio: todos.</summary>
+    public string SoApp { get; set; } = "";
+    public string SoAppNome { get; set; } = "";
     /// <summary>Também pergunta quando o botão não tem nome legível.</summary>
     public bool Rigorosa { get; set; }
     /// <summary>Aceita "sim" falado. Compra e pagamento sempre exigem o botão.</summary>
@@ -60,7 +63,7 @@ public sealed class Config
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { c = new(); }
         c._arquivo = arquivo;
         if (c.Versao < 2) c.FalaRespostas = false;      // 26/12/2026: respostas faladas desligadas de fábrica
-        c.Versao = 3; c.Modelos ??= []; c.Personalidade ??= ""; c.Idioma ??= ""; if (c.Personalidade.Length > MaxPersonalidade) c.Personalidade = c.Personalidade[..MaxPersonalidade];
+        c.Versao = 3; c.Modelos ??= []; c.Personalidade ??= ""; c.Idioma ??= ""; c.SoApp ??= ""; c.SoAppNome ??= ""; if (c.Personalidade.Length > MaxPersonalidade) c.Personalidade = c.Personalidade[..MaxPersonalidade];
         static double Limite(double v, double padrao) => double.IsFinite(v) ? Math.Clamp(v, LimiteMinimo, LimiteMaximo) : padrao;
         c.LimiteDia = Limite(c.LimiteDia, 2); c.LimiteMes = Limite(c.LimiteMes, 20); c.MinutosSemFala = Math.Clamp(c.MinutosSemFala, 1, 30);
         return c;

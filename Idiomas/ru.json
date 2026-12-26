@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "Не больше {0} рутин. Удалите одну в настройках.",
  "Posso me lembrar disto?": "Можно это запомнить?",
  "Sim, lembrar": "Да, запомнить",
- "{0} · passos: {1}": "{0} · шагов: {1}"
+ "{0} · passos: {1}": "{0} · шагов: {1}",
+ "Todos": "Все",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Выберите открытую программу, и он будет видеть и использовать только её. Менеджеры паролей всегда скрыты.",
+ "Só vejo e uso: {0}": "Вижу и использую только: {0}",
+ "Programas": "Программы"
 }

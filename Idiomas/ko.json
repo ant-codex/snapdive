@@ -331,5 +331,9 @@
  "São {0} rotinas no máximo. Apague uma nas configurações.": "루틴은 최대 {0}개입니다. 설정에서 하나 삭제하세요.",
  "Posso me lembrar disto?": "이걸 기억해도 될까요?",
  "Sim, lembrar": "네, 기억하기",
- "{0} · passos: {1}": "{0} · 단계: {1}"
+ "{0} · passos: {1}": "{0} · 단계: {1}",
+ "Todos": "모두",
+ "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "열린 프로그램을 고르면 그것만 보고 사용합니다. 비밀번호 프로그램은 항상 가려집니다.",
+ "Só vejo e uso: {0}": "보고 쓰는 건 {0}뿐",
+ "Programas": "프로그램"
 }
