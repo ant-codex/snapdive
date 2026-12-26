@@ -1,6 +1,6 @@
 // Abre a página como uma pessoa abriria, no computador e no celular, com "reduzir movimento" ligado: ela tem que se mexer assim mesmo.
 //   node Site/conferir.js                       a pasta docs, num servidor próprio
-//   node Site/conferir.js https://endereço [pasta para fotos] [1 ou 2: só esse par de telas]
+//   node Site/conferir.js https://endereço [pasta para fotos] [1, 2 ou textos: só essa parte]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 let [base, fotos, so] = process.argv.slice(2);
@@ -55,8 +55,32 @@ async function visita(browser, lang, tela, viewport) {
   await page.close();
 }
 
+// as páginas de texto: abrem sem erro, cabem na tela, têm um título só, dados válidos e nenhum link interno quebrado
+async function artigos(browser, tela, viewport) {
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  for (const p of ['skydive-with-claude/', 'ai-computer-control-speed-test/', 'pt-br/skydive-com-claude/', 'pt-br/teste-de-velocidade/']) {
+    const erros = [], ouvir = (e) => erros.push(e.message), resp = (r) => r.status() >= 400 && erros.push(`${r.status()} ${r.url()}`);
+    page.on('pageerror', ouvir); page.on('response', resp);
+    await page.goto(`${base}/${p}`, { waitUntil: 'load' }); await page.waitForTimeout(700);
+    const v = await page.evaluate(async () => {
+      const casa = [...document.querySelectorAll('a[href]')].map((a) => a.href.replace(/^https:\/\/snapdive\.antcodex\.pro/, location.origin)).filter((h) => h.startsWith(location.origin)), ruins = [];
+      for (const h of new Set(casa)) { const r = await fetch(h.split('#')[0]); if (!r.ok) ruins.push(h); else if (h.includes('#') && !(await r.text()).includes(`id="${h.split('#')[1]}"`)) ruins.push(h); }
+      JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
+      const f = document.querySelector('video'); f?.scrollIntoView({ block: 'center' }); if (f) await new Promise((r) => setTimeout(r, 2500));
+      return { lado: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('h1').length, ruins, filme: !f || f.currentTime > 0.2, links: casa.length };
+    });
+    if (v.lado > 0) erros.push(`rolagem lateral de ${v.lado}px`); if (v.h1 !== 1) erros.push(`${v.h1} títulos`); if (v.ruins.length) erros.push(`links quebrados: ${v.ruins}`); if (!v.filme) erros.push('vídeo parado');
+    if (fotos) await page.screenshot({ path: `${fotos}/artigo-${tela}-${p.replace(/\W+/g, '_')}.jpg`, type: 'jpeg', quality: 70, fullPage: true });
+    ver(!erros.length, `${p} ${tela}: ${v.links} links ${erros.join(' | ')}`); page.off('pageerror', ouvir); page.off('response', resp);
+  }
+  await page.close();
+}
+
 (async () => {
   if (!base || base === '-') { await new Promise((r) => servidor.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${servidor.address().port}`; }
+  if (so === 'textos' || !so) {
+    const b = await chromium.launch({ channel: 'chrome' }); await Promise.all([artigos(b, 'pc', { width: 1280, height: 800 }), artigos(b, 'celular', { width: 360, height: 740 })]); await b.close();
+  }
   const telas = [['en', 'pc', { width: 1440, height: 900 }], ['pt', 'celular', { width: 390, height: 844 }], ['pt', 'pc', { width: 1280, height: 720 }], ['en', 'celular', { width: 360, height: 740 }]];
   const uma = async (a) => { const b = await chromium.launch({ channel: 'chrome' }); await visita(b, ...a).catch((e) => ver(false, `${a[0]} ${a[1]}: ${e.message.split('\n')[0]}`)); await b.close(); };
   // duas de cada vez: quatro páginas com vídeo juntas deixam o PC lento e o teste mente

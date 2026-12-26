@@ -61,9 +61,9 @@ Open Snapdive and click **"…"** on the pill.
 
 Voice always uses the OpenRouter key, even when another model does the thinking. Without it, just type.
 
-**Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. Using a plan inside another app is not something Anthropic or Google officially confirm as allowed, so they may limit it. The API key is the safe route.
+**Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. [Anthropic's rules](https://code.claude.com/docs/en/legal-and-compliance) tell developers to use API keys and do not allow other apps to route requests through a user's plan, and Google has not confirmed that it allows it. Either one may limit your account. For Claude, use the API key: here is [how to set it up](https://snapdive.antcodex.pro/skydive-with-claude/).
 
-**Which is fastest:** measured in December 2026, Haiku on a Claude account and GPT-6 Luna on OpenRouter start acting in about 1 second. Luna on a ChatGPT account takes 1.6 to 2.7 seconds, and Antigravity about 3.
+**Which is fastest:** measured in December 2026, Haiku on a Claude account and GPT-6 Luna on OpenRouter start acting in about 1 second. Luna on a ChatGPT account takes 1.6 to 2.7 seconds, and Antigravity about 3. The [speed test](https://snapdive.antcodex.pro/ai-computer-control-speed-test/) has the method, four models compared and the raw data.
 
 ## Use
 
@@ -94,6 +94,16 @@ By default Snapdive has normal access. In **More options → Access** you can sw
 | Maturity | New beta, tested on one PC | A product with OpenAI's support |
 
 Skydive is the better choice on a Mac, or for a spoken conversation with no setup. The [full comparison](https://snapdive.antcodex.pro/#compare) lists the sources, checked on December 26, 2026.
+
+## Questions
+
+**Can I use Skydive with Claude?** Not inside Skydive, which runs on ChatGPT. On Windows, Snapdive does a similar job with Claude through an Anthropic API key. Claude Desktop also has its own computer use. [Compare the two and set it up](https://snapdive.antcodex.pro/skydive-with-claude/).
+
+**Is there a free alternative to OpenAI Skydive?** Snapdive is free and open source. The AI model is not: you use a plan you have or paid API credits. Saved routines and short commands use no model.
+
+**Do I need ChatGPT Pro?** No. You can use the models your ChatGPT plan offers, a Claude API key, Antigravity or OpenRouter.
+
+**Does it run on Mac or Linux?** No, only on 64-bit Windows 10 and 11.
 
 ## Privacy and cost
 

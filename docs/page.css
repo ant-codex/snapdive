@@ -73,7 +73,12 @@ details p{padding:0 0 22px;margin-left:1.200em;color:var(--soft)}
 footer{display:grid;grid-template-columns:1fr minmax(0,44em);gap:30px 48px;margin-top:clamp(64px,9vw,120px);padding:40px 0 64px;border-top:1px solid var(--line);font-size:.95rem;color:var(--soft)}
 footer p+p{margin-top:12px}footer h2{font-size:1rem;letter-spacing:0}footer ul{margin:8px 0 0;padding-left:1.100em}footer li{margin:.35em 0}
 
+.hero.text{padding-bottom:8px}.hero.text h1{font-size:clamp(2.2rem,5vw,4.1rem);max-width:15em}.hero.text .lead{max-width:40em}
+.hero.text .light{height:min(620px,150vw)}article.text{position:relative;z-index:1;width:min(860px,100% - 40px);padding-top:56px}article.text>h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:64px 0 18px}article.text>p,article.text>ul,article.text>ol{max-width:44em;margin:0 0 18px}article.text li{margin:.6em 0;padding-left:.3em}article.text li::marker{color:var(--lav)}
+article.text>.screen{margin-bottom:8px}article.text .acts{justify-content:flex-start;margin:56px 0 22px}article.text .data{margin:22px 0 30px}
+.data thead th{font-size:1rem}.data th,.data td{width:auto}.data td:last-child{color:inherit}.data td{font-variant-numeric:tabular-nums}
 @media(max-width:820px){
+ .data td:empty{display:none}
  .head,.when,.day,.faq,footer,.grid .f-routine{grid-template-columns:minmax(0,1fr)}
  .pill .hide{display:none}
  .hush{justify-self:start}

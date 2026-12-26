@@ -5,10 +5,11 @@
   const seen = new Set(), sync = (v) => (seen.has(v) && !quiet ? v.play().catch(() => {}) : v.pause());
   const watch = new IntersectionObserver((list) => list.forEach((e) => { seen[e.isIntersecting ? 'add' : 'delete'](e.target); sync(e.target); }), { threshold: 0.25 });
   videos.forEach((v) => watch.observe(v));
-  hush.addEventListener('click', () => { quiet = !quiet; hush.textContent = quiet ? hush.dataset.play : hush.dataset.pause; videos.forEach(sync); });
+  hush?.addEventListener('click', () => { quiet = !quiet; hush.textContent = quiet ? hush.dataset.play : hush.dataset.pause; videos.forEach(sync); });
 
   // the demo: the same little desktop as the videos, running live
   const box = document.querySelector('.demo'), picks = [...document.querySelectorAll('.picks button')];
+  if (!box) return;
   let run = 0;
   function play(button, live = true) {
     const id = ++run, small = box.clientWidth < 700, W = small ? 390 : 940, H = Math.round((W * box.clientHeight) / box.clientWidth);
