@@ -13,7 +13,7 @@ namespace Snapdive.Interface;
 public sealed class Ponteiro : JanelaFlutuante
 {
     const int Meio = 24;
-    readonly Ellipse _anel = new() { Width = 34, Height = 34, Stroke = Tema.Pincel(Tema.Azul), StrokeThickness = 2.5, Opacity = 0, RenderTransformOrigin = new(0.5, 0.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    readonly Ellipse _anel = new() { Width = 34, Height = 34, Stroke = Tema.Pincel(Tema.Roxo), StrokeThickness = 2.5, Opacity = 0, RenderTransformOrigin = new(0.5, 0.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     readonly ScaleTransform _abre = new(0.3, 0.3);
     long _alvo, _cliques, _vistos;
     TimeSpan _antes;

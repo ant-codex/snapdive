@@ -33,7 +33,7 @@ public static class Acoes
         "ms":{"type":"integer","description":"esperar, até 3000"},
         "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado"},
         "rx":{"type":"number"},"ry":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number"},
-        "cor":{"type":"string","description":"mostrar: cor da linha. azul, verde, amarelo, vermelho, cinza, preto, branco ou #RRGGBB"},
+        "cor":{"type":"string","description":"mostrar: cor da linha. roxo (a sua cor, use na dúvida), azul, rosa, verde, amarelo, vermelho, cinza, preto, branco ou #RRGGBB"},
         "fundo":{"type":"string","description":"mostrar com desenho: cor de dentro. Sem isto, só o contorno"},
         "grossura":{"type":"number","description":"mostrar com desenho: largura da linha em pixels, normal 4"},
         "confirmar":{"type":"string","description":"Obrigatório na ação que envia, publica, compra, paga, apaga, instala ou muda conta ou segurança: uma frase com o que vai acontecer. O app pede o sim do usuário antes de fazer."}
@@ -71,7 +71,7 @@ public static class Acoes
 
     static Color? LerCor(string? s) => s?.ToLowerInvariant() switch
     {
-        null or "" or "azul" => null, "verde" => Tema.Verde, "amarelo" or "laranja" => Tema.Ambar, "vermelho" => Tema.Vermelho, "cinza" => Tema.Neutro,
+        null or "" => null, "roxo" => Tema.Roxo, "azul" => Color.FromRgb(47, 140, 255), "rosa" => Color.FromRgb(255, 94, 158), "verde" => Tema.Verde, "amarelo" or "laranja" => Tema.Ambar, "vermelho" => Tema.Vermelho, "cinza" => Tema.Neutro,
         { Length: 7 } h when h[0] == '#' && uint.TryParse(h[1..], System.Globalization.NumberStyles.HexNumber, null, out var v) => Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v),
         "preto" => Color.FromRgb(28, 28, 30), "branco" => Colors.White, _ => null,
     };
@@ -119,7 +119,7 @@ public static class Acoes
                     "circulo" => new Circulo(Em(), Tam("rx", false), Tam(Num("ry") == null ? "rx" : "ry", true)),
                     "destaque" => new Destaque(Em(), ponto(Exige("x") + Exige("largura"), Exige("y") + Exige("altura"))),
                     "seta" => Pontos() is var s ? new Seta(s[0], s[^1]) : null!,
-                    "desenho" => new Caminho(regua.Curva(Txt("caminho")), Txt("fundo").Length == 0 ? null : LerCor(Txt("fundo")) ?? Tema.Azul, Math.Clamp(Num("grossura") ?? 4, 1, 40) * regua.X),
+                    "desenho" => new Caminho(regua.Curva(Txt("caminho")), Txt("fundo").Length == 0 ? null : LerCor(Txt("fundo")) ?? Tema.Roxo, Math.Clamp(Num("grossura") ?? 4, 1, 40) * regua.X),
                     "rabisco" => new Rabisco(Pontos()),
                     "nota" => Txt("texto") is { Length: > 0 and <= 400 } n ? new Nota(Num("x") != null && Num("y") != null ? Em() : SemLugar, n) : throw new ArgumentException("A nota precisa de texto curto."),
                     var f => throw new ArgumentException($"Forma desconhecida: {f}"),

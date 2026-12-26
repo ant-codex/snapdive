@@ -48,7 +48,7 @@ public sealed class Lousa : JanelaFlutuante
     public int Desenhar(Desenho d, Color? cor = null)
     {
         int id = ++_proximo;
-        var c = cor ?? Tema.Azul;
+        var c = cor ?? Tema.Roxo;
         var item = d switch
         {
             Nota n => FazerNota(n, c, id),

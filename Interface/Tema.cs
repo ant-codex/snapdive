@@ -8,18 +8,18 @@ using System.Windows.Media.Effects;
 using static Snapdive.Motor.Win32;
 namespace Snapdive.Interface;
 
-/// <summary>Identidade do Snapdive: grafite, cantos bem redondos, letra pequena e um único azul.</summary>
+/// <summary>Identidade do Snapdive: grafite, cantos bem redondos, letra pequena e um único roxo.</summary>
 public static class Tema
 {
     public static readonly Color Fundo = Color.FromRgb(44, 44, 46), Relevo = Color.FromRgb(61, 61, 64), Borda = Color.FromRgb(74, 74, 78), Texto = Color.FromRgb(242, 242, 243), Fraco = Color.FromRgb(169, 169, 173),
-        Azul = Color.FromRgb(47, 140, 255), Claro = Color.FromRgb(146, 199, 249), SobreClaro = Color.FromRgb(16, 36, 54), Verde = Color.FromRgb(52, 199, 123), Ambar = Color.FromRgb(245, 176, 65), Vermelho = Color.FromRgb(255, 107, 107), Neutro = Color.FromRgb(142, 142, 147);
+        Roxo = Color.FromRgb(124, 88, 255), Claro = Color.FromRgb(196, 181, 255), SobreClaro = Color.FromRgb(32, 18, 72), Verde = Color.FromRgb(52, 199, 123), Ambar = Color.FromRgb(245, 176, 65), Vermelho = Color.FromRgb(255, 107, 107), Neutro = Color.FromRgb(142, 142, 147);
     public const double Raio = 18, Letra = 13;
     public static FontFamily Fonte => new(Letras);
     public static bool Animar => SystemParameters.ClientAreaAnimation;
     public static SolidColorBrush Pincel(Color c, double opacidade = 1) { var b = new SolidColorBrush(c) { Opacity = opacidade }; b.Freeze(); return b; }
 
     const string Espacos = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
-    /// <summary>Botão em forma de pílula ou círculo: clareia ao passar, afunda ao apertar, contorno azul no teclado.</summary>
+    /// <summary>Botão em forma de pílula ou círculo: clareia ao passar, afunda ao apertar, contorno roxo no teclado.</summary>
     static ControlTemplate Modelo(string tipo, string gatilhos, double raio) => (ControlTemplate)XamlReader.Parse($$"""
         <ControlTemplate {{Espacos}} TargetType="{{tipo}}">
           <Grid><Border x:Name="f" Background="{TemplateBinding Background}" CornerRadius="{{raio}}"/><Border x:Name="luz" Background="White" Opacity="0" CornerRadius="{{raio}}"/>
@@ -27,17 +27,17 @@ public static class Tema
             <ContentPresenter x:Name="c" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/></Grid>
           <ControlTemplate.Triggers>{{gatilhos}}
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="luz" Property="Opacity" Value="0.1"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="foco" Property="BorderBrush" Value="#2F8CFF"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="foco" Property="BorderBrush" Value="#7C58FF"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="f" Property="Opacity" Value="0.4"/><Setter TargetName="c" Property="Opacity" Value="0.4"/></Trigger>
           </ControlTemplate.Triggers></ControlTemplate>
         """);
     const string Aperta = """<Trigger Property="IsPressed" Value="True"><Setter TargetName="f" Property="Opacity" Value="0.7"/></Trigger>""";
     static readonly ControlTemplate Comum = Modelo("Button", Aperta, 14), Redondo = Modelo("Button", Aperta, 12);
-    static readonly ControlTemplate DaFicha = Modelo("RadioButton", """<Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#92C7F9"/><Setter Property="Foreground" Value="#102436"/></Trigger>""", 13);
+    static readonly ControlTemplate DaFicha = Modelo("RadioButton", """<Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#C4B5FF"/><Setter Property="Foreground" Value="#201248"/></Trigger>""", 13);
     static readonly ControlTemplate DoCampo = (ControlTemplate)XamlReader.Parse($$"""
         <ControlTemplate {{Espacos}} TargetType="Control">
           <Border x:Name="f" Background="#1F1F21" BorderBrush="#4A4A4E" BorderThickness="1" CornerRadius="10"><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" Focusable="False"/></Border>
-          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#2F8CFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#7C58FF"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
         """);
 
     public static Button Botao(string texto, bool principal) => new() { Template = Comum, Content = texto, FontSize = Letra, FontWeight = principal ? FontWeights.SemiBold : FontWeights.Normal, MinHeight = 28, Padding = new(14, 4, 14, 5), Background = Pincel(principal ? Claro : Relevo), Foreground = Pincel(principal ? SobreClaro : Texto), Cursor = Cursors.Hand };
@@ -49,17 +49,17 @@ public static class Tema
     static readonly ControlTemplate DaLinha = (ControlTemplate)XamlReader.Parse($$"""
         <ControlTemplate {{Espacos}} TargetType="RadioButton">
           <Border x:Name="f" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="11" Padding="10,5,10,6"><DockPanel>
-            <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"><Ellipse x:Name="aro" Stroke="#8E8E93" StrokeThickness="1.4"/><Ellipse x:Name="ponto" Width="8" Height="8" Fill="#92C7F9" Visibility="Hidden"/></Grid>
+            <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"><Ellipse x:Name="aro" Stroke="#8E8E93" StrokeThickness="1.4"/><Ellipse x:Name="ponto" Width="8" Height="8" Fill="#C4B5FF" Visibility="Hidden"/></Grid>
             <ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
           <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="f" Property="Background" Value="#353538"/></Trigger>
-            <Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#3D3D40"/><Setter TargetName="aro" Property="Stroke" Value="#92C7F9"/><Setter TargetName="ponto" Property="Visibility" Value="Visible"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#2F8CFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#3D3D40"/><Setter TargetName="aro" Property="Stroke" Value="#C4B5FF"/><Setter TargetName="ponto" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#7C58FF"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
         """), DoInterruptor = (ControlTemplate)XamlReader.Parse($$"""
         <ControlTemplate {{Espacos}} TargetType="CheckBox">
           <DockPanel Background="Transparent"><Border x:Name="f" DockPanel.Dock="Right" Width="36" Height="21" CornerRadius="10.5" Background="#55555A" BorderBrush="Transparent" BorderThickness="1.5"><Ellipse x:Name="b" Width="14" Height="14" Fill="White" HorizontalAlignment="Left" Margin="2,0,2,0"/></Border>
             <ContentPresenter VerticalAlignment="Center"/></DockPanel>
-          <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#2F8CFF"/><Setter TargetName="b" Property="HorizontalAlignment" Value="Right"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#92C7F9"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
+          <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="f" Property="Background" Value="#7C58FF"/><Setter TargetName="b" Property="HorizontalAlignment" Value="Right"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#C4B5FF"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
         """);
     /// <summary>Uma opção que ocupa a linha inteira, com uma bolinha de escolha.</summary>
     public static RadioButton Linha(UIElement dentro, string grupo) => new() { Template = DaLinha, Content = dentro, GroupName = grupo, Cursor = Cursors.Hand };
@@ -69,7 +69,7 @@ public static class Tema
     public static T Campo<T>(T c) where T : Control
     {
         c.Template = DoCampo; c.Foreground = Pincel(Texto); c.FontSize = Letra; c.Height = 32; c.Padding = new(8, 0, 8, 0); c.VerticalContentAlignment = VerticalAlignment.Center;
-        if (c is TextBox t) (t.CaretBrush, t.SelectionBrush) = (Pincel(Texto), Pincel(Azul)); else if (c is PasswordBox s) (s.CaretBrush, s.SelectionBrush) = (Pincel(Texto), Pincel(Azul));
+        if (c is TextBox t) (t.CaretBrush, t.SelectionBrush) = (Pincel(Texto), Pincel(Roxo)); else if (c is PasswordBox s) (s.CaretBrush, s.SelectionBrush) = (Pincel(Texto), Pincel(Roxo));
         return c;
     }
 

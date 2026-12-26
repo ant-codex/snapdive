@@ -162,11 +162,14 @@ public static class Visual
         Maos.Mover(new(80, a / 2));
         using var tela = new Tela();
         async Task<Quadro> Foto() { for (int i = 0; i < 60; i++) { fundo.Background = new SolidColorBrush(Color.FromRgb(86, 104, (byte)(119 + i % 2))); await Task.Delay(40); if (i > 4 && tela.Capturar(100) is { } q) return q; } throw new TimeoutException("sem quadro novo"); }
-        static int Azul(Quadro q) { int n = 0; for (int i = 0; i < q.Bgra.Length; i += 4) if (Math.Abs(q.Bgra[i + 2] - 47) < 14 && Math.Abs(q.Bgra[i + 1] - 140) < 14 && Math.Abs(q.Bgra[i] - 255) < 14) n++; return n; }
-        int oculto = Azul(await Foto());
+        static int Conta(Quadro q, Color k) { int n = 0; for (int i = 0; i < q.Bgra.Length; i += 4) if (Math.Abs(q.Bgra[i + 2] - k.R) < 14 && Math.Abs(q.Bgra[i + 1] - k.G) < 14 && Math.Abs(q.Bgra[i] - k.B) < 14) n++; return n; }
+        int oculto = Conta(await Foto(), Tema.Roxo);
         foreach (var j in new JanelaFlutuante[] { c.Barra, c.Lousa, c.Ponteiro }) j.EmCapturas = true;
-        await Task.Delay(200); int visivel = Azul(await Foto());
-        Diz(oculto == 0 && visivel > 500, $"fora das capturas: {oculto} pontos azuis escondido, {visivel} quando liberado");
+        await Task.Delay(200); c.Menu.EmCapturas = c.Ajustes.EmCapturas = true; var solta = await Foto(); int visivel = Conta(solta, Tema.Roxo);
+        Diz(oculto == 0 && visivel > 500, $"fora das capturas: {oculto} pontos roxos escondido, {visivel} quando liberado");
+        c.Menu.Abrir(c.Barra.Area); await Task.Delay(250); var menu = await Foto(); c.Menu.Fechar(); c.Ajustes.Abrir(); await Task.Delay(250); var opcoes = await Foto(); c.Ajustes.Fechar(); await Task.Delay(100);
+        int azuis = new[] { solta, menu, opcoes }.Sum(q => Conta(q, Color.FromRgb(47, 140, 255)) + Conta(q, Color.FromRgb(146, 199, 249))), claros = Conta(menu, Tema.Claro) + Conta(opcoes, Tema.Claro);
+        Diz(azuis == 0 && claros > 100, $"pílula, menu e configurações: {azuis} pontos do azul antigo, {claros} do roxo claro");
 
         // custo parado e animado
         async Task<double> Cpu() { var p = Process.GetCurrentProcess(); var x = p.TotalProcessorTime; await Task.Delay(2500); p.Refresh(); return (p.TotalProcessorTime - x).TotalMilliseconds / 25; }

@@ -18,7 +18,7 @@ public sealed class Barra : JanelaFlutuante
     readonly TextBlock _pergunta = new() { FontSize = Tema.Letra, Foreground = Tema.Pincel(Tema.Texto), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 110, Margin = new(15, 11, 15, 1), Visibility = Visibility.Collapsed };
     readonly TextBlock _titulo = new() { FontSize = Tema.Letra, FontWeight = FontWeights.Medium, Foreground = Tema.Pincel(Tema.Texto), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 36, Margin = new(0, 0, 14, 1), VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _dica = new() { FontSize = Tema.Letra, FontWeight = FontWeights.Medium, Foreground = Tema.Pincel(Tema.Fraco), IsHitTestVisible = false, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(2, 0, 8, 1), VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBox _campo = new() { FontSize = Tema.Letra, Background = Brushes.Transparent, BorderThickness = new(0), Padding = new(0), Margin = new(0, 0, 8, 1), Foreground = Tema.Pincel(Tema.Texto), CaretBrush = Tema.Pincel(Tema.Texto), SelectionBrush = Tema.Pincel(Tema.Azul), VerticalContentAlignment = VerticalAlignment.Center, MaxLength = 2000 };
+    readonly TextBox _campo = new() { FontSize = Tema.Letra, Background = Brushes.Transparent, BorderThickness = new(0), Padding = new(0), Margin = new(0, 0, 8, 1), Foreground = Tema.Pincel(Tema.Texto), CaretBrush = Tema.Pincel(Tema.Texto), SelectionBrush = Tema.Pincel(Tema.Roxo), VerticalContentAlignment = VerticalAlignment.Center, MaxLength = 2000 };
     readonly Ellipse _luz = new() { Width = 7, Height = 7, Margin = new(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Center };
     readonly DispatcherTimer _recado = new() { Interval = TimeSpan.FromSeconds(5) };
     readonly Border _superficie; readonly StackPanel _tudo = new() { MaxWidth = MaxPilula, Background = Brushes.Transparent, Cursor = Cursors.Hand };
@@ -120,7 +120,7 @@ public sealed class Barra : JanelaFlutuante
 
     public void MostrarMicrofone(bool ligado)
     {
-        _ligada = ligado; _mic.Background = Tema.Pincel(ligado ? Tema.Azul : Tema.Relevo); _instrumento.Mostrar(ligado, Estado == Estado.Ouvindo);
+        _ligada = ligado; _mic.Background = Tema.Pincel(ligado ? Tema.Roxo : Tema.Relevo); _instrumento.Mostrar(ligado, Estado == Estado.Ouvindo);
         Nomear(_mic, ligado ? Tr("Desligar a voz") : Tr("Ligar a voz"), ligado ? Tr("Desligar a voz") : Tr("Falar com o Snapdive"));
     }
 
@@ -135,7 +135,7 @@ public sealed class Barra : JanelaFlutuante
         bool para = e is Estado.Trabalhando or Estado.Confirmar or Estado.VoceNoControle;
         Parar.IsEnabled = para; Parar.Visibility = para ? Visibility.Visible : Visibility.Collapsed;
         _luz.Visibility = e is Estado.Pronto or Estado.Ouvindo ? Visibility.Collapsed : Visibility.Visible;
-        _luz.Fill = Tema.Pincel(e switch { Estado.Trabalhando => Tema.Azul, Estado.Confirmar or Estado.Limite => Tema.Ambar, _ => Tema.Neutro });
+        _luz.Fill = Tema.Pincel(e switch { Estado.Trabalhando => Tema.Roxo, Estado.Confirmar or Estado.Limite => Tema.Ambar, _ => Tema.Neutro });
         _instrumento.Mostrar(_ligada, e == Estado.Ouvindo); Instrumento.Mexer(_luz, OpacityProperty, e == Estado.Trabalhando, 1, 0.25, 700); Rotulo();
         if (e == Estado.Trabalhando && _campo.Text.Length == 0) Expandir(false);
         if (e is Estado.Pronto or Estado.Ouvindo && _embaixo) { _embaixo = false; Arrumar(); }
