@@ -16,6 +16,21 @@ public sealed record Quadro(int Largura, int Altura, int Passo, byte[] Bgra)
         enc.Save(m);
         return m.ToArray();
     }
+
+    const int Cx = 64, Cy = 36;
+    /// <summary>A tela em 64x36 pontos de luz, sem a faixa da barra de tarefas, onde o relógio sempre muda.</summary>
+    public byte[] Resumo()
+    {
+        var r = new byte[Cx * Cy]; int util = Altura - Altura / 18;
+        for (int j = 0; j < Cy; j++) for (int i = 0; i < Cx; i++)
+        {
+            int soma = 0, n = 0; for (int y = j * util / Cy; y < (j + 1) * util / Cy; y += 2) for (int x = i * Largura / Cx; x < (i + 1) * Largura / Cx; x += 2) { int k = y * Passo + x * 4; soma += (Bgra[k] + Bgra[k + 1] * 2 + Bgra[k + 2]) >> 2; n++; }
+            r[j * Cx + i] = (byte)(soma / Math.Max(1, n));
+        }
+        return r;
+    }
+    /// <summary>Mudou algo de verdade: mais que um cursor de texto piscando.</summary>
+    public static bool Mudou(byte[] a, byte[] b) { int leves = 0; for (int i = 0; i < a.Length; i++) { int d = Math.Abs(a[i] - b[i]); if (d > 24) return true; if (d > 5) leves++; } return leves >= 3; }
 }
 
 /// <summary>Captura a tela principal pela GPU. Só entrega imagem quando algo muda. Nada é gravado em disco.</summary>

@@ -228,5 +228,6 @@
  "A voz não abriu.": "The voice didn't open.",
  "A voz caiu.": "The voice dropped.",
  "O modelo falhou.": "The model failed.",
- "Até mais! É só me abrir quando precisar.": "See you! Just open me when you need me."
+ "Até mais! É só me abrir quando precisar.": "See you! Just open me when you need me.",
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "I stopped: I repeated the same step {0} times and the screen didn't change."
 }

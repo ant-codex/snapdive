@@ -228,5 +228,6 @@
  "A voz não abriu.": "音声を開けませんでした。",
  "A voz caiu.": "音声が切れました。",
  "O modelo falhou.": "モデルでエラーが起きました。",
- "Até mais! É só me abrir quando precisar.": "またね！必要なときに開いてね。"
+ "Até mais! É só me abrir quando precisar.": "またね！必要なときに開いてね。",
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "同じ操作を{0}回繰り返しても画面が変わらないので、止めました。"
 }

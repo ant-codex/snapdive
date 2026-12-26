@@ -228,5 +228,6 @@
  "A voz não abriu.": "Die Stimme ging nicht an.",
  "A voz caiu.": "Die Stimme ist abgebrochen.",
  "O modelo falhou.": "Das Modell ist gescheitert.",
- "Até mais! É só me abrir quando precisar.": "Bis dann! Öffne mich einfach, wenn du mich brauchst."
+ "Até mais! É só me abrir quando precisar.": "Bis dann! Öffne mich einfach, wenn du mich brauchst.",
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Ich habe aufgehört: {0}-mal derselbe Schritt, und der Bildschirm blieb gleich."
 }

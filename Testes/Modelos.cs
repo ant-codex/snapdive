@@ -41,6 +41,7 @@ public static partial class Modelos
                     case "escuta": ProvasDeTexto(); await SoOuvindo(t); break;
                     case "linguas": await Linguas(t, foto); break;
                     case "presenca": await Presencas(t); break;
+                    case "folego": await Folego(t); break;
                     case "escritos": await Escritos(t, foto); break;
                     case "risco": await Riscos(t, foto); break;
                     case "escutasim": await SimFalado(t); break;
@@ -228,7 +229,7 @@ public static partial class Modelos
         d = await m.Pedir("onde fica?"); Diz(d?.Final == Final.Feito && c.Lousa.Ids.Count == 3 && p.Cliques == 0, $"ensinar desenhando: {c.Lousa.Ids.Count}/3 desenhos e {p.Cliques} cliques"); c.Lousa.Limpar();
         await p.Zerar(); s.PrimeiroMs = 20; s.PedacosPorSegundo = 2000; s.Pensa = r => r.Volta < 18 ? Agir(Clicar(r.Alvo()), "continuar") : Agir(Clicar(r.Alvo())); d = await m.Pedir("dezenove", 30000);
         Diz(d?.Final == Final.Feito && p.Acertos == 19, $"tarefa longa com poda de imagens: {p.Acertos}/19");
-        await p.Zerar(); s.Pensa = _ => Agir("""{"t":"esperar","ms":1}""", "continuar"); d = await m.Pedir("sem fim", 60000); Diz(d?.Final == Final.Falhou && d.Falar.Contains("40"), $"tarefa que nunca acaba: \"{d?.Falar}\"");
+        await p.Zerar(); s.Pensa = _ => Agir("""{"t":"esperar","ms":1}""", "continuar"); d = await m.Pedir("sem fim", 60000); Diz(d?.Final == Final.Falhou && d.Falar.Contains("10 vezes"), $"tarefa que nunca acaba: \"{d?.Falar}\"");
 
         // cérebros trocáveis
         s.PrimeiroMs = 100; s.PedacosPorSegundo = 60; bool todos = true; foreach (var r in Receita.Todas["openrouter"]) { m.Cfg.Cerebro = r.Id; await p.Zerar(); s.Pensa = x => Agir(Clicar(x.Alvo())); d = await m.Pedir("com " + r.Id); todos &= p.Acertos == 1; }

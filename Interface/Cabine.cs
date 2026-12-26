@@ -79,7 +79,8 @@ public sealed class Cabine : IDisposable
         Recursos = new((alvo, ct) => (AoAbrir ?? Programas.Abrir)(alvo, ct),
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
-            (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult());
+            (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
+            Guardar, AteMudar);
         _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
         Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += Sair; Menu.PediuOpcoes += Ajustes.Abrir;
@@ -199,6 +200,34 @@ public sealed class Cabine : IDisposable
             var em = Lousa.AreaDe(t); var ver = Ver; d = t with { Tom = await Task.Run(() => { try { return Fundo(ver?.Invoke(), em); } catch (InvalidOperationException) { return Tom.Placa; } }, ct) };
         }
         await Mostrar(d, ct, cor);
+    }
+
+    /// <summary>O que uma ação tem a contar ao cérebro, como o caminho do arquivo que ela criou.</summary>
+    internal System.Collections.Concurrent.ConcurrentQueue<string> Retornos { get; } = new();
+    string? _pasta;
+    internal void NovaPasta() { _pasta = null; Retornos.Clear(); }
+
+    void Guardar(string nome, string texto, Area? parte)
+    {
+        try
+        {
+            var q = texto.Length > 0 ? null : Ver?.Invoke() ?? throw new InvalidOperationException(Tr("Não consegui ver a tela."));
+            _pasta ??= Guarda.Pasta(Barra.Dispatcher.Invoke(() => Barra.Tarefa ?? "")); Retornos.Enqueue("Guardado em " + (q == null ? Guarda.Texto(_pasta, nome, texto) : Guarda.Print(_pasta, nome, q, parte)));
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { throw new InvalidOperationException(e.Message); }
+    }
+
+    /// <summary>Espera a tela mudar sem gastar consulta ao cérebro.</summary>
+    void AteMudar(int ms, CancellationToken ct)
+    {
+        byte[]? Agora() { try { return Ver?.Invoke()?.Resumo(); } catch (InvalidOperationException) { return null; } }
+        var antes = Agora(); var r = Stopwatch.StartNew();
+        while (r.ElapsedMilliseconds < ms)
+        {
+            ct.WaitHandle.WaitOne(500); ct.ThrowIfCancellationRequested();
+            if (Agora() is { } b && (antes == null || Quadro.Mudou(antes, b))) { Retornos.Enqueue($"A tela mudou depois de {r.Elapsed.TotalSeconds:0} s"); return; }
+        }
+        Retornos.Enqueue($"Nada mudou na tela em {ms / 1000} s");
     }
 
     async Task Ajustar(string nome, Pt? em, double escala, Color? cor, CancellationToken ct)

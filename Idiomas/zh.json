@@ -228,5 +228,6 @@
  "A voz não abriu.": "语音没有打开。",
  "A voz caiu.": "语音断开了。",
  "O modelo falhou.": "模型出错了。",
- "Até mais! É só me abrir quando precisar.": "回头见！需要我时再打开就好。"
+ "Até mais! É só me abrir quando precisar.": "回头见！需要我时再打开就好。",
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "我停下了：同一步重复了 {0} 次，屏幕没有变化。"
 }

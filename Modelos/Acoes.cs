@@ -6,7 +6,8 @@ using Snapdive.Motor;
 namespace Snapdive.Modelos;
 
 /// <summary>O que o cérebro pode pedir além de mouse e teclado.</summary>
-public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action<string> Apagar, Action<string, Pt?, double, Color?, CancellationToken> Ajustar);
+public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action<string> Apagar, Action<string, Pt?, double, Color?, CancellationToken> Ajustar,
+    Action<string, string, Area?> Guardar, Action<int, CancellationToken> AteMudar);
 
 /// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
 public static class Acoes
@@ -20,19 +21,20 @@ public static class Acoes
         "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
         "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
-        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos"]},
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
         "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
         "direito":{"type":"boolean","description":"clicar com o botão direito"},
         "pontos":{"type":"array","items":{"type":"number"},"description":"tracar para arrastar algo, ou mostrar com seta: x1,y1,x2,y2,..."},
         "caminho":{"type":"string","description":"Desenho com curvas: o atributo d do SVG (M L H V C S Q T A Z), em pixels da imagem. Em tracar, cada M começa um traço novo do mouse. Em mostrar, use com a forma desenho."},
         "passos":{"type":"integer","description":"rolar: positivo desce, negativo sobe"},
-        "texto":{"type":"string","description":"digitar, ou mostrar com nota (até 200 letras) ou texto (até 120)"},
+        "texto":{"type":"string","description":"digitar, guardar em arquivo, ou mostrar com nota (até 200 letras) ou texto (até 120)"},
         "teclas":{"type":"string","description":"Ex.: ctrl+s, enter, win, alt+tab, volume+, play"},
-        "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s)"},
-        "ms":{"type":"integer","description":"esperar, até 3000"},
+        "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s), ou um arquivo ou pasta que você guardou"},
+        "ms":{"type":"integer","description":"esperar, até 3000; com ate_mudar, até 300000"},
+        "ate_mudar":{"type":"boolean","description":"esperar: volta assim que a tela mudar. Use quando algo demora: download, render, outro programa trabalhando"},
         "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota","texto"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado. texto: letreiro grande com o meio em x,y"},
-        "nome":{"type":"string","description":"mostrar: nome do desenho, igual em todas as partes dele. ajustar_desenho: qual. apagar_desenhos: qual; vazio apaga todos"},
+        "nome":{"type":"string","description":"guardar: nome do arquivo, com .txt, .md ou .csv se tiver texto; sem texto, salva um print da tela, ou só da parte em x,y,largura,altura. mostrar: nome do desenho, igual em todas as partes dele. ajustar_desenho: qual. apagar_desenhos: qual; vazio apaga todos"},
         "escala":{"type":"number","description":"ajustar_desenho: 1.5 aumenta, 0.7 diminui. Com x,y, leva o meio dele para lá; com cor, repinta"},
         "tamanho":{"type":"number","description":"mostrar com texto: altura da letra em pixels. Normal 72, bem grande 140"},
         "letra":{"type":"string","enum":["reta","mao"],"description":"mostrar com texto: mao é letra de mão"},
@@ -45,7 +47,8 @@ public static class Acoes
         },"required":["t"]}},
         "situacao":{"type":"string","enum":["continuar","feito","perguntar","encerrar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário. encerrar: ele dispensou você e o Snapdive fecha"},
         "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
-        "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."}
+        "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."},
+        "anotar":{"type":"string","description":"Só em tarefa longa: o que você acabou de descobrir ou concluir e vai precisar depois (nomes, preços, endereços, o que já foi feito e o que falta). As imagens antigas somem; o anotado fica."}
         },"required":["tarefa","acoes","situacao","falar"]}
         """.ReplaceLineEndings("").Replace("UNIDADE", unidade);
 
@@ -115,8 +118,13 @@ public static class Acoes
             case "rolar": return new Rolar(Em(), (int)Math.Clamp(Exige("passos"), -30, 30));
             case "digitar": var t = Txt("texto"); return t.Length is > 0 and <= 6000 ? new Digitar(t) : throw new ArgumentException("\"texto\" vazio ou longo demais.");
             case "teclas": return new Teclas(LerTeclas(Txt("teclas")));
+            case "esperar" when a.TryGetProperty("ate_mudar", out var am) && am.ValueKind == JsonValueKind.True: int prazo = (int)Math.Clamp(Num("ms") ?? 60000, 1000, 300000); return new Local(ct => r.AteMudar(prazo, ct));
             case "esperar": return new Esperar((int)Math.Clamp(Num("ms") ?? 300, 0, 3000));
             case "abrir": var alvo = Txt("alvo"); return new Local(ct => r.Abrir(alvo, ct));
+            case "guardar":
+                var (arquivo, escrito) = (Txt("nome"), Txt("texto")); if (arquivo.Trim().Length == 0) throw new ArgumentException("Falta \"nome\" em \"guardar\".");
+                Area? parte = null; if (Num("largura") is { } lp && Num("altura") is { } ap) { var i = Em(); var f = ponto(Math.Min(regua.Imagem.L, Exige("x") + lp), Math.Min(regua.Imagem.A, Exige("y") + ap)); parte = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); }
+                return new Local(_ => r.Guardar(arquivo, escrito, parte));
             case "apagar_desenhos": var qual = Txt("nome"); return new Local(_ => r.Apagar(qual));
             case "ajustar_desenho":
                 var alvoDele = Txt("nome"); Pt? novo = Num("x") != null || Num("y") != null ? Em() : null; double escala = Math.Clamp(Num("escala") ?? 1, 0.1, 10); var tinta = LerCor(Txt("cor"));
@@ -148,6 +156,7 @@ public sealed class Regua(double larguraImagem, double alturaImagem, int largura
 {
     public int Largura => largura;
     public int Altura => altura;
+    public (double L, double A) Imagem => (larguraImagem, alturaImagem);
     public double X => largura / larguraImagem;
     public double Y => altura / alturaImagem;
     /// <summary>Fora da imagem é erro do modelo, não um clique na borda.</summary>

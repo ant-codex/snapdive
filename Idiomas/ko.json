@@ -228,5 +228,6 @@
  "A voz não abriu.": "음성을 열지 못했습니다.",
  "A voz caiu.": "음성이 끊겼습니다.",
  "O modelo falhou.": "모델에 오류가 났습니다.",
- "Até mais! É só me abrir quando precisar.": "또 만나요! 필요할 때 열어 주세요."
+ "Até mais! É só me abrir quando precisar.": "또 만나요! 필요할 때 열어 주세요.",
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "같은 단계를 {0}번 반복해도 화면이 바뀌지 않아서 멈췄어요."
 }

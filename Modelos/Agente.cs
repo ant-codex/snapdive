@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Threading;
 using Snapdive.Interface;
@@ -16,7 +17,7 @@ public sealed record Desfecho(Final Final, string Falar, Pt? Onde = null);
 /// <summary>Olha a tela, pergunta ao cérebro e executa as ações enquanto a resposta ainda chega. Usar só na thread da interface.</summary>
 public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 {
-    const int MaxVoltas = 40, MaxRetomadas = 8, MaxErros = 4, MaxImagens = 14;
+    const int MaxVoltas = 400, MaxRetomadas = 60, MaxErros = 4, MaxImagens = 14, MaxChamadas = 60, Ficam = 20, MaxIguais = 10;
     sealed record Item(string Json, bool Imagem = false);
 
     /// <summary>Uma decisão em andamento. As ações se acumulam na fila até alguém executar.</summary>
@@ -27,6 +28,8 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         public readonly CancellationTokenSource Cts = new();
         public Task<Decisao> Decisao = null!;
         public Item? Tela;
+        /// <summary>A tela em miniatura, para saber se um passo teve efeito.</summary>
+        public byte[]? Resumo;
         public Regua Ponto = null!;
         /// <summary>Chegou a primeira ação: há o que fazer.</summary>
         public readonly TaskCompletionSource Agiu = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -40,7 +43,8 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     }
 
     readonly List<Item> _historico = [];
-    readonly List<string> _novas = [];
+    readonly List<string> _novas = [], _notas = [];
+    int _inicio;
     Rodada? _ensaio;
     CancellationTokenSource? _volta;
     int _feitas;
@@ -79,7 +83,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     }
     public void Esquecer() { _ensaio?.Dispose(); _ensaio = null; }
     /// <summary>Conversa nova: outro serviço não entende os identificadores do anterior.</summary>
-    public void Recomecar() { Esquecer(); if (!Ocupado) _historico.Clear(); }
+    public void Recomecar() { Esquecer(); if (!Ocupado) { _historico.Clear(); _notas.Clear(); } }
 
     /// <summary>Correção ou complemento no meio da tarefa. Se nada foi feito nesta volta, ela recomeça já com o texto novo.</summary>
     public void Acrescentar(string texto)
@@ -92,10 +96,11 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     public async Task<Desfecho> Cumprir(string pedido)
     {
         if (Ocupado) throw new InvalidOperationException("Já há uma tarefa.");
-        Ocupado = true; Voltas = 0; Interlocked.Exchange(ref _primeira, 0); _novas.Clear(); cabine.Trava.NovaTarefa(); cabine.NovoAssunto();
+        Ocupado = true; Voltas = 0; Interlocked.Exchange(ref _primeira, 0); _novas.Clear(); cabine.Trava.NovaTarefa(); cabine.NovoAssunto(); cabine.NovaPasta();
         try
         {
-            Enxugar(); _historico.Add(new(Cerebro.Fala(pedido)));
+            Enxugar(); if (_notas.Count > 0) { _historico.Add(new(Cerebro.Fala("[Snapdive] O que você anotou na tarefa anterior: " + string.Join(" | ", _notas)))); _notas.Clear(); }
+            _inicio = _historico.Count; _historico.Add(new(Cerebro.Fala(pedido)));
             string nome = Tr("Pensando");
             for (int retomadas = 0; ; retomadas++)
             {
@@ -137,13 +142,13 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     async Task<Desfecho> Voltear(string pedido, Action<string> aoNome, CancellationToken ct)
     {
-        int erros = 0, quedas = 0;
+        int erros = 0, quedas = 0; (string Acoes, byte[] Tela)? ultimo = null; int iguais = 0;
         while (true)
         {
             if (++Voltas > MaxVoltas) return new(Final.Falhou, Tr("Parei depois de {0} passos sem terminar.", MaxVoltas));
             foreach (var n in _novas) _historico.Add(new(Cerebro.Fala(n)));
             bool mudou = _novas.Count > 0; _novas.Clear();
-            Podar();
+            Podar(); Resumir();
 
             Rodada r;
             if (!mudou && _ensaio is { } pronto && pronto.Pedido == pedido && !pronto.Decisao.IsFaulted) { r = pronto; _ensaio = null; }
@@ -174,18 +179,22 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             if (r.Tela is { } tela) _historico.Add(tela);
             if (d.Chamada == null) { _historico.Add(new(Cerebro.Disse(d.Texto))); return new(Final.Feito, d.Texto.Trim()); }
 
-            string situacao, falar; int total; Pt? onde = null;
+            string situacao, falar, fez = ""; int total; Pt? onde = null;
             try
             {
                 using var j = JsonDocument.Parse(d.Argumentos); var a = j.RootElement;
                 situacao = a.TryGetProperty("situacao", out var s) ? s.GetString() ?? "" : "continuar";
                 falar = a.TryGetProperty("falar", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString()!.Trim() : "";
                 if (a.TryGetProperty("onde", out var o) && o.ValueKind == JsonValueKind.Array && o.GetArrayLength() == 2 && o[0].ValueKind == JsonValueKind.Number && o[1].ValueKind == JsonValueKind.Number) try { onde = r.Ponto.Em(o[0].GetDouble(), o[1].GetDouble()); } catch (ArgumentException) { }
-                total = a.TryGetProperty("acoes", out var l) && l.ValueKind == JsonValueKind.Array ? l.GetArrayLength() : 0;
+                total = a.TryGetProperty("acoes", out var l) && l.ValueKind == JsonValueKind.Array ? l.GetArrayLength() : 0; if (total > 0) fez = l.GetRawText();
+                if (a.TryGetProperty("anotar", out var nt) && nt.ValueKind == JsonValueKind.String && nt.GetString()!.Trim() is { Length: > 0 } nota) { _notas.Add(nota.Length > 1500 ? nota[..1500] : nota); if (_notas.Count > 80) _notas.RemoveAt(0); }
             }
             catch (Exception e) when (e is JsonException or InvalidOperationException) { throw new FalhaModelo(Tr("O modelo mandou uma resposta que não entendi.")); }
             _historico.Add(new(Cerebro.Chamou(d)));
-            _historico.Add(new(Cerebro.Resultado(d.Chamada, erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas.")));
+            var conta = new StringBuilder(); while (cabine.Retornos.TryDequeue(out var dito)) conta.Append(' ').Append(dito).Append('.');
+            bool esperou = fez.Contains("ate_mudar"); if (!esperou && ultimo is { } u && u.Acoes == fez && r.Resumo != null && !Quadro.Mudou(u.Tela, r.Resumo)) iguais++; else iguais = 0;
+            if (r.Resumo != null) ultimo = (fez, r.Resumo); if (iguais == 3) conta.Append(" Você repetiu o mesmo passo e a tela não mudou: tente outro caminho ou pergunte.");
+            _historico.Add(new(Cerebro.Resultado(d.Chamada, (erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas.") + conta)));
 
             if (_negado)
             {
@@ -200,6 +209,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 if (situacao == "encerrar" && erro == null) return new(Final.Descanso, falar);
                 if (situacao == "feito" && erro == null) return new(Final.Feito, falar, onde);
             }
+            if (iguais >= MaxIguais) return new(Final.Falhou, Tr("Parei: repeti o mesmo passo {0} vezes e a tela não mudou.", iguais));
             if (falar.Length > 0) Falou?.Invoke(falar, onde);
             await Task.Delay(total == 0 ? 500 : 110, ct);          // tempo para a tela reagir antes de olhar
         }
@@ -215,7 +225,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         {
             try
             {
-                var q = cabine.ComDesenhos(olho.Olhar(700, ct));
+                var limpa = olho.Olhar(700, ct); r.Resumo = limpa.Resumo(); var q = cabine.ComDesenhos(limpa);
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura);
                 r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(e)}", q.Jpeg(72, e)), true);
@@ -273,6 +283,24 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     }
 
     // ---------- histórico ----------
+
+    /// <summary>Tarefa longa: tira do histórico os passos antigos e deixa no lugar o que ele anotou. De muitos em muitos, para o cache do modelo valer entre uma poda e outra.</summary>
+    void Resumir()
+    {
+        const string chamada = "{\"type\":\"function_call\"", resposta = "{\"type\":\"function_call_output\""; int n = _historico.Skip(_inicio).Count(i => i.Json.StartsWith(chamada + ",")); if (n <= MaxChamadas) return;
+        int tirar = n - Ficam; var fica = new List<Item>(); bool dentro = true;
+        for (int i = _inicio; i < _historico.Count; i++)
+        {
+            var j = _historico[i].Json;
+            if (dentro && j.StartsWith(chamada + ",")) { tirar--; continue; }
+            if (dentro && j.StartsWith(resposta)) { if (tirar == 0) dentro = false; continue; }
+            if (dentro && (_historico[i].Imagem || j.Contains("\"text\":\"[Snapdive]"))) continue;      // telas e avisos antigos; o que o usuário disse fica
+            fica.Add(_historico[i]);
+        }
+        int depois = fica.FindIndex(i => i.Json.StartsWith(chamada + ",") || i.Imagem); if (depois < 0) depois = fica.Count;
+        fica.Insert(depois, new(Cerebro.Fala($"[Snapdive] Os passos antigos desta tarefa saíram daqui para caber. {(_notas.Count > 0 ? "O que você anotou: " + string.Join(" | ", _notas) : "Você não anotou nada deles.")}")));
+        _historico.RemoveRange(_inicio, _historico.Count - _inicio); _historico.AddRange(fica);
+    }
 
     /// <summary>Joga fora várias imagens antigas de uma vez, para o cache do modelo valer entre uma poda e outra.</summary>
     void Podar(int maximo = MaxImagens)
