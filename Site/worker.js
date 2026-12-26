@@ -1,6 +1,8 @@
 // Cloudflare's static assets ignore Range, and Safari on iPhone will not play a video without a 206 answer
 export default {
   async fetch(req, env) {
+    const url = new URL(req.url); // the old github.io address may send people here without the padlock
+    if (url.protocol === 'http:' && url.hostname.endsWith('antcodex.pro')) { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
     const headers = new Headers(req.headers), range = headers.get('range');
     headers.delete('range');
     const res = await env.ASSETS.fetch(new Request(req.url, { method: req.method, headers }));

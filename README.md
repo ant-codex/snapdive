@@ -6,7 +6,7 @@
 
 **An open-source alternative to OpenAI Skydive for Windows.** Talk or type, and it uses your PC for you: opens apps, clicks, writes, plays music, draws on the screen and explains by pointing.
 
-**[Download for Windows](https://github.com/ant-codex/snapdive/releases/latest)** · [Website](https://ant-codex.github.io/snapdive/) · free, open source, beta
+**[Download for Windows](https://github.com/ant-codex/snapdive/releases/latest)** · [Website](https://snapdive.antcodex.pro/) · free, open source, beta
 
 ![Snapdive drawing a heart on the screen with the mouse arrow](docs/screen.png)
 
@@ -93,7 +93,7 @@ By default Snapdive has normal access. In **More options → Access** you can sw
 | Voice | Needs an OpenRouter key | Built in |
 | Maturity | New beta, tested on one PC | A product with OpenAI's support |
 
-Skydive is the better choice on a Mac, or for a spoken conversation with no setup. The [full comparison](https://ant-codex.github.io/snapdive/#compare) lists the sources, checked on December 26, 2026.
+Skydive is the better choice on a Mac, or for a spoken conversation with no setup. The [full comparison](https://snapdive.antcodex.pro/#compare) lists the sources, checked on December 26, 2026.
 
 ## Privacy and cost
 
