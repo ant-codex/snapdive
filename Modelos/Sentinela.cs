@@ -6,7 +6,13 @@ namespace Snapdive.Modelos;
 /// <param name="Cada">Segundos, no mínimo, entre uma consulta ao cérebro e outra.</param>
 /// <param name="Movimento">Junta as fotos do intervalo numa folha, para contar repetições ou entender um gesto.</param>
 /// <param name="Onde">Só esta parte da tela conta como mudança. Nula: a tela toda.</param>
-public sealed record Vigilia(string Oque, double Cada, bool Movimento, Area? Onde);
+public sealed record Vigilia(string Oque, double Cada, bool Movimento, Area? Onde)
+{
+    /// <summary>O app conta as repetições sozinho e escreve o total no desenho com este nome.</summary>
+    public string? Contar { get; init; }
+    /// <summary>Meta da contagem: chama o cérebro ao chegar.</summary>
+    public int? Ate { get; init; }
+}
 
 /// <summary>Olha a tela o tempo todo, sem gastar nada, e avisa quando ela muda. Continua olhando enquanto o cérebro pensa.</summary>
 sealed class Sentinela : IDisposable
@@ -16,13 +22,17 @@ sealed class Sentinela : IDisposable
     readonly Stopwatch _r = Stopwatch.StartNew(); byte[]? _base, _atual; long _desde = -1, _olhada = -60000, _ultima; bool _parada;
     public Vigilia Vigilia { get; set; }
     /// <summary>O combinado mudou só no texto: dá para seguir com os mesmos olhos.</summary>
-    public bool Serve(Vigilia v) => Vigilia with { Oque = "" } == v with { Oque = "" };
+    public bool Serve(Vigilia v) => Vigilia with { Oque = "", Ate = null } == v with { Oque = "", Ate = null };
+    readonly Contador? _conta; int _mostrado; bool _avisou, _pausou;
+    /// <summary>Repetições contadas até agora. Nulo se não está contando.</summary>
+    public int? Total => _conta?.Total;
+    public event Action<int>? Contou;
 
-    public Sentinela(Olho olho, Vigilia v) { (_olho, Vigilia) = (olho, v); _ = Task.Run(Rondar); }
+    public Sentinela(Olho olho, Vigilia v, int inicio = 0) { (_olho, Vigilia, _mostrado) = (olho, v, inicio); if (v.Contar != null) _conta = new() { Inicio = inicio }; _ = Task.Run(Rondar); }
 
     async Task Rondar()
     {
-        int passo = Vigilia.Movimento ? 200 : 300;
+        int passo = _conta != null ? 80 : Vigilia.Movimento ? 200 : 300;
         while (!_fim.IsCancellationRequested)
         {
             long t = _r.ElapsedMilliseconds;
@@ -35,6 +45,10 @@ sealed class Sentinela : IDisposable
                     if (!Quadro.Mudou(_base, s)) _desde = -1; else if (_desde < 0) _desde = _ultima = t;
                     if (foto != null) { _fotos.Add((t, foto)); if (_fotos.Count > 60) _fotos.RemoveAt(0); }
                 }
+                if (_conta != null)
+                {
+                    _conta.Ver(t, Contador.Olhar(q, Vigilia.Onde)); int n = _conta.Total; if (n != _mostrado) { _mostrado = n; Contou?.Invoke(n); }
+                }
             }
             catch (InvalidOperationException) { }                   // tela de senha do Windows: tenta de novo
             catch (OperationCanceledException) { return; }
@@ -42,6 +56,8 @@ sealed class Sentinela : IDisposable
         }
     }
 
+    /// <summary>Por que chamou, quando está contando.</summary>
+    public string Motivo { get; private set; } = "";
     /// <summary>Volta quando algo mudou e assentou, ou segue mudando. Falso se nada mudou por muito tempo.</summary>
     public async Task<bool> Esperar(CancellationToken ct)
     {
@@ -50,10 +66,17 @@ sealed class Sentinela : IDisposable
             lock (_um)
             {
                 long agora = _r.ElapsedMilliseconds;
+                if (_conta != null)
+                {
+                    if (_conta.Mexendo) _pausou = false;
+                    if (Vigilia.Ate is { } meta && _conta.Total >= meta) { if (!_avisou) { _avisou = true; Motivo = $"O app contou {_conta.Total} e chegou na meta."; return true; } }
+                    else { _avisou = false; if (!_pausou && !_conta.Mexendo && _conta.Total > 0) { _pausou = true; Motivo = $"O app contou {_conta.Total} até aqui e o movimento parou."; return true; } }
+                    if (agora - _ultima > SemNada.TotalMilliseconds) return false; goto dorme;
+                }
                 if (_desde >= 0 && agora - _olhada >= Vigilia.Cada * 1000 && (Vigilia.Movimento || _parada || agora - _desde > 1200)) return true;
                 if (agora - _ultima > SemNada.TotalMilliseconds) return false;
             }
-            await Task.Delay(80, ct);
+            dorme: await Task.Delay(80, ct);
         }
     }
 

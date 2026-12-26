@@ -114,7 +114,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 Desfecho? d = null; string? bloqueio = null;
                 if (_vigilia is { } v)
                 {
-                    if (olhos?.Serve(v) == true) olhos.Vigilia = v; else { olhos?.Dispose(); olhos = new(olho, v); }
+                    if (olhos?.Serve(v) == true) olhos.Vigilia = v; else { olhos?.Dispose(); var novos = new Sentinela(olho, v, v.Contar != null ? olhos?.Total ?? 0 : 0); if (v.Contar is { } placar) novos.Contou += n => cabine.Placar(placar, n); olhos = novos; }
                     try { d = await Seguir(pedido, olhos, nome, n => nome = n, ja); } catch (FalhaModelo f) { d = new(f.Limite ? Final.Limite : Final.Falhou, f.Message); } finally { cabine.LargarTela(); }
                     ja = false; if (d != null) return d;           // nulo: a resposta pronta usa o mouse e segue abaixo
                     if (!olhos.Serve(_vigilia)) continue;
@@ -275,7 +275,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         if (!a.TryGetProperty("vigiar", out var v) || v.ValueKind != JsonValueKind.Object) return null;
         double? N(string n) => v.TryGetProperty(n, out var e) && e.ValueKind == JsonValueKind.Number ? e.GetDouble() : null; Area? onde = null;
         if (N("x") is { } x && N("y") is { } y && N("largura") is > 8 and var l && N("altura") is > 8 and var h) try { var i = regua.Em(x, y); var f = regua.Em(Math.Min(regua.Imagem.L, x + l), Math.Min(regua.Imagem.A, y + h)); onde = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); } catch (ArgumentException) { }
-        return new(v.TryGetProperty("o_que", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString()! : "", Math.Clamp(N("cada") ?? 2, 1, 120), v.TryGetProperty("movimento", out var m) && m.ValueKind == JsonValueKind.True, onde);
+        return new(v.TryGetProperty("o_que", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString()! : "", Math.Clamp(N("cada") ?? 2, 1, 120), v.TryGetProperty("movimento", out var m) && m.ValueKind == JsonValueKind.True, onde) { Contar = v.TryGetProperty("contar", out var c) && c.ValueKind == JsonValueKind.String && c.GetString()!.Trim() is { Length: > 0 } nome ? nome : null, Ate = N("ate") is >= 1 and <= 100000 and var ate ? (int)ate : null };
     }
 
     /// <summary>O que ele já desenhou, com nome e lugar, para poder corrigir um só.</summary>
@@ -292,7 +292,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura); var vista = q; var tamanho = $", {w}x{h}"; double lido = e;
                 if (quem.Mil) { double u = 1000.0 / Math.Max(q.Largura, q.Altura); r.Ponto = new(q.Largura * u, q.Altura * u, q.Largura, q.Altura); vista = q.Quadrado(); lido = u; tamanho = $": x de 0 a {q.Largura * u:0}, y de 0 a {q.Altura * u:0}. O cinza que completa o quadrado não é tela"; }
-                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(cabine.Veu.Esconde(GetForegroundWindow()) ? "escondida" : Titulo(GetForegroundWindow()))}{Desenhos(lido)}{Dicas()}{cabine.Veu.Nota()}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, e)), true);
+                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(cabine.Veu.Esconde(GetForegroundWindow()) ? "escondida" : Titulo(GetForegroundWindow()))}{Desenhos(lido)}{Dicas()}{cabine.Veu.Nota()}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(olhos.Total is { } conta ? mudou ? olhos.Motivo : $"O app contou {conta} até agora." : mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, e)), true);
                 if (folha is { } fo) itens.Add(new(Cerebro.Tela($"[Snapdive] Folha com {fo.Fotos} fotos seguidas {(olhos!.Vigilia.Onde == null ? "da tela" : "da parte que você acompanha")}, em {fo.Segundos.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s, da esquerda para a direita e de cima para baixo. A primeira repete a última da folha anterior. Não use para coordenadas.", fo.Folha.Jpeg(70)), true));
                 return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
             }

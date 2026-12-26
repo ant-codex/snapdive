@@ -38,7 +38,7 @@ public sealed class Lousa : JanelaFlutuante
         readonly Geometry? _linha = linha;
         public Geometry? Linha { get; private set; } = linha;
         public Action<Color> Pintar => pintar;
-        public string Nome = "", Escrita = "";
+        public string Nome = "", Escrita = ""; public Letreiro? Placa; public Color? Cor;
         Matrix _posto = Matrix.Identity;
         /// <summary>Move e muda o tamanho a partir de onde está. Fixar grava a posição nova.</summary>
         public void Por(Matrix m, bool fixar)
@@ -86,7 +86,7 @@ public sealed class Lousa : JanelaFlutuante
             _ => throw new ArgumentException("Desenho vazio ou desconhecido."),
         };
         if (d.Nome.Length > 0 && Numero((d as Letreiro)?.Texto ?? (d as Nota)?.Texto)) foreach (var v in _itens.Where(p => p.Value.Nome == Programas.Normal(d.Nome) && Numero(p.Value.Escrita)).Select(p => p.Key).ToArray()) Apagar(v);      // placar: o número novo toma o lugar do antigo
-        item.Escrita = (d as Letreiro)?.Texto ?? (d as Nota)?.Texto ?? ""; item.Nome = _recente = Programas.Normal(d.Nome); Terminar(); _itens[id] = item; _area.Children.Add(item.Visual); Interlocked.Exchange(ref _quantos, _itens.Count);
+        item.Placa = d as Letreiro; item.Cor = cor; item.Escrita = (d as Letreiro)?.Texto ?? (d as Nota)?.Texto ?? ""; item.Nome = _recente = Programas.Normal(d.Nome); Terminar(); _itens[id] = item; _area.Children.Add(item.Visual); Interlocked.Exchange(ref _quantos, _itens.Count);
         if (!IsVisible) { Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); Show(); Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); }
         _ronda.Start(); if (_novo is { } r) { _novo = null; Riscar(r); }      // a seta anda mesmo com as animações do Windows desligadas: ver desenhar é o pedido, não enfeite
         return id;
@@ -118,6 +118,13 @@ public sealed class Lousa : JanelaFlutuante
     internal Area? Recente => Lista() is { Count: > 0 } l ? l.Where(d => d.Nome == _recente).Select(d => (Area?)d.Px).FirstOrDefault() ?? l[^1].Px : null;
 
     static bool Numero(string? t) => t is { Length: > 0 and < 8 } && t.All(char.IsDigit);
+
+    /// <summary>O mesmo letreiro, no lugar onde está agora, com outro número. Nulo se não há número com este nome.</summary>
+    internal (Letreiro D, Color? Cor)? Placar(string nome, int n)
+    {
+        var a = Programas.Normal(nome); if (_itens.FirstOrDefault(p => p.Value.Nome == a && p.Value.Placa is { } l && l.Texto.Any(char.IsDigit)) is not { Value: { Placa: { } velho } i } par) return null;
+        var texto = System.Text.RegularExpressions.Regex.Replace(velho.Texto, @"\d+", n.ToString()); if (texto == velho.Texto) return null; double e = Escala; var r = i.Dip; Apagar(par.Key); return (velho with { Texto = texto, Centro = new((int)((r.X + r.Width / 2) * e), (int)((r.Y + r.Height / 2) * e)) }, i.Cor);
+    }
 
     /// <summary>O que está escrito na tela.</summary>
     internal List<string> Textos() => [.. _itens.Values.Where(i => i.Escrita.Length > 0).Select(i => i.Escrita)];

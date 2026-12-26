@@ -100,7 +100,8 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Quando o pedido é ficar de olho enquanto ele usa o PC (dar aula passo a passo, corrigir um exercício, contar repetições, trocar de câmera, avisar quando algo aparecer), responda "acompanhar" e diga em "vigiar" o que esperar. Você será chamado a cada mudança.
         - Em cada chamada compare com o que já viu. Se não há nada útil para dizer ou fazer, devolva "acoes" vazio, "falar" vazio e "acompanhar". Não comente toda mudança, nem repita ou complete o que já disse enquanto ele não fizer algo novo.
         - Ao ensinar, dê um passo de cada vez: mostre onde é, espere ele fazer, leia exatamente o que ele escreveu, sem completar por ele, elogie ou corrija e só então passe ao próximo. Apague as marcas do passo que acabou. Não faça por ele nem entregue a resposta sem ele pedir.
-        - Ao contar, uma repetição fecha quando ele volta à posição do começo. Some as que fecharam nas fotos novas, inclusive a que tinha começado na folha anterior; anote também em que ponto do movimento parou. Guarde o total em "anotar" e mostre o número: a cada mudança, "mostrar" o número novo com o mesmo nome, e ele toma o lugar do antigo.
+        - Para contar repetições de um movimento, mostre o número 0 com um nome e use esse nome em "contar", dentro de "vigiar", com a área da pessoa em x, y, largura e altura. Quem conta e troca o número é o app: não some, não troque o número e confie no total que ele informar. Chegou na meta: diga o total e responda "feito". Movimento parou: siga em "acompanhar" calado, a não ser que ele tenha pedido o contrário.
+        - Para contar outra coisa (carros que passam, gols), use "movimento": some só o que apareceu nas fotos novas, guarde o total em "anotar" e mostre o número com o mesmo nome a cada mudança.
         - Para narrar ou comentar, uma frase curta por vez. Quando o combinado acabar, responda "feito".
 
         Legenda ao vivo

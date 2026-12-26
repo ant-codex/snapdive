@@ -210,6 +210,13 @@ public sealed class Cabine : IDisposable
     }
 
     /// <summary>Um desenho pedido pelo cérebro. A nota vai para o lado do que ela explica, sem tapar.</summary>
+    /// <summary>Troca o número na tela enquanto o app conta. Sem desenho com esse nome, o número sai na pílula.</summary>
+    internal void Placar(string nome, int n) => Barra.Dispatcher.BeginInvoke(async () =>
+    {
+        if (Lousa.Placar(nome, n) is not { } p) { if (!Lousa.Textos().Any(t => t.Contains(n.ToString()))) Barra.Recado(n.ToString()); return; }
+        try { await Mostrar(p.D, CancellationToken.None, p.Cor); } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
+    });
+
     async Task Colocar(Desenho d, CancellationToken ct, Color? cor)
     {
         if (d is Nota n)

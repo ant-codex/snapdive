@@ -66,7 +66,9 @@ public static class Acoes
         "vigiar":{"type":"object","description":"Só com acompanhar, na primeira vez ou para mudar","properties":{
         "o_que":{"type":"string","description":"O que esperar e o que fazer quando acontecer, numa frase"},
         "cada":{"type":"number","description":"Segundos, no mínimo, entre uma olhada e outra: 2 para jogo, aula ou câmera, 10 para algo lento"},
-        "movimento":{"type":"boolean","description":"true para contar repetições ou entender um gesto: você recebe também uma folha com as fotos do intervalo"},
+        "contar":{"type":"string","description":"Contar repetições de um movimento (agachamento, flexão, polichinelo): o nome do desenho com o número. O app conta sozinho, troca o número e só chama você na meta, quando o movimento parar ou quando ele falar"},
+        "ate":{"type":"integer","description":"com contar: a meta, se ele disse"},
+        "movimento":{"type":"boolean","description":"true para entender um gesto ou contar o que não é um movimento repetido: você recebe também uma folha com as fotos do intervalo"},
         "x":{"type":"number"},"y":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number","description":"x,y,largura,altura: só esta parte conta como mudança. Omita para a tela toda"}}},
         "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
         "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."},
