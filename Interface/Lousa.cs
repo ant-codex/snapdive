@@ -24,7 +24,7 @@ public sealed record Nota(Pt Em, string Texto) : Desenho;
 public sealed class Lousa : JanelaFlutuante
 {
     sealed record Item(FrameworkElement Visual, Geometry? Linha, Action<Color> Pintar);
-    readonly Canvas _area = new(); readonly Lapis _lapis = new();
+    readonly Canvas _area = new();
     readonly Dictionary<int, Item> _itens = [];
     readonly DispatcherTimer _ronda = new() { Interval = TimeSpan.FromMilliseconds(60) };
     int _proximo;
@@ -32,11 +32,13 @@ public sealed class Lousa : JanelaFlutuante
     public Borracha Borracha { get; } = new();
     /// <summary>Enquanto o agente trabalha, o botão de apagar não aparece no caminho dele.</summary>
     public Func<bool> Livre { get; init; } = () => true;
+    /// <summary>Leva a setinha do mouse, em pixels da tela: é ela que risca.</summary>
+    internal Action<Pt>? Levar { get; set; }
     public IReadOnlyCollection<int> Ids => _itens.Keys;
 
     public Lousa() : base(true)
     {
-        Title = "Snapdive · desenhos"; Content = new Grid { Children = { _area, new Canvas { Children = { _lapis } } } };
+        Title = "Snapdive · desenhos"; Content = new Grid { Children = { _area } };
         _ronda.Tick += (_, _) => Rondar();
         Borracha.Apagar += Apagar;
     }
@@ -59,7 +61,7 @@ public sealed class Lousa : JanelaFlutuante
         };
         Terminar(); _itens[id] = item; _area.Children.Add(item.Visual); Interlocked.Exchange(ref _quantos, _itens.Count);
         if (!IsVisible) { Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); Show(); Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); }
-        _ronda.Start(); if (_novo is { } r) { _novo = null; Riscar(r); }      // o lápis anda mesmo com as animações do Windows desligadas: ver desenhar é o pedido, não enfeite
+        _ronda.Start(); if (_novo is { } r) { _novo = null; Riscar(r); }      // a seta anda mesmo com as animações do Windows desligadas: ver desenhar é o pedido, não enfeite
         return id;
     }
 
@@ -94,12 +96,15 @@ public sealed class Lousa : JanelaFlutuante
         foreach (var i in _itens.Values) { var r = i.Linha != null ? i.Linha.GetRenderBounds(new Pen(Brushes.Black, 6)) : new Rect(Canvas.GetLeft(i.Visual), Canvas.GetTop(i.Visual), i.Visual.DesiredSize.Width, i.Visual.DesiredSize.Height); if (!r.IsEmpty) yield return new((int)(r.X * e), (int)(r.Y * e), (int)(r.Width * e), (int)(r.Height * e)); }
     }
 
-    // ---------- o lápis ----------
+    // ---------- a seta que risca ----------
 
     /// <summary>Uma parte sendo riscada: as linhas crescem juntas (o contorno claro e a cor), e a tinta só entra no fim.</summary>
     sealed record Risco(FrameworkElement Dono, Path[] Linhas, Geometry Inteira, List<List<Point>> Partes, double Total, int Ms, Path? Tinta)
     {
         public long Inicio;
+        /// <summary>De onde a seta sai e quanto leva até o começo da linha.</summary>
+        public Point De; public int IdaMs;
+        public Point Comeco => Partes[0][0];
         /// <summary>Deixa riscado até aqui e diz onde está a ponta.</summary>
         public Point Ate(double feito)
         {
@@ -120,10 +125,12 @@ public sealed class Lousa : JanelaFlutuante
     const double PxPorMs = 0.75; const int MaxParteMs = 2200, OrcamentoMs = 8500, PintarMs = 260;
     Risco? _risco, _novo; double _gastoMs; long _ultimoRisco;
 
-    /// <summary>Quanto falta, em milissegundos, para o lápis acabar a linha que está fazendo.</summary>
-    internal int Falta => _risco is { } r ? Math.Max(0, r.Ms - (int)(Environment.TickCount64 - r.Inicio)) : 0;
+    /// <summary>Quanto falta, em milissegundos, para a seta acabar a linha que está fazendo.</summary>
+    internal int Falta => _risco is { } r ? Math.Max(0, r.IdaMs + r.Ms - (int)(Environment.TickCount64 - r.Inicio)) : 0;
     internal bool Riscando => _risco != null;
-    internal Point Ponta => new(Canvas.GetLeft(_lapis), Canvas.GetTop(_lapis));
+    /// <summary>Onde a seta está riscando.</summary>
+    internal Point Ponta { get; private set; }
+    void Ir(Point p) { Ponta = p; double e = Escala; Levar?.Invoke(new((int)Math.Round(p.X * e), (int)Math.Round(p.Y * e))); }
 
     /// <summary>O tempo de uma parte: o de uma mão calma. Num desenho com muitas partes cada uma usa no máximo um quarto do que resta, para o todo ficar em uns dez segundos.</summary>
     int Tempo(double total)
@@ -134,15 +141,18 @@ public sealed class Lousa : JanelaFlutuante
 
     void Riscar(Risco r)
     {
-        _risco = r; r.Inicio = Environment.TickCount64; _ultimoRisco = r.Inicio + r.Ms;
-        CompositionTarget.Rendering -= Quadro; CompositionTarget.Rendering += Quadro; _lapis.Ir(r.Ate(0)); _lapis.Visibility = Visibility.Visible;
+        GetCursorPos(out var m); r.De = Dip(new(m.X, m.Y)); r.IdaMs = Levar == null ? 0 : (int)Math.Min((r.Comeco - r.De).Length / 4, Math.Min(220, r.Ms * 0.35));
+        _risco = r; r.Inicio = Environment.TickCount64; _ultimoRisco = r.Inicio + r.IdaMs + r.Ms;
+        CompositionTarget.Rendering -= Quadro; CompositionTarget.Rendering += Quadro; r.Ate(0);
     }
 
     void Quadro(object? quem, EventArgs e)
     {
-        if (_risco is not { } r) { if (Environment.TickCount64 - _ultimoRisco > 450) Guardar(); return; }      // fica na mão um instante: a próxima parte já vem
-        double t = Math.Min(1, (Environment.TickCount64 - r.Inicio) / (double)r.Ms);
-        _lapis.Ir(r.Ate(r.Total * (0.55 * t + 0.45 * t * t * (3 - 2 * t))));
+        if (_risco is not { } r) { Guardar(); return; }
+        double passou = Environment.TickCount64 - r.Inicio;
+        if (passou < r.IdaMs) { double i = passou / r.IdaMs; Ir(r.De + (r.Comeco - r.De) * (i * i * (3 - 2 * i))); return; }
+        double t = Math.Min(1, (passou - r.IdaMs) / r.Ms);
+        Ir(r.Ate(r.Total * (0.55 * t + 0.45 * t * t * (3 - 2 * t))));
         if (t < 1) return;
         r.Acabar(); _risco = null; if (r.Tinta != null) Pintar(r.Tinta);
     }
@@ -157,9 +167,9 @@ public sealed class Lousa : JanelaFlutuante
 
     /// <summary>Completa na hora o que estiver sendo riscado.</summary>
     void Terminar() { if (_risco is { } r) { r.Acabar(); _risco = null; } }
-    /// <summary>Você mandou parar: o traço fica onde estava e o lápis sai da tela.</summary>
+    /// <summary>Você mandou parar: o traço fica onde estava.</summary>
     internal void Largar() { _risco = null; Guardar(); }
-    void Guardar() { CompositionTarget.Rendering -= Quadro; _lapis.Visibility = Visibility.Collapsed; }
+    void Guardar() => CompositionTarget.Rendering -= Quadro;
 
     static Path Linha(Geometry g, double grossura, Color k) => new() { Data = g, Stroke = Tema.Pincel(k), StrokeThickness = grossura, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
 
@@ -277,23 +287,4 @@ public sealed class Borracha : JanelaFlutuante
 
     public void Sumir() { if (Alvo == 0) return; Alvo = 0; Hide(); }
     internal bool Perto(Ponto m) { GetWindowRect(Alca, out var r); return m.X > r.E - 26 && m.X < r.D + 26 && m.Y > r.T - 26 && m.Y < r.B + 26; }
-}
-
-/// <summary>O lápis que anda na ponta do traço. A ponta fica em 0,0.</summary>
-sealed class Lapis : Canvas
-{
-    readonly RotateTransform _giro = new(38);
-    public Lapis()
-    {
-        Visibility = Visibility.Collapsed; IsHitTestVisible = false; RenderTransform = _giro;
-        void Parte(string d, Brush cor) => Children.Add(new Path { Data = Geometry.Parse(d), Fill = cor });
-        var corpo = new LinearGradientBrush([new(Color.FromRgb(168, 142, 255), 0), new(Color.FromRgb(168, 142, 255), 0.33), new(Color.FromRgb(122, 86, 255), 0.33), new(Color.FromRgb(122, 86, 255), 0.67), new(Color.FromRgb(84, 48, 214), 0.67), new(Color.FromRgb(84, 48, 214), 1)], 0); corpo.Freeze();
-        Children.Add(new Path { Data = Geometry.Parse("M0,0 L-5.5,-14 L-5.5,-46 Q-5.5,-50 -1.5,-50 L1.5,-50 Q5.5,-50 5.5,-46 L5.5,-14 Z"), Stroke = Brushes.White, StrokeThickness = 3, StrokeLineJoin = PenLineJoin.Round, Opacity = 0.9 });
-        Parte("M0,0 L-5.5,-14 L5.5,-14 Z", Tema.Pincel(Color.FromRgb(243, 212, 164))); Parte("M0,0 L-2,-5 L2,-5 Z", Tema.Pincel(Color.FromRgb(44, 44, 46)));
-        Parte("M-5.5,-14 L-5.5,-39 L5.5,-39 L5.5,-14 Z", corpo); Parte("M-5.5,-39 L-5.5,-43 L5.5,-43 L5.5,-39 Z", Tema.Pincel(Color.FromRgb(201, 201, 208)));
-        Parte("M-5.5,-43 L-5.5,-46 Q-5.5,-50 -1.5,-50 L1.5,-50 Q5.5,-50 5.5,-46 L5.5,-43 Z", Tema.Pincel(Color.FromRgb(255, 143, 177)));
-    }
-
-    /// <summary>Leva a ponta até ali. A mão balança um pouco.</summary>
-    public void Ir(Point p) { SetLeft(this, p.X); SetTop(this, p.Y); _giro.Angle = 38 + 5 * Math.Sin(Environment.TickCount64 / 95.0); }
 }

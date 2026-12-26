@@ -31,7 +31,28 @@ public static partial class Modelos
         var pasta = Directory.CreateTempSubdirectory("snapdive-teste-");
         app.Startup += async (_, _) =>
         {
-            try { if (grupo == "curto") { _soCurto = true; await Vozes(pasta.FullName); app.Shutdown(); return; } if (grupo is "regras" or "trava" or "gasto" or "vozes") { await Seguranca(pasta.FullName, foto, grupo); app.Shutdown(); return; } if (grupo == "escuta") { ProvasDeTexto(); await SoOuvindo(pasta.FullName); app.Shutdown(); return; } if (grupo == "linguas") { await Linguas(pasta.FullName, foto); app.Shutdown(); return; } if (grupo == "lapis") { await Lapiseira(pasta.FullName, foto); app.Shutdown(); return; } if (grupo == "escutasim") { await SimFalado(pasta.FullName); app.Shutdown(); return; } if (grupo == "conexoes") { await Ligacoes(pasta.FullName, foto); app.Shutdown(); return; } if (grupo == "balao") { await Baloes(pasta.FullName); app.Shutdown(); return; } if (grupo == "abrir") { await Abertura(pasta.FullName); app.Shutdown(); return; } if (grupo == "digitar") { await Digitacao(); app.Shutdown(); return; } if (grupo == "cantos") { await Cantos(); app.Shutdown(); return; } if (grupo == "frente") { await Frente(pasta.FullName); app.Shutdown(); return; } if (grupo == "navegador") { await Navegador(pasta.FullName); app.Shutdown(); return; } if (grupo == "programa") { await Programa(pasta.FullName, foto); app.Shutdown(); return; } if (grupo != "voz") { Partes(pasta.FullName); await Texto(pasta.FullName); } if (grupo != "texto") await Vozes(pasta.FullName); }
+            var t = pasta.FullName;
+            try
+            {
+                switch (grupo)
+                {
+                    case "curto": _soCurto = true; await Vozes(t); break;
+                    case "regras" or "trava" or "gasto" or "vozes": await Seguranca(t, foto, grupo); break;
+                    case "escuta": ProvasDeTexto(); await SoOuvindo(t); break;
+                    case "linguas": await Linguas(t, foto); break;
+                    case "risco": await Riscos(t, foto); break;
+                    case "escutasim": await SimFalado(t); break;
+                    case "conexoes": await Ligacoes(t, foto); break;
+                    case "balao": await Baloes(t); break;
+                    case "abrir": await Abertura(t); break;
+                    case "digitar": await Digitacao(); break;
+                    case "cantos": await Cantos(); break;
+                    case "frente": await Frente(t); break;
+                    case "navegador": await Navegador(t); break;
+                    case "programa": await Programa(t, foto); break;
+                    default: if (grupo != "voz") { Partes(t); await Texto(t); } if (grupo != "texto") await Vozes(t); break;
+                }
+            }
             catch (Exception e) { Diz(false, e.ToString()); }
             app.Shutdown();
         };

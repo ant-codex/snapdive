@@ -61,7 +61,7 @@ public sealed class Cabine : IDisposable
     public Cabine(Config config)
     {
         _config = config;
-        Lousa = new() { Livre = () => _tarefa == null };
+        Lousa = new() { Livre = () => _tarefa == null, Levar = Riscar };
         foreach (var j in Janelas) { j.EmCapturas = config.VisivelEmCapturas && j != Chave; j.Preparar(); }
         Trava = new()
         {
@@ -245,7 +245,10 @@ public sealed class Cabine : IDisposable
         Maos.Mover(new(antes.X, antes.Y));
     });
 
-    /// <summary>Desenha por cima da tela sem tocar no mouse.</summary>
+    /// <summary>A setinha do mouse anda na ponta do traço. Fora de uma tarefa o mouse é seu e não se mexe.</summary>
+    void Riscar(Pt p) { if (_tarefa is not { IsCancellationRequested: false }) return; try { Maos.Mover(p); Ponteiro.Ir(p); } catch (System.ComponentModel.Win32Exception) { } }      // recusado: o desenho segue sem ela
+
+    /// <summary>Desenha por cima da tela, com a setinha do mouse riscando. Não clica em nada.</summary>
     public async Task<int> Mostrar(Desenho d, CancellationToken ct, Color? cor = null)
     {
         ct.ThrowIfCancellationRequested();
@@ -257,7 +260,7 @@ public sealed class Cabine : IDisposable
 
     public Task<Fim> Demo() => Rodar(Tr("Mostrando os desenhos"), async ct =>
     {
-        Lousa.Limpar();
+        Lousa.Limpar(); GetCursorPos(out var antes);
         double e = Barra.Escala; int w = GetSystemMetrics(0), a = GetSystemMetrics(1);
         var v = Barra.Area; Pt barra = new((int)((v.Left + v.Width / 2) * e), (int)((v.Top + v.Height / 2) * e)), meio = new(w / 2, a / 2);
         bool acima = barra.Y > meio.Y; int alto = (int)((v.Height / 2 + 12) * e);
@@ -268,7 +271,7 @@ public sealed class Cabine : IDisposable
         int id = await Mostrar(new Destaque(new(nota.X - (int)(16 * e), nota.Y - (int)(6 * e)), new(nota.X + (int)(356 * e), nota.Y + (int)(66 * e))), ct);
         await Task.Delay(400, ct);
         Lousa.Recolorir(id, Tema.Verde);
-        await Task.Delay(900, ct);
+        await Task.Delay(900, ct); Maos.Mover(new(antes.X, antes.Y));
     });
 
     internal async Task<Fim> Rodar(string nome, Func<CancellationToken, Task> trabalho)

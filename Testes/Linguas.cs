@@ -117,27 +117,29 @@ public static partial class Modelos
         return n;
     }
 
-    // ---------- o lápis ----------
-    static async Task Lapiseira(string pasta, string? foto)
+    // ---------- a seta que risca ----------
+    static async Task Riscos(string pasta, string? foto)
     {
         var p = new Painel(); p.Show(); await Task.Delay(400); using var m = new Mesa(pasta); var c = m.C; var l = c.Lousa; await p.Zerar(); var azul = new SolidColorBrush(Color.FromRgb(214, 226, 236));
         var coracao = new Caminho(Curvas.Ler("M800,680 C640,560 560,470 560,370 C560,280 630,230 700,230 C745,230 780,255 800,290 C820,255 855,230 900,230 C970,230 1040,280 1040,370 C1040,470 960,560 800,680 Z", 1, 1), Color.FromRgb(230, 40, 80), 6);
         static System.Windows.Shapes.Path[] Pecas(Lousa l) => [.. Dentro<System.Windows.Shapes.Path>((Canvas)((Grid)l.Content).Children[0])];
-        var rel = System.Diagnostics.Stopwatch.StartNew(); var vai = c.Mostrar(coracao, CancellationToken.None, Colors.White); double linha = 0; bool limpo = true, cresce = true, junto = true; int n = 0, passos = 0; double antes = 0;
+        Win32.GetCursorPos(out var casa); double fora = 0; int olhadas = 0;
+        var rel = System.Diagnostics.Stopwatch.StartNew(); Task vai = c.Rodar("Coração", async ct => { await c.Mostrar(coracao, ct, Colors.White); }); double linha = 0; bool limpo = true, cresce = true, junto = true; int n = 0, passos = 0; double antes = 0;
         while (l.Riscando)
         {
-            var q = Pecas(l); double feito = Riscado(q[^1].Data, out var ponta); cresce &= feito >= antes; if (feito > antes) passos++; antes = feito; limpo &= q[0].OpacityMask == Brushes.Transparent; if (feito > 0) junto &= (ponta - l.Ponta).Length < 3;
-            linha = rel.Elapsed.TotalSeconds; if (foto != null && n < 3 && linha > 0.35 + n * 0.55) Salvar(l, $"{foto}-lapis-{++n}.png", 1, azul); await Task.Delay(15);
+            var q = Pecas(l); double feito = Riscado(q[^1].Data, out var ponta); cresce &= feito >= antes; if (feito > antes) passos++; antes = feito; limpo &= q[0].OpacityMask == Brushes.Transparent; if (feito > 0 && l.Riscando) { junto &= (ponta - l.Ponta).Length < 3; Win32.GetCursorPos(out var seta); fora = Math.Max(fora, (new Point(seta.X, seta.Y) - new Point(ponta.X * l.Escala, ponta.Y * l.Escala)).Length); olhadas++; }
+            linha = rel.Elapsed.TotalSeconds; if (foto != null && n < 3 && linha > 0.35 + n * 0.55) Salvar(l, $"{foto}-risco-{++n}.png", 1, azul); await Task.Delay(15);
         }
-        await vai; await Task.Delay(350); var fim = Pecas(l); if (foto != null) Salvar(l, $"{foto}-lapis-fim.png", 1, azul);
-        Diz(linha is > 1.5 and < 2.5 && cresce && passos > 30 && limpo && junto && fim[0].OpacityMask == null, $"coração: linha riscada em {linha:F1} s, sempre crescendo: {Sim(cresce)}, em {passos} passos, lápis na ponta: {Sim(junto)}, tinta só depois: {Sim(limpo && fim[0].OpacityMask == null)}");
+        await vai; await Task.Delay(350); var fim = Pecas(l); if (foto != null) Salvar(l, $"{foto}-risco-fim.png", 1, azul);
+        Diz(linha is > 1.5 and < 2.8 && cresce && passos > 30 && limpo && junto && olhadas > 20 && fora < 6 && fim[0].OpacityMask == null, $"coração: linha riscada em {linha:F1} s, sempre crescendo: {Sim(cresce)}, em {passos} passos, setinha do mouse na ponta: {Sim(junto)} (até {fora:F0} px, {olhadas} olhadas), tinta só depois: {Sim(limpo && fim[0].OpacityMask == null)}");
 
         l.Limpar(); rel.Restart(); int partes = 0, sobre = 0; for (int i = 0; i < 26; i++) { double x = 200 + i % 7 * 170, y = 160 + i / 7 * 160; var t = c.Mostrar(new Caminho(Curvas.Ler(FormattableString.Invariant($"M{x},{y} C{x},{y - 70} {x + 120},{y - 70} {x + 120},{y} C{x + 120},{y + 70} {x},{y + 70} {x},{y} Z"), 1, 1), Color.FromRgb((byte)(i * 9), 120, 200)), CancellationToken.None); if (!l.Riscando) sobre++; await t; partes++; if (l.Riscando) sobre++; }
-        double tudo = rel.Elapsed.TotalSeconds; Diz(partes == 26 && sobre == 0 && tudo is > 5 and < 13, $"26 partes: uma de cada vez, {tudo:F1} s ao todo, {sobre} sobrepostas");
+        double tudo = rel.Elapsed.TotalSeconds; Win32.GetCursorPos(out var a1); l.Limpar(); await c.Mostrar(new Circulo(new(400, 300), 80, 50), CancellationToken.None); Win32.GetCursorPos(out var a2); Diz(a1.X == a2.X && a1.Y == a2.Y, "fora de uma tarefa o seu mouse não se mexe"); Maos.Mover(new(casa.X, casa.Y));
+        Diz(partes == 26 && sobre == 0 && tudo is > 5 and < 13, $"26 partes: uma de cada vez, {tudo:F1} s ao todo, {sobre} sobrepostas");
 
         l.Limpar(); vai = c.Mostrar(coracao, CancellationToken.None, Colors.White); await Task.Delay(300); int W = Win32.GetSystemMetrics(0), H = Win32.GetSystemMetrics(1); var px = l.Foto(W, H); int k = (400 * W + 800) * 4; bool inteiro = px[k + 2] > 200 && px[k + 3] == 255; await vai;
         l.Limpar(); bool parou = false; rel.Restart(); double ate = 0; var fez = await c.Rodar("Desenho", async ct => { _ = Task.Run(async () => { await Task.Delay(900); await c.Barra.Dispatcher.InvokeAsync(() => { rel.Restart(); c.Parar(); }); }); try { await c.Mostrar(coracao, ct, Colors.White); } catch (OperationCanceledException) { ate = rel.Elapsed.TotalMilliseconds; parou = !l.Riscando; throw; } });
-        double resto = Riscado(Pecas(l)[^1].Data, out _) / Curvas.Comprimento(coracao.Forma); Diz(inteiro && fez == Fim.Parado && parou && ate < 200 && resto is > 0.05 and < 0.7, $"quem confere vê o desenho pronto: {Sim(inteiro)}; Parar solta o lápis em {ate:F0} ms com {resto * 100:F1}% da linha feita"); l.Limpar();
+        double resto = Riscado(Pecas(l)[^1].Data, out _) / Curvas.Comprimento(coracao.Forma); Diz(inteiro && fez == Fim.Parado && parou && ate < 200 && resto is > 0.05 and < 0.7, $"quem confere vê o desenho pronto: {Sim(inteiro)}; Parar interrompe o traço em {ate:F0} ms com {resto * 100:F1}% da linha feita"); l.Limpar();
         if (foto != null) try      // a foto do README
         {
             Idioma.Usar("en"); using var e = new Mesa(pasta); p.Background = new LinearGradientBrush(Color.FromRgb(233, 228, 255), Color.FromRgb(205, 214, 255), 35); int q = 0;

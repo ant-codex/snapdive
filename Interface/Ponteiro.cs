@@ -78,6 +78,7 @@ public sealed class Ponteiro : JanelaFlutuante
     /// <summary>Devolve os cursores que você escolheu no Windows. Também roda ao abrir, caso o Snapdive tenha sido encerrado à força no meio de uma tarefa.</summary>
     public static void Restaurar(bool sempre = false) { if (!_trocado && !sempre) return; _trocado = false; SystemParametersInfoW(0x57, 0, 0, 0); }
 
+    internal static readonly Geometry Seta = Geometry.Parse("M3,3 L23,11.6 L14.2,15.2 L10.6,24 Z");
     /// <summary>Seta preta com contorno branco. Formato de recurso do Windows: ponto quente (2 x 16 bits) e o PNG.</summary>
     internal static byte[] Desenhar(int lado)
     {
@@ -85,7 +86,7 @@ public sealed class Ponteiro : JanelaFlutuante
         using (var d = v.RenderOpen())
         {
             d.PushTransform(new ScaleTransform(k, k));
-            d.DrawGeometry(Tema.Pincel(Color.FromRgb(17, 18, 20)), new Pen(Brushes.White, 2.2) { LineJoin = PenLineJoin.Round }, Geometry.Parse("M3,3 L23,11.6 L14.2,15.2 L10.6,24 Z"));
+            d.DrawGeometry(Tema.Pincel(Color.FromRgb(17, 18, 20)), new Pen(Brushes.White, 2.2) { LineJoin = PenLineJoin.Round }, Seta);
         }
         var b = new RenderTargetBitmap(lado, lado, 96, 96, PixelFormats.Pbgra32); b.Render(v);
         var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0)));

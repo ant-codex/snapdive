@@ -27,9 +27,9 @@ public static partial class Modelos
                 foreach (var p in pedidos.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
                     n++; c.Lousa.Limpar(); int quadro = 0; long riscou = 0, comecou = Environment.TickCount64; var olho = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-                    olho.Tick += (_, _) => { if (!c.Lousa.Riscando) return; if (riscou == 0) b.AppendLine($"    lápis na tela aos {(Environment.TickCount64 - comecou) / 1000.0:0.0} s"); riscou += 100; if (foto != null && riscou % 700 == 0) Quadrinho(c, painel, $"{foto}-{n}-meio{++quadro}.png"); }; olho.Start();
+                    olho.Tick += (_, _) => { if (!c.Lousa.Riscando) return; if (riscou == 0) b.AppendLine($"    seta riscando aos {(Environment.TickCount64 - comecou) / 1000.0:0.0} s"); riscou += 100; if (foto != null && riscou % 700 == 0) Quadrinho(c, painel, $"{foto}-{n}-meio{++quadro}.png"); }; olho.Start();
                     double g = caixa.Sessao; var rel = System.Diagnostics.Stopwatch.StartNew(); c.AoReceber!(p); await Task.Delay(60); await Ate(() => !k.Agente.Ocupado, 150000); double t = rel.Elapsed.TotalSeconds; await Task.Delay(900);
-                    olho.Stop(); b.AppendLine($"    lápis riscando por {riscou / 1000.0:0.0} s"); var d = k.Ultimo; if (d?.Final != Final.Feito) falhas++; b.AppendLine($"[{n}] {p}\n    {d?.Final} em {t:0.0} s, {k.Agente.Voltas} voltas, {c.Lousa.Ids.Count} partes na tela, US$ {caixa.Sessao - g:0.0000}\n    fala: {d?.Falar}"); File.WriteAllText(arquivo, b.ToString());
+                    olho.Stop(); b.AppendLine($"    seta riscando por {riscou / 1000.0:0.0} s"); var d = k.Ultimo; if (d?.Final != Final.Feito) falhas++; b.AppendLine($"[{n}] {p}\n    {d?.Final} em {t:0.0} s, {k.Agente.Voltas} voltas, {c.Lousa.Ids.Count} partes na tela, US$ {caixa.Sessao - g:0.0000}\n    fala: {d?.Falar}"); File.WriteAllText(arquivo, b.ToString());
                     if (foto == null || c.Lousa.Ids.Count == 0) continue;
                     Quadrinho(c, painel, $"{foto}-{n}.png");
                 }
@@ -50,6 +50,7 @@ public static partial class Modelos
         {
             q.DrawRectangle(painel.Background, null, new(0, 0, w, h));
             foreach (var j in new Window[] { c.Lousa, c.Barra, c.Balao }) if (j.IsVisible) q.DrawImage(Retrato(j), new(j.Left, j.Top, j.ActualWidth, j.ActualHeight));
+            if (c.Ponteiro.Ligado) { Motor.Win32.GetCursorPos(out var m); double z = c.Barra.Escala; q.PushTransform(new TranslateTransform(m.X / z - 2, m.Y / z - 2)); q.DrawGeometry(Tema.Pincel(Color.FromRgb(17, 18, 20)), new Pen(Brushes.White, 2.2) { LineJoin = PenLineJoin.Round }, Ponteiro.Seta); q.Pop(); }
         }
         var alvo = new RenderTargetBitmap((int)w, (int)h, 96, 96, PixelFormats.Pbgra32); alvo.Render(d); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(alvo)); using var s = File.Create(arquivo); e.Save(s);
     }
