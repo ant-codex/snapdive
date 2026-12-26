@@ -98,6 +98,8 @@ public sealed partial class Simulador : IDisposable
 
     static readonly HashSet<string> Aceitos = ["model", "instructions", "input", "tools", "tool_choice", "parallel_tool_calls", "reasoning", "max_output_tokens", "stream", "service_tier", "session_id", "provider", "prompt_cache_key"];
 
+    /// <summary>A imagem antes da tela atual, como a folha de fotos.</summary>
+    public byte[]? Penultima;
     Recebido Conferir(JsonElement b)
     {
         foreach (var p in b.EnumerateObject()) Exige(Aceitos.Contains(p.Name), "campo desconhecido: " + p.Name);
@@ -123,7 +125,7 @@ public sealed partial class Simulador : IDisposable
                             case "output_text" when !eu: break;
                             case "input_image" when eu:
                                 Exige(q.GetProperty("detail").GetString() is "low" or "high" or "auto" or "original", "detail");
-                                var u = q.GetProperty("image_url").GetString()!; Exige(u.StartsWith("data:image/jpeg;base64,"), "image_url"); img = Convert.FromBase64String(u[23..]); break;
+                                var u = q.GetProperty("image_url").GetString()!; Exige(u.StartsWith("data:image/jpeg;base64,"), "image_url"); Penultima = img; img = Convert.FromBase64String(u[23..]); break;
                             default: throw new FormatException("conteúdo desconhecido");
                         }
                     break;

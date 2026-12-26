@@ -18,16 +18,31 @@ public sealed record Quadro(int Largura, int Altura, int Passo, byte[] Bgra)
     }
 
     const int Cx = 64, Cy = 36;
-    /// <summary>A tela em 64x36 pontos de luz, sem a faixa da barra de tarefas, onde o relógio sempre muda.</summary>
-    public byte[] Resumo()
+    /// <summary>A tela, ou uma parte dela, em 64x36 pontos de luz. Inteira, vai sem a faixa da barra de tarefas, onde o relógio sempre muda.</summary>
+    public byte[] Resumo(Area? parte = null)
     {
-        var r = new byte[Cx * Cy]; int util = Altura - Altura / 18;
+        var r = new byte[Cx * Cy]; var p = Dentro(parte ?? new(0, 0, Largura, Altura - Altura / 18), Cx, Cy);
         for (int j = 0; j < Cy; j++) for (int i = 0; i < Cx; i++)
         {
-            int soma = 0, n = 0; for (int y = j * util / Cy; y < (j + 1) * util / Cy; y += 2) for (int x = i * Largura / Cx; x < (i + 1) * Largura / Cx; x += 2) { int k = y * Passo + x * 4; soma += (Bgra[k] + Bgra[k + 1] * 2 + Bgra[k + 2]) >> 2; n++; }
+            int soma = 0, n = 0, x1 = p.X + (i + 1) * p.L / Cx, y1 = p.Y + (j + 1) * p.A / Cy;
+            for (int y = p.Y + j * p.A / Cy; y < y1; y += 2) for (int x = p.X + i * p.L / Cx; x < x1; x += 2) { int k = y * Passo + x * 4; soma += (Bgra[k] + Bgra[k + 1] * 2 + Bgra[k + 2]) >> 2; n++; }
             r[j * Cx + i] = (byte)(soma / Math.Max(1, n));
         }
         return r;
+    }
+    Area Dentro(Area a, int minL, int minA) { int l = Math.Clamp(a.L, minL, Largura), h = Math.Clamp(a.A, minA, Altura); return new(Math.Clamp(a.X, 0, Largura - l), Math.Clamp(a.Y, 0, Altura - h), l, h); }
+
+    /// <summary>Cópia pequena da tela ou de uma parte dela.</summary>
+    public Quadro Reduzir(Area? parte, int largura)
+    {
+        var p = Dentro(parte ?? new(0, 0, Largura, Altura), 32, 32); double z = Math.Max(1, Math.Max(p.L / (double)largura, p.A / (double)largura)); int w = (int)(p.L / z), h = (int)(p.A / z), m = Math.Max(1, (int)z / 2); var b = new byte[w * h * 4];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+        {
+            int x0 = p.X + (int)(x * z), y0 = p.Y + (int)(y * z), x1 = Math.Min(p.D, Math.Max(x0 + 1, p.X + (int)((x + 1) * z))), y1 = Math.Min(p.B, Math.Max(y0 + 1, p.Y + (int)((y + 1) * z))), n = 0, c0 = 0, c1 = 0, c2 = 0;
+            for (int v = y0; v < y1; v += m) for (int u = x0; u < x1; u += m) { int k = v * Passo + u * 4; c0 += Bgra[k]; c1 += Bgra[k + 1]; c2 += Bgra[k + 2]; n++; }
+            int o = (y * w + x) * 4; if (n > 0) { b[o] = (byte)(c0 / n); b[o + 1] = (byte)(c1 / n); b[o + 2] = (byte)(c2 / n); }
+        }
+        return new(w, h, w * 4, b);
     }
     /// <summary>Mudou algo de verdade: mais que um cursor de texto piscando.</summary>
     public static bool Mudou(byte[] a, byte[] b) { int leves = 0; for (int i = 0; i < a.Length; i++) { int d = Math.Abs(a[i] - b[i]); if (d > 24) return true; if (d > 5) leves++; } return leves >= 3; }

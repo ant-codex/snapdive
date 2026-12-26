@@ -5,7 +5,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 namespace Snapdive.Interface;
 
-public enum Estado { Pronto, Ouvindo, Mudo, Trabalhando, VoceNoControle, Confirmar, Limite, Encerrado }
+public enum Estado { Pronto, Ouvindo, Mudo, Trabalhando, Acompanhando, VoceNoControle, Confirmar, Limite, Encerrado }
 
 /// <summary>O desenho dentro do botão de voz: microfone cortado quando desligada, ondas quando está ouvindo.</summary>
 public sealed class Instrumento : Grid

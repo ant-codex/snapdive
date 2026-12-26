@@ -229,5 +229,7 @@
  "A voz caiu.": "La voz se cayó.",
  "O modelo falhou.": "El modelo falló.",
  "Até mais! É só me abrir quando precisar.": "¡Hasta luego! Ábreme cuando me necesites.",
- "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Paré: repetí el mismo paso {0} veces y la pantalla no cambió."
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Paré: repetí el mismo paso {0} veces y la pantalla no cambió.",
+ "De olho na tela": "Atento a la pantalla",
+ "Parei de olhar: nada mudou em {0:0} minutos.": "Dejé de mirar: nada cambió en {0:0} minutos."
 }

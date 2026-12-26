@@ -229,5 +229,7 @@
  "A voz caiu.": "음성이 끊겼습니다.",
  "O modelo falhou.": "모델에 오류가 났습니다.",
  "Até mais! É só me abrir quando precisar.": "또 만나요! 필요할 때 열어 주세요.",
- "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "같은 단계를 {0}번 반복해도 화면이 바뀌지 않아서 멈췄어요."
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "같은 단계를 {0}번 반복해도 화면이 바뀌지 않아서 멈췄어요.",
+ "De olho na tela": "화면을 보고 있어요",
+ "Parei de olhar: nada mudou em {0:0} minutos.": "{0:0}분 동안 변화가 없어서 그만 봤어요."
 }

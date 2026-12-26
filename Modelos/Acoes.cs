@@ -45,7 +45,12 @@ public static class Acoes
         "grossura":{"type":"number","description":"mostrar com desenho: largura da linha em pixels, normal 4"},
         "confirmar":{"type":"string","description":"Obrigatório na ação que envia, publica, compra, paga, apaga, instala ou muda conta ou segurança: uma frase com o que vai acontecer. O app pede o sim do usuário antes de fazer."}
         },"required":["t"]}},
-        "situacao":{"type":"string","enum":["continuar","feito","perguntar","encerrar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário. encerrar: ele dispensou você e o Snapdive fecha"},
+        "situacao":{"type":"string","enum":["continuar","acompanhar","feito","perguntar","encerrar"],"description":"continuar: quero ver a tela de novo. acompanhar: fico de olho e sou chamado quando a tela mudar, enquanto ele usa o PC. feito: terminou. perguntar: preciso da resposta do usuário. encerrar: ele dispensou você e o Snapdive fecha"},
+        "vigiar":{"type":"object","description":"Só com acompanhar, na primeira vez ou para mudar","properties":{
+        "o_que":{"type":"string","description":"O que esperar e o que fazer quando acontecer, numa frase"},
+        "cada":{"type":"number","description":"Segundos, no mínimo, entre uma olhada e outra: 2 para jogo, aula ou câmera, 10 para algo lento"},
+        "movimento":{"type":"boolean","description":"true para contar repetições ou entender um gesto: você recebe também uma folha com as fotos do intervalo"},
+        "x":{"type":"number"},"y":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number","description":"x,y,largura,altura: só esta parte conta como mudança. Omita para a tela toda"}}},
         "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
         "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o texto aparecer perto. Omita se não for sobre algo na tela."},
         "anotar":{"type":"string","description":"Só em tarefa longa: o que você acabou de descobrir ou concluir e vai precisar depois (nomes, preços, endereços, o que já foi feito e o que falta). As imagens antigas somem; o anotado fica."}

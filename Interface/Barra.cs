@@ -125,17 +125,17 @@ public sealed class Barra : JanelaFlutuante
     }
 
     /// <summary>Atualiza o nome da tarefa em andamento.</summary>
-    public void Nomear(string tarefa) { if (Estado != Estado.Trabalhando) return; _tarefa = tarefa; Rotulo(false); }
+    public void Nomear(string tarefa) { if (Estado is not (Estado.Trabalhando or Estado.Acompanhando)) return; _tarefa = tarefa; Rotulo(false); }
 
     public void Focar() { VaiFocar?.Invoke(); Expandir(true); PodeAtivar(true); Activate(); SetForegroundWindow(Alca); _campo.Focus(); Keyboard.Focus(_campo); }
 
     public void Definir(Estado e, string? tarefa = null)
     {
         Estado = e; _tarefa = tarefa; _recado.Stop(); _gravandoAtalho = false;
-        bool para = e is Estado.Trabalhando or Estado.Confirmar or Estado.VoceNoControle;
+        bool para = e is Estado.Trabalhando or Estado.Acompanhando or Estado.Confirmar or Estado.VoceNoControle;
         Parar.IsEnabled = para; Parar.Visibility = para ? Visibility.Visible : Visibility.Collapsed;
         _luz.Visibility = e is Estado.Pronto or Estado.Ouvindo ? Visibility.Collapsed : Visibility.Visible;
-        _luz.Fill = Tema.Pincel(e switch { Estado.Trabalhando => Tema.Roxo, Estado.Confirmar or Estado.Limite => Tema.Ambar, _ => Tema.Neutro });
+        _luz.Fill = Tema.Pincel(e switch { Estado.Trabalhando or Estado.Acompanhando => Tema.Roxo, Estado.Confirmar or Estado.Limite => Tema.Ambar, _ => Tema.Neutro });
         _instrumento.Mostrar(_ligada, e == Estado.Ouvindo); Instrumento.Mexer(_luz, OpacityProperty, e == Estado.Trabalhando, 1, 0.25, 700); Rotulo();
         if (e == Estado.Trabalhando && _campo.Text.Length == 0) Expandir(false);
         if (e is Estado.Pronto or Estado.Ouvindo && _embaixo) { _embaixo = false; Arrumar(); }
@@ -149,7 +149,7 @@ public sealed class Barra : JanelaFlutuante
 
     static string Nome(Estado e) => e switch
     {
-        Estado.Ouvindo => Tr("Ouvindo"), Estado.Mudo => Tr("Microfone desligado"), Estado.Trabalhando => Tr("Trabalhando"), Estado.VoceNoControle => Tr("Você no controle"),
+        Estado.Ouvindo => Tr("Ouvindo"), Estado.Mudo => Tr("Microfone desligado"), Estado.Trabalhando => Tr("Trabalhando"), Estado.Acompanhando => Tr("De olho na tela"), Estado.VoceNoControle => Tr("Você no controle"),
         Estado.Confirmar => Tr("Esperando seu ok"), Estado.Limite => Tr("Limite atingido"), Estado.Encerrado => Tr("Sessão encerrada"), _ => Tr("Pronto"),
     };
     static string Convite => Tr("Bora fazer o quê?");

@@ -248,6 +248,13 @@ public sealed class Cabine : IDisposable
     public void Parar() { if (_tarefa is { } t) t.Cancel(); else { _desistiu = true; _espera?.Cancel(); } }
     /// <summary>Você respondeu ou completou o pedido: continua sem esperar a pausa acabar.</summary>
     internal void Retomar() { if (_tarefa == null) _espera?.Cancel(); }
+    /// <summary>Ele fica de olho na tela enquanto você usa o PC: o mouse continua seu. A espera acaba se você parar ou completar o pedido.</summary>
+    internal CancellationToken Acompanhar(string nome)
+    {
+        _espera?.Cancel(); var c = _espera = new CancellationTokenSource(); _desistiu = false; if (Barra.Estado != Estado.Acompanhando) Barra.Definir(Estado.Acompanhando, nome); return c.Token;
+    }
+    internal bool Desistiu => _desistiu;
+    internal void LargarTela() { _espera = null; Barra.Definir(Repouso); if (_desistiu) Barra.Recado(Tr("Parei")); }
     public void Repousar(Estado e) { Repouso = e; if (_tarefa == null && _espera == null) Barra.Definir(e); }
 
     internal async Task<bool> LiberarFoco(CancellationToken ct)

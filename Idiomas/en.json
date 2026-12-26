@@ -229,5 +229,7 @@
  "A voz caiu.": "The voice dropped.",
  "O modelo falhou.": "The model failed.",
  "Até mais! É só me abrir quando precisar.": "See you! Just open me when you need me.",
- "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "I stopped: I repeated the same step {0} times and the screen didn't change."
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "I stopped: I repeated the same step {0} times and the screen didn't change.",
+ "De olho na tela": "Watching the screen",
+ "Parei de olhar: nada mudou em {0:0} minutos.": "I stopped watching: nothing changed for {0:0} minutes."
 }

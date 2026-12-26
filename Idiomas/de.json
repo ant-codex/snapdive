@@ -229,5 +229,7 @@
  "A voz caiu.": "Die Stimme ist abgebrochen.",
  "O modelo falhou.": "Das Modell ist gescheitert.",
  "Até mais! É só me abrir quando precisar.": "Bis dann! Öffne mich einfach, wenn du mich brauchst.",
- "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Ich habe aufgehört: {0}-mal derselbe Schritt, und der Bildschirm blieb gleich."
+ "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Ich habe aufgehört: {0}-mal derselbe Schritt, und der Bildschirm blieb gleich.",
+ "De olho na tela": "Bildschirm im Blick",
+ "Parei de olhar: nada mudou em {0:0} minutos.": "Ich schaue nicht mehr zu: {0:0} Minuten lang keine Änderung."
 }
