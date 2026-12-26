@@ -83,6 +83,34 @@ static class Falas
         return pergunta && !Lida(f => f.Aberta).IsMatch(Programas.Normal(t));
     }
 
+    /// <summary>Dispensar o Snapdive. As que servem para qualquer um, como "tchau", só contam com o nome dele ou digitadas: o microfone ouve você se despedir dos outros.</summary>
+    static readonly HashSet<string> Dispensas = Junta([
+        "pode descansar", "pode ir descansar", "vai descansar", "vá descansar", "descansa", "descansar", "já pode descansar", "pode descansar agora", "pode dormir", "pode ir dormir", "vai dormir", "por hoje é só pode descansar",
+        "you can rest", "you can rest now", "go rest", "get some rest", "take a rest", "go to sleep", "you can go to sleep", "you can sleep now", "you're dismissed",
+        "puedes descansar", "ya puedes descansar", "descansa ya", "ve a descansar", "vete a dormir", "puedes dormir", "a dormir",
+        "tu peux te reposer", "va te reposer", "repose-toi", "vous pouvez vous reposer", "va dormir", "tu peux dormir",
+        "du kannst dich ausruhen", "ruh dich aus", "geh schlafen", "du kannst schlafen", "du kannst schlafen gehen", "du kannst feierabend machen",
+        "puoi riposare", "puoi riposarti", "vai a riposare", "riposati", "vai a dormire", "puoi dormire",
+        "можешь отдыхать", "можешь отдохнуть", "отдыхай", "иди отдыхай", "иди спать", "можешь спать",
+        "休んでいいよ", "もう休んでいいよ", "休んで", "ゆっくり休んで", "おやすみ", "もう寝ていいよ",
+        "쉬어도 돼", "이제 쉬어도 돼", "이제 쉬어", "쉬어", "푹 쉬어", "자러 가",
+        "你可以休息了", "可以休息了", "去休息吧", "休息吧", "你休息吧", "去睡吧"]),
+        ComNome = Junta(["tchau", "até mais", "até logo", "até amanhã", "fecha", "feche", "fechar", "pode fechar", "se fecha", "encerra", "encerrar", "sai", "sair", "desliga", "desligar",
+        "bye", "bye bye", "goodbye", "good night", "see you", "see you later", "close", "exit", "quit", "shut down", "turn off", "adiós", "hasta luego", "hasta mañana", "cierra", "ciérrate", "apágate",
+        "au revoir", "à plus", "bonne nuit", "ferme", "ferme-toi", "quitte", "tschüss", "auf wiedersehen", "bis später", "gute nacht", "schließen", "beenden", "schließ dich", "ciao", "arrivederci", "a dopo", "buonanotte", "chiudi", "chiuditi", "esci",
+        "пока", "до свидания", "спокойной ночи", "закройся", "закрой", "выйди", "выключись", "バイバイ", "さようなら", "またね", "閉じて", "終了", "終了して", "잘 가", "안녕히 가세요", "종료", "종료해", "종료해줘", "닫아", "닫아줘", "再见", "再見", "拜拜", "晚安", "关闭", "關閉", "退出"]);
+    static readonly Regex Cortesia = new(@"^(?:ta bom|beleza|valeu|muito obrigad[oa]|obrigad[oa]|ok|okay|certo|e isso|por hoje e so|thanks|thank you|that s all|gracias|muchas gracias|vale|merci|c est bon|danke|vielen dank|grazie|va bene|спасибо|все|ありがとう|고마워|谢谢|謝謝) ?(?:e |and |y |et |und |и )?|(?: (?:o|a|the|el|la|le|den|das|il|lo) ?$)|(?:[ ,]*(?:valeu|muito obrigad[oa]|obrigad[oa]|por favor|agora|thanks|thank you|please|now|gracias|por favor|merci|s il te plait|danke|bitte|grazie|спасибо|пожалуйста|ありがとう|고마워|谢谢|謝謝))$", RegexOptions.CultureInvariant);
+
+    /// <param name="digitado">Escrito na pílula: ali só pode ser com ele.</param>
+    internal static bool Despedida(string texto, bool digitado)
+    {
+        var n = Programas.Normal(texto); bool nome = n.Contains("snapdive"); n = string.Join(' ', n.Replace("snapdive", " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        for (int i = 0; i < 4 && n.Length > 0; i++) { if (Dispensas.Contains(Junto(n)) || (nome || digitado && !Fechar.IsMatch(n)) && ComNome.Contains(Junto(n))) return true; var m = Cortesia.Replace(n, "", 1).Trim(); if (m == n) break; n = m; }
+        return false;
+    }
+    /// <summary>"Fecha", sozinho, costuma ser a janela que está na tela.</summary>
+    static readonly Regex Fechar = new("^(?:fech|pode fechar|se fecha|encerra|sai|desliga|close|exit|quit|shut|turn|cierra|ferme$|schlie|beenden|chiudi|esci|закрой|выйди|閉|終了|종료|닫|关|關|退)", RegexOptions.CultureInvariant);
+
     static readonly Regex Condicao = new(@"^(?:e |entao |por favor |and |then |please |y |et |und |и )*(?:se|quando|caso|assim que|depois que|antes de|enquanto|if|when|after|before|once|while|as soon as|si|cuando|en cuanto|despues de|antes de|mientras|quand|lorsque|des que|apres|avant|pendant que|wenn|falls|sobald|nachdem|bevor|wahrend|appena|dopo|prima|mentre|если|когда|как только|после|перед|пока)\b", RegexOptions.CultureInvariant);
     /// <summary>"Quando o navegador abrir, …": não dá para começar pela condição. Em japonês, coreano e chinês ela vem no fim, então ali nunca se começa cedo.</summary>
     internal static bool Condicional(string texto) { var n = Programas.Normal(texto); return Oriental(n) || Condicao.IsMatch(n); }

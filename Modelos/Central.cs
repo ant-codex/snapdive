@@ -24,7 +24,7 @@ public sealed class Central : IDisposable
     readonly SemaphoreSlim _direta = new(1, 1);
     VozViva? _voz; Som? _som;
     bool _abrindo, _aguardaResposta, _vendo;
-    string? _delegacao; bool _delegou;
+    string? _delegacao; bool _delegou, _saindo;
     long _ultimaFala, _ultimoUso;
     double _vozContada; CancellationTokenSource? _entrando; bool _eco;
     // voz que só ouve: frase em andamento, trecho dela já entregue e pedido que o cérebro ainda avalia
@@ -176,8 +176,18 @@ public sealed class Central : IDisposable
 
     // ---------- pedidos ----------
 
+    /// <summary>Você dispensou o Snapdive: ele larga o que estiver fazendo, se despede e fecha.</summary>
+    async void Descansar(string adeus = "")
+    {
+        if (_saindo) return;
+        _saindo = true; _aguardaResposta = false; if (_c.Perguntando != null) _c.Responder(false); if (Agente.Ocupado) _c.Parar(); EsquecerFala(); Calar(); DesligarVoz();
+        _c.Cartao.Fechar(); _c.Menu.Fechar(); var t = adeus.Length > 0 ? adeus : Tr("Até mais! É só me abrir quando precisar."); _c.Falar(t); await Task.Delay((int)Math.Clamp(1200 + t.Length * 25, 1800, 4000)); _c.Sair();
+    }
+
     async void Digitou(string texto)
     {
+        if (_saindo) return;
+        if (Falas.Despedida(texto, true)) { Descansar(); return; }
         if (!_contas.Tem(_config.Conexao)) { _c.Barra.Campo.Text = texto; _c.Menu.Abrir(_c.Barra.Area); return; }
         if (Agente.Ocupado && Falas.Parada(texto)) { _c.Parar(); return; }
         if (_c.Perguntando != null)
@@ -195,7 +205,8 @@ public sealed class Central : IDisposable
         _aguardaResposta = false; _vez++; _emVista = null; _c.CalarBalao(); _c.Cartao.Fechar();
         Ultimo = null;
         var d = await Agente.Cumprir(texto);
-        Ultimo = d; _ultimoUso = Environment.TickCount64;
+        Ultimo = d; _ultimoUso = Environment.TickCount64; if (_saindo) return;
+        if (d.Final == Final.Descanso) { Descansar(d.Falar); return; }
         if (d.Falar.Length > 0) { if (d.Final != Final.Pergunta) _c.Falar(d.Falar, d.Onde); Contar(d.Final == Final.Pergunta && !SoOuve ? "Pergunte ao usuário: " + d.Falar : d.Falar, true); }
         else if (d.Final == Final.Feito) { _c.Barra.Recado(Tr("Feito")); Contar("Terminei.", false); }
         else if (d.Final == Final.Parado) Contar("O usuário mandou parar. Nada mais a fazer.", false);
@@ -279,6 +290,7 @@ public sealed class Central : IDisposable
     {
         if (SoOuve) { if (Falas.Parada(Escuta.Resto(_parcial, _entregue))) PararPorVoz(); return; }
         var trecho = Programas.Normal(_trecho.ToString()); bool eco = _eco; _trecho.Clear(); _eco = false;
+        if (!eco && Falas.Despedida(trecho, false)) { Descansar(); return; }
         if (Agente.Ocupado && Falas.Parada(trecho)) { _fala.Clear(); _delegou = false; Calar(); _c.Parar(); return; }
         if (_c.Perguntando is { } q)
         {
@@ -351,6 +363,7 @@ public sealed class Central : IDisposable
         _parou.Stop(); var resto = Escuta.Resto(texto, _entregue); bool tocava = _eco, eco = EhEco(resto);
         _parcial = _entregue = _pronta = ""; _tentou = _eco = _perto = false;
         var n = Programas.Normal(resto); if (n.Length == 0) return;
+        if (!eco && Falas.Despedida(resto, false)) { Descansar(); return; }
         if (Falas.Parada(n) && (Agente.Ocupado || _emVista != null || tocava)) { PararPorVoz(); return; }
         bool? r = Falas.SimOuNao(resto);
         if (r == true && tocava && (_c.Perguntando != null || _aguardaResposta)) { _c.Barra.Recado(Tr("Repita quando eu parar de falar")); return; }

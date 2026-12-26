@@ -11,6 +11,7 @@ namespace Snapdive.Interface;
 public static class Marca
 {
     static readonly BitmapSource Foto = Abrir();
+    internal static ImageSource Imagem => Foto;
     static BitmapSource Abrir()
     {
         using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png")!;

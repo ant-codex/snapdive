@@ -46,7 +46,7 @@ public static partial class Modelos
             static string Vagas(string t) => string.Join(',', Regex.Matches(t, @"\{\d[^}]*\}").Select(m => m.Value).Order());
             var en = Idioma.Ler("en"); var furos = new List<string>();
             foreach (var l in Idioma.Linguas.Where(l => l.Id != "pt")) { var t = Idioma.Ler(l.Id); furos.AddRange(en.Keys.Except(t.Keys).Select(k => $"{l.Id} sem \"{k}\"")); furos.AddRange(t.Where(p => p.Value.Trim().Length == 0 || Vagas(p.Key) != Vagas(p.Value)).Select(p => $"{l.Id} \"{p.Key}\"")); }
-            Diz(en.Count > 220 && furos.Count == 0, $"textos: {en.Count} em cada uma das {Idioma.Linguas.Length} línguas {string.Join("; ", furos.Take(5))}");
+            Diz(en.Count >= 230 && furos.Count == 0, $"textos: {en.Count} em cada uma das {Idioma.Linguas.Length} línguas {string.Join("; ", furos.Take(5))}");
 
             var erros = new List<string>(); int feitos = 0; void Vale(bool ok, string o) { feitos++; if (!ok) erros.Add($"{Idioma.Atual.Id}: {o}"); }
             foreach (var p in Idiomaticas)

@@ -41,7 +41,7 @@ public static class App
         using var central = new Central(cabine, config, contas, caixa);
         bool reabrir = false; cabine.Saiu += app.Shutdown; cabine.Reabriu += () => { reabrir = true; app.Shutdown(); };
         var espera = ThreadPool.RegisterWaitForSingleObject(abrir, (_, _) => app.Dispatcher.BeginInvoke(cabine.Abrir), null, -1, false);
-        app.Startup += (_, _) => cabine.Abrir();
+        app.Startup += (_, _) => { cabine.NaBarraDeTarefas(); cabine.Abrir(); };
         app.Run();
         espera.Unregister(null);
         if (reabrir) System.Diagnostics.Process.Start(Environment.ProcessPath!, $"--depois {Environment.ProcessId}" + (simulador != null ? " --simulador" : ""))?.Dispose();

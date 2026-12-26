@@ -38,7 +38,7 @@ public static class Acoes
         "grossura":{"type":"number","description":"mostrar com desenho: largura da linha em pixels, normal 4"},
         "confirmar":{"type":"string","description":"Obrigatório na ação que envia, publica, compra, paga, apaga, instala ou muda conta ou segurança: uma frase com o que vai acontecer. O app pede o sim do usuário antes de fazer."}
         },"required":["t"]}},
-        "situacao":{"type":"string","enum":["continuar","feito","perguntar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário"},
+        "situacao":{"type":"string","enum":["continuar","feito","perguntar","encerrar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário. encerrar: ele dispensou você e o Snapdive fecha"},
         "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
         "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o balão aparecer perto. Omita se não for sobre algo na tela."}
         },"required":["tarefa","acoes","situacao","falar"]}

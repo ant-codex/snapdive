@@ -9,7 +9,7 @@ using Snapdive.Seguranca;
 using static Snapdive.Motor.Win32;
 namespace Snapdive.Modelos;
 
-public enum Final { Feito, Pergunta, Parado, Falhou, Limite, Negado }
+public enum Final { Feito, Pergunta, Parado, Falhou, Limite, Negado, Descanso }
 /// <param name="Onde">Ponto da tela que a fala comenta, em pixels.</param>
 public sealed record Desfecho(Final Final, string Falar, Pt? Onde = null);
 
@@ -74,7 +74,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         if (r.Agiu.Task.IsCompleted) return true;
         if (!r.Decisao.IsCompletedSuccessfully) return !r.Decisao.IsCanceled;      // falha do modelo: o Cumprir tenta de novo e mostra o motivo
         var d = r.Decisao.Result; if (d.Chamada == null) return d.Texto.Trim().Length > 0;
-        try { using var j = JsonDocument.Parse(d.Argumentos); var a = j.RootElement; string Ler(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : ""; return Ler("falar").Length > 0 || Ler("situacao") == "perguntar"; }
+        try { using var j = JsonDocument.Parse(d.Argumentos); var a = j.RootElement; string Ler(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : ""; return Ler("falar").Length > 0 || Ler("situacao") is "perguntar" or "encerrar"; }
         catch (JsonException) { return true; }
     }
     public void Esquecer() { _ensaio?.Dispose(); _ensaio = null; }
@@ -197,6 +197,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             if (_novas.Count == 0)
             {
                 if (situacao == "perguntar") return new(Final.Pergunta, falar.Length > 0 ? falar : Tr("Posso continuar?"), onde);
+                if (situacao == "encerrar" && erro == null) return new(Final.Descanso, falar);
                 if (situacao == "feito" && erro == null) return new(Final.Feito, falar, onde);
             }
             if (falar.Length > 0) Falou?.Invoke(falar, onde);

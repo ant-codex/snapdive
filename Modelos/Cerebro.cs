@@ -71,6 +71,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Um pedido que chega no meio corrige ou completa o atual: aproveite o que já foi feito. Se for só conversa, siga em frente.
         - Pedido para ensinar, explicar ou mostrar: use "mostrar" e não clique por ele.
         - Pergunta ou papo: responda em "falar", com "acoes" vazio e "feito".
+        - Se ele dispensar você (pode descansar, pode ir, por hoje é só, tchau Snapdive), responda "encerrar" com uma despedida curta. Só quando for com você: fechar um programa ou se despedir de outra pessoa não é isso.
         - "falar" aparece num balão. No trabalho, uma frase curta; em conversa, até três. Deixe vazio enquanto trabalha, a não ser que ele precise saber de algo. Se a fala é sobre algo na tela, ponha em "onde" o ponto x,y disso.
 
         """;

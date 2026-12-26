@@ -17,7 +17,8 @@ public sealed class Cabine : IDisposable
     bool _desistiu;
     readonly Aviso _aoTrocarJanela;                    // referência viva enquanto o gancho existir
     readonly nint _gancho;
-    nint _focoAnterior;
+    nint _focoAnterior, _ultimoPrograma;
+    Presenca? _presenca;
     long _ultimoUso;                                  // último gesto seu enquanto havia tarefa
     volatile bool _perguntando;
     TaskCompletionSource<bool>? _resposta;
@@ -79,12 +80,12 @@ public sealed class Cabine : IDisposable
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             () => Barra.Dispatcher.Invoke(Lousa.Limpar));
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
-        Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += () => Saiu?.Invoke(); Menu.PediuOpcoes += Ajustes.Abrir;
+        Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += Sair; Menu.PediuOpcoes += Ajustes.Abrir;
         Barra.Arrastou += Guardar;
         Barra.EscolheuAtalho += a => TrocarAtalho(a);
         Barra.Enviou += Receber;
         _atalho.Apertado += Alternar;
-        _aoTrocarJanela = (_, _, _, _, _, _, _) => Subir();
+        _aoTrocarJanela = (_, _, _, _, _, _, _) => { var f = GetForegroundWindow(); if (DeAlguem(f)) _ultimoPrograma = f; Subir(); };
         _gancho = SetWinEventHook(3, 3, 0, _aoTrocarJanela, 0, 0, 0);
         bool ok = _atalho.Trocar(config.Atalho);
         if (!ok) Barra.Recado(Tr("{0} já está em uso. Escolha outro em Configurações.", Atalho.Mostrar(config.Atalho)));
@@ -112,7 +113,20 @@ public sealed class Cabine : IDisposable
     }
 
     /// <summary>Guarda o programa em que você estava, para devolver o foco a ele.</summary>
-    void Lembrar() { var f = GetForegroundWindow(); if (!Janelas.Any(j => j.Alca == f)) _focoAnterior = f; }
+    void Lembrar() { var f = GetForegroundWindow(); if (DeAlguem(f)) _focoAnterior = f; else if (DoWindows(f) && _ultimoPrograma != 0) _focoAnterior = _ultimoPrograma; }
+    /// <summary>Um programa seu: nem janela nossa, nem a barra de tarefas.</summary>
+    bool DeAlguem(nint f) => f != 0 && f != _presenca?.Alca && !Janelas.Any(j => j.Alca == f) && !DoWindows(f);
+    static bool DoWindows(nint f) => Classe(f) is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "XamlExplorerHostIslandWindow" or "TaskListThumbnailWnd";
+
+    /// <summary>Põe o Snapdive na barra de tarefas. Clicar no botão mostra ou esconde a pílula, como qualquer app; fechar por ali encerra.</summary>
+    public void NaBarraDeTarefas()
+    {
+        if (_presenca != null) return;
+        _presenca = new(); _presenca.PediuFechar += Sair; _presenca.Show();
+        _presenca.Tocou += () => { if (Barra.IsVisible) { Lembrar(); Ocultar(); DevolverFoco(); return; } Abrir(); if (!Barra.IsActive && !Menu.IsVisible) DevolverFoco(); };
+    }
+    internal Presenca? Presenca => _presenca;
+    public void Sair() => Saiu?.Invoke();
 
     /// <summary>Mostra a pílula. Com voz, ela já escuta e o foco continua no seu programa; sem voz, abre o campo.</summary>
     public void Abrir() { Lembrar(); Barra.Mostrar(_config); if (AoAbrirPilula?.Invoke() != true) Barra.Focar(); }
@@ -315,5 +329,5 @@ public sealed class Cabine : IDisposable
         return !_desistiu;
     }
 
-    public void Dispose() { Parar(); _espera?.Cancel(); UnhookWinEvent(_gancho); _atalho.Dispose(); Ponteiro.Desligar(); foreach (var j in Janelas) j.Close(); }
+    public void Dispose() { Parar(); _espera?.Cancel(); UnhookWinEvent(_gancho); _atalho.Dispose(); Ponteiro.Desligar(); foreach (var j in Janelas) j.Close(); _presenca?.Encerrar(); }
 }
