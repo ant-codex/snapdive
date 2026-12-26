@@ -34,7 +34,7 @@ public static class Acoes
         "ms":{"type":"integer","description":"esperar, até 3000; com ate_mudar, até 300000"},
         "ate_mudar":{"type":"boolean","description":"esperar: volta assim que a tela mudar. Use quando algo demora: download, render, outro programa trabalhando"},
         "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota","texto"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado. texto: letreiro grande com o meio em x,y"},
-        "nome":{"type":"string","description":"guardar: nome do arquivo, com .txt, .md ou .csv se tiver texto; sem texto, salva um print da tela, ou só da parte em x,y,largura,altura. mostrar: nome do desenho, igual em todas as partes dele. ajustar_desenho: qual. apagar_desenhos: qual; vazio apaga todos"},
+        "nome":{"type":"string","description":"guardar: nome do arquivo, com .txt, .md ou .csv se tiver texto; sem texto, salva um print da tela, ou só da parte em x,y,largura,altura. mostrar: nome desta figura, igual em todas as partes dela e diferente das outras figuras (coração, estrela). ajustar_desenho: qual. apagar_desenhos: qual; vazio apaga todos"},
         "escala":{"type":"number","description":"ajustar_desenho: 1.5 aumenta, 0.7 diminui. Com x,y, leva o meio dele para lá; com cor, repinta"},
         "tamanho":{"type":"number","description":"mostrar com texto: altura da letra em pixels. Normal 72, bem grande 140"},
         "letra":{"type":"string","enum":["reta","mao"],"description":"mostrar com texto: mao é letra de mão"},
@@ -121,7 +121,7 @@ public static class Acoes
         if (a.ValueKind != JsonValueKind.Object) throw new ArgumentException("Cada ação precisa ser um objeto.");
         switch (Txt("t"))
         {
-            case "clicar": return new Clique(Em(), a.TryGetProperty("direito", out var d) && d.ValueKind == JsonValueKind.True, (int)Math.Clamp(Num("vezes") ?? 1, 1, 3));
+            case "clicar": if (Num("x") == 0 && Num("y") == 0) throw new ArgumentException("0,0 não é um alvo: diga onde clicar."); return new Clique(Em(), a.TryGetProperty("direito", out var d) && d.ValueKind == JsonValueKind.True, (int)Math.Clamp(Num("vezes") ?? 1, 1, 3));
             case "tracar": return new Traco(Pontos());
             case "rolar": return new Rolar(Em(), (int)Math.Clamp(Exige("passos"), -30, 30));
             case "digitar": var t = Txt("texto"); return t.Length is > 0 and <= 6000 ? new Digitar(t) : throw new ArgumentException("\"texto\" vazio ou longo demais.");
@@ -134,12 +134,12 @@ public static class Acoes
                 return new Local(_ => r.Legendar(fonte, lingua, outra));
                 static string Lingua(string s) => new([.. s.Trim().Where(c => char.IsLetter(c) || c is ' ' or '-' or '(' or ')').Take(40)]);
             case "guardar":
-                var (arquivo, escrito) = (Txt("nome"), Txt("texto")); if (arquivo.Trim().Length == 0) throw new ArgumentException("Falta \"nome\" em \"guardar\".");
-                Area? parte = null; if (Num("largura") is { } lp && Num("altura") is { } ap) { var i = Em(); var f = ponto(Math.Min(regua.Imagem.L, Exige("x") + lp), Math.Min(regua.Imagem.A, Exige("y") + ap)); parte = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); }
+                var (arquivo, escrito) = (Txt("nome"), Txt("texto"));      // o modelo às vezes preenche com zero os campos que não usa
+                Area? parte = null; if (escrito.Length == 0 && Num("largura") is >= 8 and var lp && Num("altura") is >= 8 and var ap && Num("x") != null && Num("y") != null) { var i = Em(); var f = ponto(Math.Min(regua.Imagem.L, Exige("x") + lp), Math.Min(regua.Imagem.A, Exige("y") + ap)); parte = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); }
                 return new Local(_ => r.Guardar(arquivo, escrito, parte));
             case "apagar_desenhos": var qual = Txt("nome"); return new Local(_ => r.Apagar(qual));
             case "ajustar_desenho":
-                var alvoDele = Txt("nome"); Pt? novo = Num("x") != null || Num("y") != null ? Em() : null; double escala = Math.Clamp(Num("escala") ?? 1, 0.1, 10); var tinta = LerCor(Txt("cor"));
+                var alvoDele = Txt("nome"); Pt? novo = Num("x") is > 0 || Num("y") is > 0 ? Em() : null; double escala = Num("escala") is > 0 and var es ? Math.Clamp(es, 0.1, 10) : 1; var tinta = LerCor(Txt("cor"));
                 return new Local(ct => r.Ajustar(alvoDele, novo, escala, tinta, ct));
             case "mostrar":
                 Desenho q = Txt("forma") switch

@@ -50,6 +50,10 @@ sealed class Legendador(Rede rede, Caixa caixa, bool pc, string para, string vol
         _ronda.Tick += (_, _) => { Contar(false); if (caixa.Impede(0.0001) is { } cheio) Acabar(cheio); else if (Environment.TickCount64 - _ultima > SemFala.TotalMilliseconds) Acabar(Tr("Legenda desligada: ninguém falou")); }; _ronda.Start();
     }
 
+    /// <summary>Só para teste: o áudio vem de quem chama, sem tocar nada na caixa de som.</summary>
+    internal Task SemCaptura() { _ultima = Environment.TickCount64; return Ligar(); }
+    internal void Ouvir(string pcm64) => _voz?.Ouvir(pcm64);
+
     async Task Ligar()
     {
         var v = new Escuta(rede, VozViva.Timbres[0], qualquerLingua: true); v.Parcial += Parcial; v.Turno += Turno;

@@ -230,7 +230,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 using var j = JsonDocument.Parse(d.Argumentos); var a = j.RootElement;
                 situacao = a.TryGetProperty("situacao", out var s) ? s.GetString() ?? "" : "continuar";
                 falar = a.TryGetProperty("falar", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString()!.Trim() : "";
-                if (a.TryGetProperty("onde", out var o) && o.ValueKind == JsonValueKind.Array && o.GetArrayLength() == 2 && o[0].ValueKind == JsonValueKind.Number && o[1].ValueKind == JsonValueKind.Number) try { onde = r.Ponto.Em(o[0].GetDouble(), o[1].GetDouble()); } catch (ArgumentException) { }
+                if (a.TryGetProperty("onde", out var o) && o.ValueKind == JsonValueKind.Array && o.GetArrayLength() == 2 && o[0].ValueKind == JsonValueKind.Number && (o[0].GetDouble() > 0 || o[1].ValueKind == JsonValueKind.Number && o[1].GetDouble() > 0) && o[1].ValueKind == JsonValueKind.Number) try { onde = r.Ponto.Em(o[0].GetDouble(), o[1].GetDouble()); } catch (ArgumentException) { }
                 if (situacao == "acompanhar") _vigilia = LerVigilia(a, r.Ponto) ?? _vigilia ?? new(pedido, 2, false, null);
                 total = a.TryGetProperty("acoes", out var l) && l.ValueKind == JsonValueKind.Array ? l.GetArrayLength() : 0; if (total > 0) fez = l.GetRawText();
                 if (a.TryGetProperty("anotar", out var nt) && nt.ValueKind == JsonValueKind.String && nt.GetString()!.Trim() is { Length: > 0 } nota) { _notas.Add(nota.Length > 1500 ? nota[..1500] : nota); if (_notas.Count > 80) _notas.RemoveAt(0); }
@@ -240,14 +240,14 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             var conta = new StringBuilder(); while (cabine.Retornos.TryDequeue(out var dito)) conta.Append(' ').Append(dito).Append('.');
             bool esperou = fez.Contains("ate_mudar"); if (!esperou && ultimo is { } u && u.Acoes == fez && r.Resumo != null && !Quadro.Mudou(u.Tela, r.Resumo)) iguais++; else iguais = 0;
             if (r.Resumo != null) ultimo = (fez, r.Resumo); if (iguais == 3) conta.Append(" Você repetiu o mesmo passo e a tela não mudou: tente outro caminho ou pergunte.");
-            _historico.Add(new(Cerebro.Resultado(d.Chamada, (erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas.") + conta)));
+            _historico.Add(new(Cerebro.Resultado(d.Chamada, (erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas, e o que você disse em \"falar\" não foi mostrado se era o fim.") + conta)));
 
             if (_negado)
             {
                 if (_novas.Count > 0) continue;                     // "não, faz assim": segue com a correção
                 return Negou();
             }
-            erros = erro == null ? 0 : erros + 1;
+            erros = erro == null ? 0 : erros + 1; if (erro != null && situacao is "feito" or "encerrar") falar = "";      // falhou: "pronto, salvei" seria mentira
             if (erros >= MaxErros) return new(Final.Falhou, "Não consegui: " + erro);
             if (_novas.Count == 0)
             {

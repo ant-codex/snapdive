@@ -38,7 +38,7 @@ public sealed class Lousa : JanelaFlutuante
         readonly Geometry? _linha = linha;
         public Geometry? Linha { get; private set; } = linha;
         public Action<Color> Pintar => pintar;
-        public string Nome = "";
+        public string Nome = "", Escrita = "";
         Matrix _posto = Matrix.Identity;
         /// <summary>Move e muda o tamanho a partir de onde está. Fixar grava a posição nova.</summary>
         public void Por(Matrix m, bool fixar)
@@ -85,7 +85,7 @@ public sealed class Lousa : JanelaFlutuante
             Rabisco z when z.Pontos.Count > 1 => Traco([.. z.Pontos.Select(Dip)], c),
             _ => throw new ArgumentException("Desenho vazio ou desconhecido."),
         };
-        item.Nome = _recente = Programas.Normal(d.Nome); Terminar(); _itens[id] = item; _area.Children.Add(item.Visual); Interlocked.Exchange(ref _quantos, _itens.Count);
+        item.Escrita = (d as Letreiro)?.Texto ?? (d as Nota)?.Texto ?? ""; item.Nome = _recente = Programas.Normal(d.Nome); Terminar(); _itens[id] = item; _area.Children.Add(item.Visual); Interlocked.Exchange(ref _quantos, _itens.Count);
         if (!IsVisible) { Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); Show(); Colocar(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); }
         _ronda.Start(); if (_novo is { } r) { _novo = null; Riscar(r); }      // a seta anda mesmo com as animações do Windows desligadas: ver desenhar é o pedido, não enfeite
         return id;
@@ -115,6 +115,9 @@ public sealed class Lousa : JanelaFlutuante
     string _recente = "";
     /// <summary>O desenho em que ele mexeu por último, em pixels.</summary>
     internal Area? Recente => Lista() is { Count: > 0 } l ? l.Where(d => d.Nome == _recente).Select(d => (Area?)d.Px).FirstOrDefault() ?? l[^1].Px : null;
+
+    /// <summary>O que está escrito na tela.</summary>
+    internal List<string> Textos() => [.. _itens.Values.Where(i => i.Escrita.Length > 0).Select(i => i.Escrita)];
 
     /// <summary>Cada desenho pelo nome, com a área em pixels.</summary>
     internal List<(string Nome, Area Px)> Lista()

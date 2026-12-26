@@ -239,6 +239,7 @@ public sealed class Cabine : IDisposable
     {
         ct.ThrowIfCancellationRequested(); Lousa.Ajustar(nome, em, escala, cor);
         try { await Task.Delay(Lousa.Falta + 30, ct); } catch (OperationCanceledException) { Lousa.Completar(); throw; }
+        if (Lousa.Lista().FirstOrDefault(d => d.Nome == Programas.Normal(nome)) is { Nome.Length: > 0 } f) Retornos.Enqueue($"\"{nome}\" agora vai de {f.Px.X},{f.Px.Y} a {f.Px.D},{f.Px.B}");
     }
 
     /// <summary>A captura não mostra os nossos desenhos. Aqui eles entram na imagem que vai para o cérebro, para ele conferir o que fez. Fora da thread da interface.</summary>

@@ -39,6 +39,11 @@ public static partial class Modelos
             Diz(certo && Directory.GetFiles(pasta, "*fora*", SearchOption.AllDirectories).All(a => a.StartsWith(Guarda.Raiz)) && retornos.Any(t => t.Contains("Guardado em")), $"arquivos: {string.Join(", ", nomes)}; todos na pasta da tarefa, o cérebro recebeu o caminho {Sim(retornos.Any(t => t.Contains("Guardado em")))}");
             var fora = Path.Combine(pasta, "x.txt"); File.WriteAllText(fora, "x"); Diz(arq.Length > 0 && Guarda.Minha(arq[0]) && Guarda.Minha(Guarda.Raiz) && !Guarda.Minha(fora) && !Guarda.Minha(Guarda.Raiz + "\\..\\x.txt") && !Guarda.Minha(@"C:\Windows\win.ini"), "só abre arquivo que ele mesmo guardou");
 
+            // campos preenchidos com zero, como o modelo real faz, e fim que falhou
+            var ditas = new List<string>(); void Ouvir(string t, Pt? o) => ditas.Add(t); m.K.Agente.Falou += Ouvir; string motivo = ""; int cliques = p.Cliques;
+            s.Pensa = r => { if (r.Volta == 1) motivo = r.UltimoResultado; return r.Volta == 0 ? Agir("""{"t":"guardar","nome":"zeros.csv","texto":"a;b","largura":0,"altura":0},{"t":"clicar","x":0,"y":0}""", "feito", "Pronto, salvei e cliquei!") : Agir("", "feito", "Só salvei."); };
+            d = await m.Pedir("salva"); m.K.Agente.Falou -= Ouvir; Diz(Directory.GetFiles(Guarda.Raiz, "zeros.csv", SearchOption.AllDirectories).Length == 1 && ditas.Count == 0 && d?.Falar == "Só salvei." && motivo.Contains("0,0 não é um alvo") && p.Cliques == cliques, $"zeros sobrando não atrapalham; ação que falhou não vira \"pronto\": disse só \"{d?.Falar}\"");
+
             // espera sem gastar: volta quando a tela muda
             string volta = ""; await p.Zerar(); s.Pensa = r => { if (r.Volta > 0) volta = r.UltimoResultado; return r.Volta == 0 ? Agir("""{"t":"esperar","ate_mudar":true,"ms":20000}""", "continuar") : Agir("", "feito", "Terminou."); };
             int pensou = s.Pensou; var fundo = (Canvas)p.Content; var cor = fundo.Background; rel.Restart(); var vai = m.Pedir("me avisa quando o vídeo terminar", 30000); await Task.Delay(4000); fundo.Background = new SolidColorBrush(Color.FromRgb(20, 90, 60)); await vai; fundo.Background = cor;
