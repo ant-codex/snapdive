@@ -95,7 +95,7 @@ public sealed class Maos
                 }
                 break;
             case Traco t: Tracar(t, ct); break;
-            case Rolar r: Mouse(0x0800, dado: -120 * r.Passos); break;
+            case Rolar r: for (int i = Math.Abs(r.Passos); i > 0; i--) { Mouse(0x0800, dado: -120 * Math.Sign(r.Passos)); Pausa(6, ct); } break;      // um entalhe por vez, como a rodinha: há programa que conta tudo junto como um só
             case Digitar d: Escrever(d.Texto, ct); break;
             case Teclas k:
                 VerificarTeclado();

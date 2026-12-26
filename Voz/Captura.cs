@@ -18,6 +18,19 @@ public sealed class Captura : IDisposable
     }
     [ComImport, Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface ILeitor { [PreserveSig] int Pegar(out nint dados, out uint quadros, out uint marcas, out long pos, out long tempo); [PreserveSig] int Devolver(uint quadros); [PreserveSig] int Proximo(out uint quadros); }
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMedidor { [PreserveSig] int Pico(out float p); }
+    /// <summary>Se sai som do PC agora. Olha por até 0,15 s, para um instante de silêncio não enganar.</summary>
+    public static bool PcTocando()
+    {
+        try
+        {
+            var lista = (IEnumerador)Activator.CreateInstance(Type.GetTypeFromCLSID(new("BCDE0395-E52F-467C-8E3D-C4579291692E"))!)!; if (lista.Padrao(0, 0, out var ap) < 0 || ap.Ativar(typeof(IMedidor).GUID, 23, 0, out var o) < 0) return false;
+            for (int i = 0; i < 8; i++) { if (((IMedidor)o).Pico(out float p) >= 0 && p > 0.0005f) return true; Thread.Sleep(20); }
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException) { }
+        return false;
+    }
     [StructLayout(LayoutKind.Sequential, Pack = 2)] struct Formato { public ushort Tipo, Canais; public uint Ritmo, PorSegundo; public ushort Bloco, Bits, Extra; }
 
     const int Pedaco = 1920, PorSegundo = 48000;

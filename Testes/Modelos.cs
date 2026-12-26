@@ -47,6 +47,7 @@ public static partial class Modelos
                     case "escritos": await Escritos(t, foto); break;
                     case "arquivos": await ProvaArquivos(t); break;
                     case "acesso": await Acesso(t, foto); break;
+                    case "rapidos": await Rapidos(t); break;
                     case "contas": await PorConta(t, foto); break;
                     case "risco": await Riscos(t, foto); break;
                     case "escutasim": await SimFalado(t); break;

@@ -10,6 +10,7 @@ public static class Programas
 {
     static readonly Lazy<Task<List<(string Nome, string Id)>>> Menu = new(() => Task.Run(Listar));
     public static void Preparar() => _ = Menu.Value;
+    internal static Task Pronto() => Menu.Value;
 
     static List<(string, string)> Listar()
     {
@@ -43,6 +44,16 @@ public static class Programas
         return menu.Select(m => (m, n: Normal(m.Nome)))
             .Select(x => (x.m, nota: x.n == p ? 0 : x.n.StartsWith(p + " ") ? 1 : (" " + x.n + " ").Contains(" " + p + " ") ? 2 : x.n.StartsWith(p) ? 3 : 9, x.n.Length))
             .Where(x => x.nota < 9).OrderBy(x => x.nota).ThenBy(x => x.Length).Select(x => ((string, string)?)x.m).FirstOrDefault();
+    }
+
+    /// <summary>O nome do programa só quando não há dúvida: igual, ou igual sem o nome da empresa ("chrome", "code"). Até três palavras.</summary>
+    public static string? Exato(string pedido) => Menu.IsValueCreated && Menu.Value.IsCompletedSuccessfully ? Exato(pedido, Menu.Value.Result) : null;
+    static readonly HashSet<string> Empresas = ["google", "microsoft", "microsoft office", "adobe", "mozilla", "visual studio", "windows", "apple", "autodesk", "jetbrains", "brave", "opera"];
+    internal static string? Exato(string pedido, IReadOnlyList<(string Nome, string Id)> menu)
+    {
+        var p = Normal(pedido); if (p.Length < 2 || p.Count(c => c == ' ') > 2) return null;
+        if (menu.FirstOrDefault(m => Normal(m.Nome) == p).Nome is { } igual) return igual;
+        var fim = menu.Where(m => Normal(m.Nome) is var n && n.EndsWith(" " + p) && Empresas.Contains(n[..^(p.Length + 1)])).Select(m => m.Nome).Distinct().ToArray(); return fim.Length == 1 ? fim[0] : null;
     }
 
     /// <param name="admin">Como administrador. Sem isso abre com os poderes normais, mesmo que o Snapdive tenha mais.</param>

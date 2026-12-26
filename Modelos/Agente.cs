@@ -82,6 +82,8 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         try { using var j = JsonDocument.Parse(d.Argumentos); var a = j.RootElement; string Ler(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : ""; return Ler("falar").Length > 0 || Ler("situacao") is "perguntar" or "encerrar"; }
         catch (JsonException) { return true; }
     }
+    /// <summary>Algo que aconteceu sem o cérebro, para ele saber no próximo pedido.</summary>
+    public void Soube(string fato) { if (!Ocupado) _historico.Add(new(Cerebro.Fala("[Snapdive] " + fato))); }
     public void Esquecer() { _ensaio?.Dispose(); _ensaio = null; }
     /// <summary>Conversa nova: outro serviço não entende os identificadores do anterior.</summary>
     public void Recomecar() { Esquecer(); if (!Ocupado) { _historico.Clear(); _notas.Clear(); } }

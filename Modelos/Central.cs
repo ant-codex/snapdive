@@ -232,8 +232,9 @@ public sealed class Central : IDisposable
     {
         if (_saindo) return;
         if (Falas.Despedida(texto, true)) { Descansar(); return; }
+        if ((Agente.Ocupado || Fazendo) && Falas.Parada(texto)) { _c.Parar(); return; }
+        if (Instante(texto, false)) return;
         if (!_contas.Tem(_config.Conexao)) { _c.Barra.Campo.Text = texto; _c.Menu.Abrir(_c.Barra.Area); return; }
-        if (Agente.Ocupado && Falas.Parada(texto)) { _c.Parar(); return; }
         if (_c.Perguntando != null)
         {
             bool? r = Falas.SimOuNao(texto); _c.Responder(r == true);
@@ -244,8 +245,30 @@ public sealed class Central : IDisposable
         await Fazer(texto);
     }
 
+    // ---------- na hora, sem modelo ----------
+
+    (Imediato Feito, long Quando) _ultimo; Task? _rapido;
+    bool Fazendo => _rapido is { IsCompleted: false };
+    Imediato? Conhece(string texto, bool porVoz)
+    {
+        if (_aguardaResposta || _c.Perguntando != null || Agente.Ocupado || Fazendo) return null;
+        return Instantaneo.Ler(texto, porVoz, _ultimo.Feito != null && Environment.TickCount64 - _ultimo.Quando < 60000 ? _ultimo.Feito : null, _c.DoUsuario, nome => ct => _c.Recursos.Abrir(nome, ct));
+    }
+    /// <summary>Se é um comando curto e conhecido, faz já. Passa pelas mesmas travas de sempre.</summary>
+    bool Instante(string texto, bool porVoz)
+    {
+        if (Conhece(texto, porVoz) is not { } i) return false;
+        _vez++; _emVista = null; Agente.Esquecer(); _c.CalarBalao(); _c.Cartao.Fechar(); Ultimo = null; _rapido = Fazer(); return true;
+        async Task Fazer()
+        {
+            _c.Trava.NovaTarefa(); _c.NovoAssunto(); var fim = await _c.Executar(i.Nome, [i.Acoes]); Ultimo = new(fim switch { Fim.Completo => Final.Feito, Fim.Parado or Fim.Usuario => Final.Parado, _ => Final.Falhou }, ""); _ultimoUso = Environment.TickCount64;
+            if (fim == Fim.Completo) { _ultimo = (i, Environment.TickCount64); Agente.Soube($"O usuário pediu \"{texto.Trim()}\" e o app já fez, sem você: {i.Nome}."); Contar("Terminei.", false); }
+        }
+    }
+
     async Task Fazer(string texto)
     {
+        if (_rapido is { IsCompleted: false } antes) await antes;
         _aguardaResposta = false; _vez++; _emVista = null; _c.CalarBalao(); _c.Cartao.Fechar();
         Ultimo = null;
         var d = await Agente.Cumprir(texto);
@@ -359,7 +382,7 @@ public sealed class Central : IDisposable
 
     async void Comecar()
     {
-        var t = Texto(); _fala.Clear(); _delegou = false;
+        var t = Texto(); _fala.Clear(); _delegou = false; if (Instante(t, true)) return;
         await Fazer(t);
     }
 
@@ -398,7 +421,7 @@ public sealed class Central : IDisposable
     void Cedo(string texto)
     {
         var resto = Escuta.Resto(texto, _entregue);
-        if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2) return;
+        if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2 || Conhece(resto, true) != null) return;
         _pronta = texto; _adiantado = Marca + resto; Agente.Adiantar(_adiantado);
     }
 
@@ -409,7 +432,7 @@ public sealed class Central : IDisposable
         _parcial = _entregue = _pronta = ""; _tentou = _eco = _perto = false;
         var n = Programas.Normal(resto); if (n.Length == 0) return;
         if (!eco && Falas.Despedida(resto, false)) { Descansar(); return; }
-        if (Falas.Parada(n) && (Agente.Ocupado || _emVista != null || tocava)) { PararPorVoz(); return; }
+        if (Falas.Parada(n) && (Agente.Ocupado || Fazendo || _emVista != null || tocava)) { PararPorVoz(); return; }
         bool? r = Falas.SimOuNao(resto);
         if (r == true && tocava && (_c.Perguntando != null || _aguardaResposta)) { _c.Barra.Recado(Tr("Repita quando eu parar de falar")); return; }
         if (eco) return;
@@ -422,7 +445,7 @@ public sealed class Central : IDisposable
         }
         else if (Agente.Ocupado) Agente.Acrescentar(Marca + resto);
         else if (_aguardaResposta && r != null) Responder(resto);
-        else Avaliar(resto, false);
+        else if (_emVista != null || !Instante(resto, true)) Avaliar(resto, false);
         async void Responder(string t) => await Fazer(t);
     }
 
@@ -441,7 +464,7 @@ public sealed class Central : IDisposable
 
     void PararPorVoz()
     {
-        bool fazendo = Agente.Ocupado, pensando = _emVista != null, falando = _som?.Tocando == true; if (!fazendo && !pensando && !falando) return;
+        bool fazendo = Agente.Ocupado || Fazendo, pensando = _emVista != null, falando = _som?.Tocando == true; if (!fazendo && !pensando && !falando) return;
         _vez++; _emVista = null; _entregue = _parcial; Calar();
         if (fazendo) _c.Parar(); else if (pensando) { Agente.Esquecer(); _c.Barra.Recado(Tr("Parei")); }
     }

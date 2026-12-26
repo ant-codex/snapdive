@@ -124,6 +124,9 @@ public static partial class Modelos
         await p.Zerar(); s.Pensa = r => r.Pedido == "Sim." ? Agir(p.C("Cancelar")) : r.Pedido.Contains("chuva") ? Agir("") : Agir("", "perguntar", "Quer que eu continue?"); await Diga("Termina aquilo."); await Ate(() => c.Cartao.IsVisible, 5000); await Silencio(); await Diga("Parece que vem chuva."); await Task.Delay(900); bool espera = c.Cartao.IsVisible; await Diga("Sim."); await Ate(() => p.N("Cancelar") == 1, 5000); await Ate(() => !k.Agente.Ocupado, 3000);
         Diz(espera && p.N("Cancelar") == 1, $"pergunta do cérebro: conversa solta não responde, \"sim\" responde: {p.N("Cancelar")}/1");
 
+        await Silencio(); var abriu = new List<string>(); c.AoAbrir = (a, _) => abriu.Add(a); await Motor.Programas.Pronto(); int pensou = s.Pensou; var rel = System.Diagnostics.Stopwatch.StartNew(); await Diga("Abre a calculadora."); await Ate(() => abriu.Count > 0, 4000); double ms = rel.Elapsed.TotalMilliseconds; await Task.Delay(300);
+        Diz(abriu.Count == 1 && s.Pensou == pensou, $"comando curto pela voz sai na hora, sem modelo: {string.Join(",", abriu)}, {ms:0} ms depois de começar a falar, {s.Pensou - pensou} consultas");
+
         m.Cfg.LimiteDia = k.Gasto + 0.00002; bool caiu = await Ate(() => !k.VozLigada, 6000); Microfone(c); await Task.Delay(300);
         Diz(caiu && !k.VozLigada && c.Barra.Estado == Estado.Limite, "no limite de gasto a voz desliga e não reabre"); Diz(s.Erros.IsEmpty, "formato segue a documentação do Scribe" + m.ErrosDoSimulador);
         p.Close();

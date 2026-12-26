@@ -128,6 +128,8 @@ public sealed class Cabine : IDisposable
     }
 
     /// <summary>Guarda o programa em que você estava, para devolver o foco a ele.</summary>
+    /// <summary>A janela do usuário: a da frente ou, com a pílula na frente, a que estava antes dela.</summary>
+    internal nint DoUsuario { get { var f = GetForegroundWindow(); return DeAlguem(f) ? f : _ultimoPrograma; } }
     void Lembrar() { var f = GetForegroundWindow(); if (DeAlguem(f)) _focoAnterior = f; else if (DoWindows(f) && _ultimoPrograma != 0) _focoAnterior = _ultimoPrograma; }
     /// <summary>Um programa seu: nem janela nossa, nem a barra de tarefas.</summary>
     bool DeAlguem(nint f) => f != 0 && f != _presenca?.Alca && !Janelas.Any(j => j.Alca == f) && !DoWindows(f);
