@@ -237,5 +237,13 @@
  "Legenda desligada": "Captions off",
  "Legenda ligada": "Captions on",
  "Desligar a legenda": "Turn off captions",
- "Ouvindo…": "Listening…"
+ "Ouvindo…": "Listening…",
+ "Posso mexer neste arquivo?": "Can I change this file?",
+ "Criar {0}": "Create {0}",
+ "Editar {0}": "Edit {0}",
+ "Mover para {0}: {1}": "Move to {0}: {1}",
+ "Copiar para {0}: {1}": "Copy to {0}: {1}",
+ "Não dá para recuperar: {0}": "This can't be undone: {0}",
+ "Vai para a Lixeira: {0}": "Goes to the Recycle Bin: {0}",
+ "{0} itens de {1}: {2}": "{0} items from {1}: {2}"
 }

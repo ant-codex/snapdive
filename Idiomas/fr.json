@@ -237,5 +237,13 @@
  "Legenda desligada": "Sous-titres désactivés",
  "Legenda ligada": "Sous-titres activés",
  "Desligar a legenda": "Désactiver les sous-titres",
- "Ouvindo…": "J'écoute…"
+ "Ouvindo…": "J'écoute…",
+ "Posso mexer neste arquivo?": "Je peux modifier ce fichier ?",
+ "Criar {0}": "Créer {0}",
+ "Editar {0}": "Modifier {0}",
+ "Mover para {0}: {1}": "Déplacer vers {0} : {1}",
+ "Copiar para {0}: {1}": "Copier vers {0} : {1}",
+ "Não dá para recuperar: {0}": "Impossible à récupérer : {0}",
+ "Vai para a Lixeira: {0}": "Va dans la Corbeille : {0}",
+ "{0} itens de {1}: {2}": "{0} éléments de {1} : {2}"
 }

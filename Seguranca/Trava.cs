@@ -8,7 +8,11 @@ using Snapdive.Motor;
 using static Snapdive.Motor.Win32;
 namespace Snapdive.Seguranca;
 
-public sealed record Pergunta(Risco Risco, string Titulo, string Detalhe, string Sim);
+public sealed record Pergunta(Risco Risco, string Titulo, string Detalhe, string Sim)
+{
+    /// <summary>Um sim vale para os próximos iguais desta tarefa. Nula: pergunta toda vez.</summary>
+    public string? Chave { get; init; }
+}
 /// <summary>Você disse não, ou não respondeu.</summary>
 public sealed class Recusado(string m) : InvalidOperationException(m);
 
@@ -34,13 +38,20 @@ public sealed class Trava
     /// <summary>Quanto levou a última leitura, para o motor descontar do intervalo entre ações.</summary>
     public double UltimaMs { get; private set; }
 
-    public void NovaTarefa() { _passe = null; _seguinte = null; _digitado = ""; _linhas.Clear(); }
+    readonly HashSet<string> _sins = [];
+    public void NovaTarefa() { _sins.Clear(); _passe = null; _seguinte = null; _digitado = ""; _linhas.Clear(); }
 
     /// <summary>Chamada na thread da rajada, logo antes da ação. Verdadeiro se você foi consultado (o mouse pode ter saído do lugar).</summary>
     public bool Antes(Acao a, bool dentroDoTexto, CancellationToken ct)
     {
         var rel = Stopwatch.StartNew();
         if (!dentroDoTexto) _enterCoberto = false;
+        if (a is Local { Pede: { } pede })
+        {
+            if (pede() is not { } p0 || p0.Chave is { } feita && _sins.Contains(feita)) return false;
+            if (!Perguntar(a.Aviso is { } diz ? p0 with { Detalhe = p0.Detalhe + "\n" + Tr("O Snapdive explicou: ") + (diz.Length > 200 ? diz[..199] + "…" : diz) } : p0, ct)) throw new Recusado("O usuário não autorizou.");
+            if (p0.Chave is { } nova) _sins.Add(nova); return true;
+        }
         Alvo? alvo; Risco r; bool legivel = true;
         switch (a)
         {

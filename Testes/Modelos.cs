@@ -45,6 +45,7 @@ public static partial class Modelos
                     case "acompanha": await Acompanha(t, foto); break;
                     case "folego": await Folego(t); break;
                     case "escritos": await Escritos(t, foto); break;
+                    case "arquivos": await ProvaArquivos(t); break;
                     case "risco": await Riscos(t, foto); break;
                     case "escutasim": await SimFalado(t); break;
                     case "conexoes": await Ligacoes(t, foto); break;

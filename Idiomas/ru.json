@@ -237,5 +237,13 @@
  "Legenda desligada": "Субтитры выключены",
  "Legenda ligada": "Субтитры включены",
  "Desligar a legenda": "Выключить субтитры",
- "Ouvindo…": "Слушаю…"
+ "Ouvindo…": "Слушаю…",
+ "Posso mexer neste arquivo?": "Можно изменить этот файл?",
+ "Criar {0}": "Создать {0}",
+ "Editar {0}": "Изменить {0}",
+ "Mover para {0}: {1}": "Переместить в {0}: {1}",
+ "Copiar para {0}: {1}": "Скопировать в {0}: {1}",
+ "Não dá para recuperar: {0}": "Восстановить нельзя: {0}",
+ "Vai para a Lixeira: {0}": "Уйдёт в Корзину: {0}",
+ "{0} itens de {1}: {2}": "{0} эл. из {1}: {2}"
 }

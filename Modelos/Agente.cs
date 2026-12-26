@@ -148,7 +148,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     // ---------- de olho na tela ----------
 
-    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "esperar", "legenda"];
+    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "arquivo", "esperar", "legenda"];
     /// <summary>A resposta clica, digita ou abre algo: precisa do mouse.</summary>
     static bool PedeMouse(Decisao d)
     {
@@ -238,6 +238,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             catch (Exception e) when (e is JsonException or InvalidOperationException) { throw new FalhaModelo(Tr("O modelo mandou uma resposta que não entendi.")); }
             _historico.Add(new(Cerebro.Chamou(d)));
             var conta = new StringBuilder(); while (cabine.Retornos.TryDequeue(out var dito)) conta.Append(' ').Append(dito).Append('.');
+            if (cabine.Leu) { cabine.Leu = false; if (situacao == "feito") (situacao, falar) = ("continuar", ""); }      // pediu para ler: ainda não viu a resposta
             bool esperou = fez.Contains("ate_mudar"); if (!esperou && ultimo is { } u && u.Acoes == fez && r.Resumo != null && !Quadro.Mudou(u.Tela, r.Resumo)) iguais++; else iguais = 0;
             if (r.Resumo != null) ultimo = (fez, r.Resumo); if (iguais == 3) conta.Append(" Você repetiu o mesmo passo e a tela não mudou: tente outro caminho ou pergunte.");
             _historico.Add(new(Cerebro.Resultado(d.Chamada, (erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas, e o que você disse em \"falar\" não foi mostrado se era o fim.") + conta)));
@@ -322,13 +323,13 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
         try
         {
             var r = new Rodada { Pedido = null, Decisao = Task.FromResult<Decisao>(new(null, "", "", 0)), Ponto = new(1000, 1000, GetSystemMetrics(0), GetSystemMetrics(1)) };
-            string nome = Tr("Trabalhando");
+            string nome = Tr("Trabalhando"); cabine.Retornos.Clear();
             var leitor = new LeitorAcoes(n => nome = n, a => r.Fila.Add(a)); leitor.Alimentar(argumentos); r.Fila.CompleteAdding();
             int total = r.Fila.Count; string? erro = null;
             var fim = await cabine.Rodar(nome, async ct => { await cabine.LiberarFoco(ct); erro = await Task.Run(() => Executar(r, ct), ct); });
             return fim switch
             {
-                Fim.Completo when erro == null => $"Feitas {_feitas} de {total}.",
+                Fim.Completo when erro == null => $"Feitas {_feitas} de {total}. {string.Join(". ", cabine.Retornos.ToArray())}",
                 Fim.Completo when _negado => $"Feitas {_feitas} de {total}. O usuário não autorizou a ação {_feitas + 1}. Não tente de outro jeito.",
                 Fim.Completo => $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro}",
                 Fim.Usuario => $"Feitas {_feitas} de {total}. O usuário assumiu o mouse; espere ele pedir.",

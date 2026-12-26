@@ -237,5 +237,13 @@
  "Legenda desligada": "字幕オフ",
  "Legenda ligada": "字幕オン",
  "Desligar a legenda": "字幕をオフにする",
- "Ouvindo…": "聞いています…"
+ "Ouvindo…": "聞いています…",
+ "Posso mexer neste arquivo?": "このファイルを変更してもいい?",
+ "Criar {0}": "{0} を作成",
+ "Editar {0}": "{0} を編集",
+ "Mover para {0}: {1}": "{0} へ移動: {1}",
+ "Copiar para {0}: {1}": "{0} へコピー: {1}",
+ "Não dá para recuperar: {0}": "元に戻せません: {0}",
+ "Vai para a Lixeira: {0}": "ごみ箱へ: {0}",
+ "{0} itens de {1}: {2}": "{1} の {0} 件: {2}"
 }

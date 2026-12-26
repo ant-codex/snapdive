@@ -237,5 +237,13 @@
  "Legenda desligada": "Untertitel aus",
  "Legenda ligada": "Untertitel an",
  "Desligar a legenda": "Untertitel ausschalten",
- "Ouvindo…": "Ich höre zu…"
+ "Ouvindo…": "Ich höre zu…",
+ "Posso mexer neste arquivo?": "Darf ich diese Datei ändern?",
+ "Criar {0}": "{0} erstellen",
+ "Editar {0}": "{0} bearbeiten",
+ "Mover para {0}: {1}": "Nach {0} verschieben: {1}",
+ "Copiar para {0}: {1}": "Nach {0} kopieren: {1}",
+ "Não dá para recuperar: {0}": "Nicht wiederherstellbar: {0}",
+ "Vai para a Lixeira: {0}": "Kommt in den Papierkorb: {0}",
+ "{0} itens de {1}: {2}": "{0} Elemente aus {1}: {2}"
 }

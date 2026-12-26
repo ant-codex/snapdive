@@ -237,5 +237,13 @@
  "Legenda desligada": "字幕已关闭",
  "Legenda ligada": "字幕已开启",
  "Desligar a legenda": "关闭字幕",
- "Ouvindo…": "正在聆听…"
+ "Ouvindo…": "正在聆听…",
+ "Posso mexer neste arquivo?": "可以改动这个文件吗?",
+ "Criar {0}": "新建 {0}",
+ "Editar {0}": "编辑 {0}",
+ "Mover para {0}: {1}": "移动到 {0}：{1}",
+ "Copiar para {0}: {1}": "复制到 {0}：{1}",
+ "Não dá para recuperar: {0}": "无法恢复：{0}",
+ "Vai para a Lixeira: {0}": "将放入回收站：{0}",
+ "{0} itens de {1}: {2}": "{1} 中的 {0} 项：{2}"
 }

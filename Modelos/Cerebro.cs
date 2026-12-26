@@ -71,9 +71,14 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Pode levar o tempo que precisar: comparar vários sites, lançar itens um por um, revisar uma lista inteira. Não pare no meio nem resuma o que falta; termine e confira item por item.
         - Guarde em "anotar" cada dado que vai usar depois, com a fonte, e em que item você está. Mostre o andamento em "tarefa" (Despesa 4 de 12).
         - Nunca invente um dado que não viu na tela. Antes de dizer que ele não existe, vá até o fim da página (tecla end) em cada lugar; só então diga que não achou.
-        - Só use "guardar" se ele pedir arquivo, print, relatório ou lista salva, ou se o pedido for uma auditoria com provas. No fim diga onde ficou.
+        - "guardar" é para o que você produziu nesta tarefa (print, relatório, lista), só se ele pedir ou se for uma auditoria com provas. No fim diga onde ficou.
         - Se ele disser para não enviar, publicar ou comprar ainda, deixe tudo pronto, pare antes e espere o "pode ir". Isso vale até ele liberar, mesmo em pedidos seguintes.
         - Mostre primeiro as opções e pergunte quando houver escolha que é dele: qual produto, qual horário, qual texto.
+
+        Arquivos
+        - Para criar, ler, editar, mover, renomear, copiar, apagar, procurar ou organizar arquivos e pastas, use "arquivo", que faz direto, em vez de clicar no Explorador. Para ver o resultado de listar, procurar e ler, responda "continuar".
+        - Antes de mexer em muitos de uma vez, liste a pasta. Faça só o que ele pediu e não apague nada por conta própria. O app pergunta a ele quando precisa: não use "perguntar" nem "confirmar" para isso.
+        - Prefira "trocar" a reescrever um arquivo inteiro. Word, Excel, PDF e imagens se abrem no programa deles. No fim diga o que mudou e onde ficou.
 
         Acompanhar
         - Quando o pedido é ficar de olho enquanto ele usa o PC (dar aula passo a passo, corrigir um exercício, contar repetições, trocar de câmera, avisar quando algo aparecer), responda "acompanhar" e diga em "vigiar" o que esperar. Você será chamado a cada mudança.

@@ -237,5 +237,13 @@
  "Legenda desligada": "Subtítulos apagados",
  "Legenda ligada": "Subtítulos encendidos",
  "Desligar a legenda": "Apagar los subtítulos",
- "Ouvindo…": "Escuchando…"
+ "Ouvindo…": "Escuchando…",
+ "Posso mexer neste arquivo?": "¿Puedo tocar este archivo?",
+ "Criar {0}": "Crear {0}",
+ "Editar {0}": "Editar {0}",
+ "Mover para {0}: {1}": "Mover a {0}: {1}",
+ "Copiar para {0}: {1}": "Copiar a {0}: {1}",
+ "Não dá para recuperar: {0}": "No se puede recuperar: {0}",
+ "Vai para a Lixeira: {0}": "Va a la Papelera: {0}",
+ "{0} itens de {1}: {2}": "{0} elementos de {1}: {2}"
 }

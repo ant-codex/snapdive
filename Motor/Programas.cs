@@ -48,7 +48,7 @@ public static class Programas
     {
         var antes = GetForegroundWindow(); var titulo = Titulo(antes);
         if (alvo.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) alvo = "https://" + alvo;
-        if (Guarda.Minha(alvo)) Process.Start(new ProcessStartInfo(alvo) { UseShellExecute = true })?.Dispose();
+        var doc = Arquivos.PodeAbrir(alvo); if (doc != null || Guarda.Minha(alvo)) Process.Start(new ProcessStartInfo(doc ?? alvo) { UseShellExecute = true })?.Dispose();
         else if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Process.Start(new ProcessStartInfo(u!.AbsoluteUri) { UseShellExecute = true })?.Dispose();
         else
         {

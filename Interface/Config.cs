@@ -37,6 +37,8 @@ public sealed class Config
     /// <summary>Limites de gasto em dólares.</summary>
     public double LimiteDia { get; set; } = 2;
     public double LimiteMes { get; set; } = 20;
+    /// <summary>Mexe em arquivos sem perguntar a cada um. Apagar de vez, pagar e enviar perguntam sempre.</summary>
+    public bool AcessoTotal { get; set; }
     /// <summary>Também pergunta quando o botão não tem nome legível.</summary>
     public bool Rigorosa { get; set; }
     /// <summary>Aceita "sim" falado. Compra e pagamento sempre exigem o botão.</summary>

@@ -81,7 +81,10 @@ public sealed class Cabine : IDisposable
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
             (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
-            Guardar, AteMudar, (fonte, para, volta) => Barra.Dispatcher.InvokeAsync(() => (AoLegendar ?? throw new InvalidOperationException("Sem legenda."))(fonte, para, volta)).Task.Unwrap().GetAwaiter().GetResult());
+            Guardar, AteMudar, (fonte, para, volta) => Barra.Dispatcher.InvokeAsync(() => (AoLegendar ?? throw new InvalidOperationException("Sem legenda."))(fonte, para, volta)).Task.Unwrap().GetAwaiter().GetResult())
+        {
+            ExameArquivo = p => Arquivos.Exame(p, config.AcessoTotal), Arquivo = (p, ct) => { Retornos.Enqueue(Arquivos.Cumprir(p, ct)); if (Arquivos.Consulta(p.Fazer)) Leu = true; },
+        };
         _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
         Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += Sair; Menu.PediuOpcoes += Ajustes.Abrir;
@@ -205,8 +208,10 @@ public sealed class Cabine : IDisposable
 
     /// <summary>O que uma ação tem a contar ao cérebro, como o caminho do arquivo que ela criou.</summary>
     internal System.Collections.Concurrent.ConcurrentQueue<string> Retornos { get; } = new();
+    /// <summary>Ele acabou de pedir para ver um arquivo ou uma pasta: a resposta só chega na próxima volta.</summary>
+    internal volatile bool Leu;
     string? _pasta;
-    internal void NovaPasta() { _pasta = null; Retornos.Clear(); }
+    internal void NovaPasta() { _pasta = null; Leu = false; Retornos.Clear(); }
 
     void Guardar(string nome, string texto, Area? parte)
     {

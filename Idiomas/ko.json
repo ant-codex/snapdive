@@ -237,5 +237,13 @@
  "Legenda desligada": "자막 꺼짐",
  "Legenda ligada": "자막 켜짐",
  "Desligar a legenda": "자막 끄기",
- "Ouvindo…": "듣고 있어요…"
+ "Ouvindo…": "듣고 있어요…",
+ "Posso mexer neste arquivo?": "이 파일을 바꿔도 될까요?",
+ "Criar {0}": "{0} 만들기",
+ "Editar {0}": "{0} 편집",
+ "Mover para {0}: {1}": "{0}(으)로 이동: {1}",
+ "Copiar para {0}: {1}": "{0}(으)로 복사: {1}",
+ "Não dá para recuperar: {0}": "되돌릴 수 없음: {0}",
+ "Vai para a Lixeira: {0}": "휴지통으로 이동: {0}",
+ "{0} itens de {1}: {2}": "{1}의 항목 {0}개: {2}"
 }

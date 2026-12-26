@@ -17,7 +17,11 @@ public sealed record Digitar(string Texto) : Acao;
 public sealed record Teclas(params ushort[] Codigos) : Acao;
 public sealed record Esperar(int Ms) : Acao;
 /// <summary>Algo que não usa mouse nem teclado (abrir programa, desenhar na tela), feito na ordem da rajada.</summary>
-public sealed record Local(Action<CancellationToken> Fazer) : Acao;
+public sealed record Local(Action<CancellationToken> Fazer) : Acao
+{
+    /// <summary>Confere na hora de fazer se precisa do seu sim. Vale no lugar do aviso do modelo.</summary>
+    public Func<Seguranca.Pergunta?>? Pede { get; init; }
+}
 
 /// <summary>Instantes de início e fim de cada ação, em ms desde o começo da rajada.</summary>
 public sealed record Relatorio(IReadOnlyList<(double Inicio, double Fim)> Acoes);

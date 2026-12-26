@@ -7,7 +7,11 @@ namespace Snapdive.Modelos;
 
 /// <summary>O que o cérebro pode pedir além de mouse e teclado.</summary>
 public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action<string> Apagar, Action<string, Pt?, double, Color?, CancellationToken> Ajustar,
-    Action<string, string, Area?> Guardar, Action<int, CancellationToken> AteMudar, Action<string, string, string> Legendar);
+    Action<string, string, Area?> Guardar, Action<int, CancellationToken> AteMudar, Action<string, string, string> Legendar)
+{
+    public required Func<PedidoArquivo, Seguranca.Pergunta?> ExameArquivo { get; init; }
+    public required Action<PedidoArquivo, CancellationToken> Arquivo { get; init; }
+}
 
 /// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
 public static class Acoes
@@ -21,7 +25,7 @@ public static class Acoes
         "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
         "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
-        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","legenda"]},
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","arquivo","legenda"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
         "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
         "direito":{"type":"boolean","description":"clicar com o botão direito"},
@@ -30,7 +34,11 @@ public static class Acoes
         "passos":{"type":"integer","description":"rolar: positivo desce, negativo sobe"},
         "texto":{"type":"string","description":"digitar, guardar em arquivo, ou mostrar com nota (até 200 letras) ou texto (até 120)"},
         "teclas":{"type":"string","description":"Ex.: ctrl+s, enter, win, alt+tab, volume+, play"},
-        "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s), ou um arquivo ou pasta que você guardou"},
+        "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s), ou um arquivo ou pasta do PC. arquivo: o caminho inteiro, ou começando por desktop, documentos, downloads, imagens, videos ou musicas; vários separados por |; o nome aceita *"},
+        "fazer":{"type":"string","enum":["listar","procurar","ler","escrever","acrescentar","trocar","pasta","mover","copiar","apagar","apagar_de_vez"],"description":"arquivo: o que fazer. procurar: palavras do nome em texto. escrever: arquivo novo ou inteiro, com texto. trocar: sai antes, entra texto. pasta: cria. mover (ou renomear) e copiar: com para. apagar: vai para a Lixeira. apagar_de_vez: só se ele pedir assim"},
+        "para":{"type":"string","description":"arquivo: pasta de destino, ou caminho com o nome novo"},
+        "antes":{"type":"string","description":"arquivo com trocar: o trecho exato que sai, que só pode aparecer uma vez"},
+        "linha":{"type":"integer","description":"arquivo com ler: a partir de qual linha"},
         "ms":{"type":"integer","description":"esperar, até 3000; com ate_mudar, até 300000"},
         "ate_mudar":{"type":"boolean","description":"esperar: volta assim que a tela mudar. Use quando algo demora: download, render, outro programa trabalhando"},
         "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota","texto"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado. texto: letreiro grande com o meio em x,y"},
@@ -137,6 +145,9 @@ public static class Acoes
                 var (arquivo, escrito) = (Txt("nome"), Txt("texto"));      // o modelo às vezes preenche com zero os campos que não usa
                 Area? parte = null; if (escrito.Length == 0 && Num("largura") is >= 8 and var lp && Num("altura") is >= 8 and var ap && Num("x") != null && Num("y") != null) { var i = Em(); var f = ponto(Math.Min(regua.Imagem.L, Exige("x") + lp), Math.Min(regua.Imagem.A, Exige("y") + ap)); parte = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); }
                 return new Local(_ => r.Guardar(arquivo, escrito, parte));
+            case "arquivo":
+                var doc = new PedidoArquivo(Txt("fazer"), Txt("alvo"), Txt("para"), Txt("texto"), Txt("antes"), (int)Math.Clamp(Num("linha") ?? 1, 1, 10_000_000)); if (!Arquivos.Pedidos.Contains(doc.Fazer)) throw new ArgumentException($"\"fazer\" precisa ser um destes: {string.Join(", ", Arquivos.Pedidos)}.");
+                return new Local(ct => r.Arquivo(doc, ct)) { Pede = () => r.ExameArquivo(doc) };
             case "apagar_desenhos": var qual = Txt("nome"); return new Local(_ => r.Apagar(qual));
             case "ajustar_desenho":
                 var alvoDele = Txt("nome"); Pt? novo = Num("x") is > 0 || Num("y") is > 0 ? Em() : null; double escala = Num("escala") is > 0 and var es ? Math.Clamp(es, 0.1, 10) : 1; var tinta = LerCor(Txt("cor"));
