@@ -26,7 +26,7 @@ public static partial class Modelos
     // ---------- arquivos: criar, ler, editar, mover e apagar ----------
     static async Task ProvaArquivos(string pasta)
     {
-        // a pasta de teste do Windows pode vir com nome curto (DELL~1): o programa trabalha com o nome verdadeiro
+        // a pasta de teste do Windows pode vir com nome curto (USUARI~1): o programa trabalha com o nome verdadeiro
         var p = new Painel(); p.Show(); await Task.Delay(300); using var m = new Mesa(pasta); var (s, c, cfg) = (m.S, m.C, m.Cfg); s.PrimeiroMs = 40; s.PedacosPorSegundo = 2000;
         var d = Pasta.Combine(pasta, "docs"); Directory.CreateDirectory(d); d = Arquivos.Cumprir(new("pasta", d), default)["Pasta pronta: ".Length..]; Arquivos.Reserva = Pasta.Combine(pasta, "antes");
         bool sim = true; int perguntas = 0; string titulo = "", detalhe = ""; c.Perguntou += async q => { perguntas++; (titulo, detalhe) = (q.Titulo, q.Detalhe); await Task.Delay(30); c.Responder(sim); };
@@ -62,7 +62,8 @@ public static partial class Modelos
         var casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); var dados = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); var furos = new List<string>(); int p2 = perguntas;
         void Nega(PedidoArquivo q) { try { Arquivos.Exame(q, true); furos.Add($"{q.Fazer} {q.Alvo}"); } catch (InvalidOperationException) { } }
         Nega(new("copiar", Pasta.Combine(casa, @".SNAPDIVE\config.json"), d)); Nega(new("escrever", Pasta.Combine(d, @"..\..\..\..\..\.snapdive\config.json")));
-        Nega(new("copiar", Pasta.Combine(dados, @"Google\Chrome\User Data\Default\Login Data"), d)); Nega(new("apagar", casa)); Nega(new("apagar", "documentos")); Nega(new("mover", "downloads", d)); Nega(new("apagar", @"C:\Windows")); Nega(new("escrever", Pasta.Combine(AppContext.BaseDirectory, "x.dll"), Texto: "x"));
+        Nega(new("copiar", Pasta.Combine(dados, @"Google\Chrome\User Data\Default\Login Data"), d)); Nega(new("apagar", casa)); Nega(new("apagar", "documentos")); Nega(new("mover", "downloads", d)); Nega(new("apagar", @"C:\Windows")); Nega(new("escrever", Arquivos.Solto ? Environment.ProcessPath! : Pasta.Combine(AppContext.BaseDirectory, "x.dll"), Texto: "x"));
+        Diz(Arquivos.Proibido(Environment.ProcessPath!) && Arquivos.Proibido(Pasta.Combine(AppContext.BaseDirectory, "vizinho.txt")) == !Arquivos.Solto, $"o próprio programa fica protegido, e os arquivos ao lado do executável baixado continuam livres (executável único: {Sim(Arquivos.Solto)})");
         var atalho = E("atalho"); bool ligou = false; try { using var mk = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", $"/c mklink /J \"{atalho}\" \"{Pasta.Combine(casa, ".snapdive")}\"") { CreateNoWindow = true, UseShellExecute = false }); await mk!.WaitForExitAsync(); ligou = Directory.Exists(atalho); if (ligou) Nega(new("copiar", Pasta.Combine(atalho, "config.json"), d)); } finally { if (ligou) Directory.Delete(atalho); }
         // a leitura não passa por pergunta: quem recusa é o cumprir
         foreach (var q in new[] { @".snapdive\chave.bin", @".ssh\id_rsa" }) try { Arquivos.Cumprir(new("ler", Pasta.Combine(casa, q)), default); furos.Add("leu " + q); } catch (InvalidOperationException) { }

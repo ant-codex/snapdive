@@ -6,6 +6,8 @@
 
 Talk or type, and it uses your Windows PC for you: opens apps, clicks, writes, plays music, draws on the screen and explains by pointing.
 
+**[Download for Windows](https://github.com/ant-codex/snapdive/releases/latest)** · free, open source, beta
+
 ![Snapdive drawing a heart on the screen with the mouse arrow](docs/screen.png)
 
 - **Just a pill at the top.** It opens already listening. Click it to type.
@@ -25,7 +27,17 @@ Talk or type, and it uses your Windows PC for you: opens apps, clicks, writes, p
 
 ## Install
 
-You need 64-bit Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Download this repository, open PowerShell in its folder and run:
+1. Download `Snapdive.exe` from the [latest release](https://github.com/ant-codex/snapdive/releases/latest).
+2. Open it. There is nothing to install.
+3. Click **"…"** on the pill and connect your account or key.
+
+You need 64-bit Windows 10 or 11. The app is not signed, so Windows may say it does not recognize it. Each release lists the file's SHA-256, so you can check that your download is the same file. If you would rather not trust a ready-made file, build it yourself, below. To remove it, delete the file. Your settings and keys are in `%USERPROFILE%\.snapdive`.
+
+**This is a beta.** It was built and tested on a single Windows 11 PC. If something breaks, [open an issue](https://github.com/ant-codex/snapdive/issues), without screenshots that show private data or keys.
+
+### From the source code
+
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), download this repository, open PowerShell in its folder and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
@@ -97,6 +109,12 @@ C# with WPF and no UI framework. The only dependency is WebView2, used for audio
 
 ```powershell
 dotnet build -c Release
+```
+
+To make the single file for download, in the `saida` folder:
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o saida
 ```
 
 Tests run against a local simulator of the services and cost nothing. They use the mouse and cover the screen for a few minutes:

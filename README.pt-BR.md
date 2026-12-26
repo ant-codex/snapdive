@@ -6,6 +6,8 @@
 
 Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca música, desenha na tela e explica apontando.
 
+**[Baixar para Windows](https://github.com/ant-codex/snapdive/releases/latest)** · grátis, código aberto, beta
+
 ![O Snapdive desenhando um coração na tela com a setinha do mouse](docs/screen.png)
 
 - **Só uma pílula no topo.** Ela abre já ouvindo. Clique nela para digitar.
@@ -25,7 +27,17 @@ Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca
 
 ## Instalar
 
-Precisa de Windows 10 ou 11 (64 bits) e do [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Baixe este repositório, abra o PowerShell na pasta dele e rode:
+1. Baixe o `Snapdive.exe` na [versão mais recente](https://github.com/ant-codex/snapdive/releases/latest).
+2. Abra. Não precisa instalar nada.
+3. Clique no **"…"** da pílula e conecte a sua conta ou chave.
+
+Precisa de Windows 10 ou 11 (64 bits). O programa não tem assinatura digital, então o Windows pode avisar que não o reconhece. Cada versão traz o SHA-256 do arquivo, para você conferir se baixou o mesmo. Se preferir não confiar num arquivo pronto, compile o seu, logo abaixo. Para remover, apague o arquivo. Os ajustes e as chaves ficam em `%USERPROFILE%\.snapdive`.
+
+**Isto é um beta.** Ele foi feito e testado num único PC com Windows 11. Se algo quebrar, [abra um relato](https://github.com/ant-codex/snapdive/issues), sem fotos que mostrem dados pessoais ou chaves.
+
+### Pelo código
+
+Com o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), baixe este repositório, abra o PowerShell na pasta dele e rode:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
@@ -97,6 +109,12 @@ C# com WPF, sem framework de interface. A única dependência é o WebView2, usa
 
 ```powershell
 dotnet build -c Release
+```
+
+Para gerar o arquivo único de download, na pasta `saida`:
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o saida
 ```
 
 Os testes rodam contra um simulador local dos serviços e não gastam nada. Eles usam o mouse e cobrem a tela por alguns minutos:

@@ -49,10 +49,13 @@ public static class Arquivos
     static readonly string[] Cofres = [.. new[] { ".snapdive", ".estalo", ".piloto", ".ssh", ".gnupg", ".aws", ".azure", ".kube" }.Select(n => Path.Combine(Casa, n)),
         .. new[] { De(Environment.SpecialFolder.ApplicationData), De(Environment.SpecialFolder.LocalApplicationData) }.SelectMany(a => new[] { "Protect", "Credentials", "Vault", "Crypto" }.Select(n => Path.Combine(a, "Microsoft", n))), Path.Combine(Windows, @"System32\config")];
     static readonly string[] Segredos = ["login data", "login data for account", "cookies", "web data", "local state", "logins.json", "key4.db", "cookies.sqlite", ".credentials.json", ".git-credentials", ".netrc", "id_rsa", "id_ed25519", "id_ecdsa"];
+    /// <summary>Instalado, o Snapdive tem uma pasta só dele. Baixado como um executável só, ele mora junto dos arquivos da pessoa: aí a casa é o próprio .exe.</summary>
+    internal static readonly bool Solto = !File.Exists(Path.Combine(AppContext.BaseDirectory, "Snapdive.dll"));
+    static readonly string Minha = Solto ? Real(Environment.ProcessPath ?? "") : AppContext.BaseDirectory.TrimEnd('\\');
     /// <summary>Senhas, chaves e a casa do próprio Snapdive: nem ler, nem mexer, com qualquer acesso.</summary>
-    internal static bool Proibido(string p) => Cofres.Any(c => Dentro(p, c)) || Dentro(p, AppContext.BaseDirectory) || Segredos.Contains(Path.GetFileName(p).ToLowerInvariant()) || Path.GetExtension(p).ToLowerInvariant() is ".kdbx" or ".kdb" or ".pfx" or ".ppk";
+    internal static bool Proibido(string p) => Cofres.Any(c => Dentro(p, c)) || Dentro(p, Minha) || Segredos.Contains(Path.GetFileName(p).ToLowerInvariant()) || Path.GetExtension(p).ToLowerInvariant() is ".kdbx" or ".kdb" or ".pfx" or ".ppk";
     /// <summary>Pastas que não podem sumir inteiras.</summary>
-    static bool Intocavel(string p) => Path.GetPathRoot(p) == p || Dentro(Casa, p) || Conhecidas.Values.Any(c => Dentro(c, p)) || Cofres.Any(c => Dentro(c, p)) || Dentro(AppContext.BaseDirectory.TrimEnd('\\'), p) || Raizes.Any(r => r.Length > 0 && Dentro(r, p));
+    static bool Intocavel(string p) => Path.GetPathRoot(p) == p || Dentro(Casa, p) || Conhecidas.Values.Any(c => Dentro(c, p)) || Cofres.Any(c => Dentro(c, p)) || Dentro(Minha, p) || Raizes.Any(r => r.Length > 0 && Dentro(r, p));
     static readonly string[] Raizes = [Windows, De(Environment.SpecialFolder.ProgramFiles), De(Environment.SpecialFolder.ProgramFilesX86), De(Environment.SpecialFolder.CommonApplicationData), De(Environment.SpecialFolder.ApplicationData), De(Environment.SpecialFolder.LocalApplicationData)];
     static readonly string[] Inicio = [De(Environment.SpecialFolder.Startup), De(Environment.SpecialFolder.CommonStartup)];
     static bool DoSistema(string p) => Raizes.Take(4).Concat(Inicio).Any(r => Dentro(p, r)) || Path.GetDirectoryName(p) == Path.GetPathRoot(p) && File.Exists(p);

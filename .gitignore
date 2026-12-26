@@ -1,5 +1,6 @@
 bin/
 obj/
+saida/
 .vs/
 *.user
 *.bin
