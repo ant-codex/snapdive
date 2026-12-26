@@ -335,5 +335,10 @@
  "Todos": "모두",
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "열린 프로그램을 고르면 그것만 보고 사용합니다. 비밀번호 프로그램은 항상 가려집니다.",
  "Só vejo e uso: {0}": "보고 쓰는 건 {0}뿐",
- "Programas": "프로그램"
+ "Programas": "프로그램",
+ "Grátis": "무료",
+ "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "무료 모델이 지금 가득 찼거나 오늘의 무료 한도를 다 썼습니다. 나중에 다시 시도하거나 메뉴에서 다른 모델을 고르세요.",
+ "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "NVIDIA의 이미지 서비스가 지금 중단되었습니다. 키는 정상이니 당분간 다른 연결을 쓰세요.",
+ "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "무료 모델: 하루 50회까지(크레딧 US$ 10를 산 적이 있으면 1,000회)이며, 제공자가 화면 이미지를 저장할 수 있습니다. 사적인 내용에는 쓰지 마세요.",
+ "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "클릭이나 짧은 작업에는 빠르고 저렴합니다. 긴 작업에서는 헤매니 GPT-6 Luna를 쓰세요."
 }

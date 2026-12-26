@@ -37,7 +37,7 @@ public sealed partial class Simulador
             if (c.Request.Headers["anthropic-version"] != "2026-10-21") { Erros.Enqueue("claude: anthropic-version"); await Erro(c, 400, "version"); return true; }
             if (p == "/claude/v1/models") await Texto(c, 200, """{"data":[{"type":"model","id":"claude-opus-5-6"}],"has_more":true}"""); else await Fluxo(c, "claude", DoClaude, FalaClaude); return true;
         }
-        if (p.StartsWith("/nvidia/")) { if (auth != "Bearer " + SenhaNvidia) await Texto(c, 401, """{"status":401,"title":"Unauthorized","detail":"Authentication failed"}"""); else await Fluxo(c, "nvidia", DaNvidia, FalaNvidia); return true; }
+        if (p.StartsWith("/nvidia/")) { if (auth != "Bearer " + SenhaNvidia) await Texto(c, 401, """{"status":401,"title":"Unauthorized","detail":"Authentication failed"}"""); else if (SemImagem) { using var l = new System.IO.StreamReader(c.Request.InputStream); if ((await l.ReadToEndAsync()).Contains("\"image_url\"")) await Texto(c, 503, """{"error":{"message":"content safety screening is temporarily unavailable"}}"""); else await Texto(c, 200, """{"choices":[{"message":{"role":"assistant","content":"o"}}]}"""); } else await Fluxo(c, "nvidia", DaNvidia, FalaNvidia); return true; }
         if (p.StartsWith("/chatgpt/"))
         {
             if (_acesso.Length == 0 || auth != "Bearer " + _acesso) { await Texto(c, 401, """{"error":{"code":"subscription_sharing_invalid_user","message":"invalid"}}"""); return true; }
@@ -57,8 +57,12 @@ public sealed partial class Simulador
         Pedido = r.Pedido; Interlocked.Increment(ref Pensou); c.Response.ContentType = "text/event-stream"; c.Response.SendChunked = true;
         if (Falhas.TryDequeue(out int f) && f > 0) { await Erro(c, f, "falha simulada"); return; }
         async Task Ev(string s) { await c.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(s + "\n\n")); await c.Response.OutputStream.FlushAsync(); }
-        var args = Pensa(r); await Task.Delay(PrimeiroMs, _fim.Token); await falar(Ev, args);
+        var args = NaEscala(Pensa(r)); await Task.Delay(PrimeiroMs, _fim.Token); await falar(Ev, args);
     }
+    /// <summary>A NVIDIA com a parte de imagem fora do ar.</summary>
+    public bool SemImagem { get; set; }
+    /// <summary>Gemini e Nemotron medem de 0 a 1000 numa tela de 1600.</summary>
+    string NaEscala(string t) => Modelo.StartsWith("gemini") || Modelo.Contains("nemotron") ? System.Text.RegularExpressions.Regex.Replace(t, "\"([xy])\":(\\d+)", x => $"\"{x.Groups[1].Value}\":{(int.Parse(x.Groups[2].Value) / 1.6).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}") : t;
     static IEnumerable<string> Pedacos(string s) { for (int i = 0; i < s.Length; i += 9) yield return s.Substring(i, Math.Min(9, s.Length - i)); }
     static string Q(string s) => JsonSerializer.Serialize(s);
 
@@ -150,7 +154,7 @@ public sealed partial class Simulador
     {
         foreach (var p in b.EnumerateObject()) Exige(CamposPlano.Contains(p.Name), "o plano não aceita: " + p.Name);
         Exige(!b.GetProperty("store").GetBoolean() && b.GetProperty("stream").GetBoolean(), "store/stream"); Modelo = b.GetProperty("model").GetString()!; Exige(Modelo is "gpt-6.1-terra" or "gpt-6-luna", "model"); Jeito = b.GetProperty("instructions").GetString()!;
-        string grupo = ""; foreach (var t in b.GetProperty("tools").EnumerateArray()) { Exige(t.GetProperty("type").GetString() == "namespace" && t.GetProperty("tools")[0].GetProperty("type").GetString() == "function", "função fora de namespace"); grupo = t.GetProperty("name").GetString()!; }
+        string grupo = ""; foreach (var t in b.GetProperty("tools").EnumerateArray()) { Exige(t.GetProperty("type").GetString() == "namespace" && t.GetProperty("tools")[0].GetProperty("type").GetString() == "function", "função fora de namespace"); Exige(t.GetProperty("tools")[0].GetProperty("strict").ValueKind == JsonValueKind.False, "strict"); grupo = t.GetProperty("name").GetString()!; }
         var r = new Resumo(); HashSet<string> abertas = [];
         foreach (var i in b.GetProperty("input").EnumerateArray())
             switch (i.GetProperty("type").GetString())

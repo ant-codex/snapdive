@@ -101,16 +101,16 @@ public sealed class Rede : IDisposable
         else r.Headers.Authorization = new AuthenticationHeaderValue("Bearer", c);
     }
 
-    public async Task<HttpResponseMessage> Enviar(HttpMethod metodo, string caminho, string? corpo, CancellationToken ct, string? chave = null)
+    public async Task<HttpResponseMessage> Enviar(HttpMethod metodo, string caminho, string? corpo, CancellationToken ct, string? chave = null, int prazoMs = 0)
     {
         if (Antes != null && chave == null) await Antes(ct);
         var req = new HttpRequestMessage(metodo, new Uri(Base, caminho)); Assinar(req, chave);
         if (corpo != null) { req.Content = new StringContent(corpo, Encoding.UTF8, "application/json"); req.Headers.Accept.ParseAdd("text/event-stream"); }
         HttpResponseMessage r;
-        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct); prazo.CancelAfter(30000);
+        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct); prazo.CancelAfter(Servico.Id == "nvidia" ? 10000 : prazoMs > 0 ? prazoMs : 30000);      // a NVIDIA fora do ar não responde nada
         try { r = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, prazo.Token); }
         catch (HttpRequestException) { throw new FalhaModelo(Tr("Sem conexão com {0}.", Servico.Nome), tentarDeNovo: true); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FalhaModelo(Tr("{0} não respondeu a tempo.", Servico.Nome), talvezCobrado: true); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new FalhaModelo(Tr("{0} não respondeu a tempo.", Servico.Nome), tentarDeNovo: prazoMs > 0 && Servico.Id != "nvidia", talvezCobrado: true); }
         if (r.IsSuccessStatusCode) return r;
         using (r)
         {
@@ -151,6 +151,7 @@ public sealed class Rede : IDisposable
         if (codigo.EndsWith("user_not_eligible")) return new(Tr("Sua conta do ChatGPT não pode ser usada em outros apps."));
         if (http == 400 && detalhe.Contains("credit balance", StringComparison.OrdinalIgnoreCase)) return new(Tr("Sem saldo: {0}.", s.Nome), limite: true);
         if (http == 400 && detalhe.Contains("retention", StringComparison.OrdinalIgnoreCase)) return new(Tr("Este modelo exige guardar dados por 30 dias, e a sua conta não permite. Escolha outro no menu."));
+        if (http == 503 && detalhe.Contains("screening", StringComparison.OrdinalIgnoreCase)) return new(Tr("A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto."));
         return http switch
         {
             401 when plano => new(Tr("O ChatGPT pediu para entrar de novo. Abra o menu.")),
@@ -178,6 +179,14 @@ public sealed class Rede : IDisposable
         using var r = await Enviar(HttpMethod.Get, "v1/key", null, ct, chave);
         using var j = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
         return j.RootElement.GetProperty("data").TryGetProperty("limit_remaining", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+    }
+
+    /// <summary>Confere se o modelo está enxergando: na NVIDIA o texto pode funcionar com a imagem fora do ar. Devolve o motivo, ou nulo se está tudo bem.</summary>
+    public async Task<string?> SemImagem(string chave, CancellationToken ct)
+    {
+        if (Servico.Id != "nvidia") return null; var foto = Convert.ToBase64String(new Motor.Quadro(64, 64, 256, new byte[64 * 256]).Jpeg());
+        try { using (await Enviar(HttpMethod.Post, "v1/chat/completions", $$$"""{"model":"{{{Receita.Todas["nvidia"][0].Modelo}}}","messages":[{"role":"user","content":[{"type":"text","text":"oi"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,{{{foto}}}"}}]}],"max_tokens":1}""", ct, chave)) return null; }
+        catch (FalhaModelo f) { return f.Message; }
     }
 
     /// <summary>Deixa a conexão aberta para o primeiro pedido não pagar o aperto de mão.</summary>

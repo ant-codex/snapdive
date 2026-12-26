@@ -335,5 +335,10 @@
  "Todos": "すべて",
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "開いているアプリを選ぶと、それだけを見て使います。パスワード管理アプリは常に隠されます。",
  "Só vejo e uso: {0}": "見て使うのは{0}だけ",
- "Programas": "アプリ"
+ "Programas": "アプリ",
+ "Grátis": "無料",
+ "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "無料モデルは今混み合っているか、今日の無料枠を使い切りました。後で試すか、メニューで別のモデルを選んでください。",
+ "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "NVIDIAの画像サービスが今停止しています。キーは正しいので、しばらく別の接続を使ってください。",
+ "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "無料モデル：1日50回まで（過去に10米ドル分のクレジットを購入済みなら1,000回）。提供元が画面の画像を保存することがあります。個人的な内容には使わないでください。",
+ "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "クリックや短い作業なら速くて安いです。長い作業では迷うので、GPT-6 Luna をおすすめします。"
 }

@@ -22,7 +22,7 @@ public sealed record Recebido(string Pedido, int Volta, string UltimoResultado, 
         int w = f.PixelWidth, h = f.PixelHeight; var p = new byte[w * h * 4]; f.CopyPixels(p, w * 4, 0);
         long sx = 0, sy = 0, n = 0;
         for (int i = 0; i < w * h; i++) if (p[i * 4 + 1] > 170 && p[i * 4 + 2] < 90 && p[i * 4] < 120) { sx += i % w; sy += i / w; n++; }
-        return n < 50 ? null : new((int)(sx / n), (int)(sy / n));
+        double tela = w == h ? 1600.0 / w : 1; return n < 50 ? null : new((int)(sx * tela / n), (int)(sy * tela / n));      // quadrada: veio encolhida para quem mede de 0 a 1000
     }
     public int Largura => new JpegBitmapDecoder(new MemoryStream(Imagem), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0].PixelWidth;
 }
@@ -96,7 +96,7 @@ public sealed partial class Simulador : IDisposable
 
     // ---------- Responses ----------
 
-    static readonly HashSet<string> Aceitos = ["model", "instructions", "input", "tools", "tool_choice", "parallel_tool_calls", "reasoning", "max_output_tokens", "stream", "service_tier", "session_id", "provider", "prompt_cache_key"];
+    static readonly HashSet<string> Aceitos = ["model", "instructions", "input", "tools", "tool_choice", "parallel_tool_calls", "reasoning", "max_output_tokens", "stream", "service_tier", "session_id", "provider", "prompt_cache_key", "models"];
 
     /// <summary>A imagem antes da tela atual, como a folha de fotos.</summary>
     public byte[]? Penultima;
@@ -110,8 +110,9 @@ public sealed partial class Simulador : IDisposable
         foreach (var t in b.GetProperty("tools").EnumerateArray())
         {
             Exige(t.GetProperty("type").GetString() == "function" && !t.TryGetProperty("function", out _), "ferramenta precisa ser plana");
-            Exige(t.GetProperty("parameters").GetProperty("type").GetString() == "object", "parameters");
+            Exige(t.GetProperty("parameters").GetProperty("type").GetString() == "object", "parameters"); Exige(t.GetProperty("strict").ValueKind == JsonValueKind.False, "strict ligado: o modelo escreve todos os campos vazios");
         }
+        bool gratis = modelo.EndsWith(":free"); Exige(gratis != b.TryGetProperty("provider", out _), "provider"); if (gratis) Exige(b.GetProperty("models").EnumerateArray().Select(x => x.GetString()).ToArray() is [var m1, _, ..] && m1 == modelo, "models");
         var usuario = new List<string>(); var abertas = new HashSet<string>(); string pedido = "", resultado = ""; int volta = 0; byte[]? img = null;
         foreach (var i in b.GetProperty("input").EnumerateArray())
             switch (i.GetProperty("type").GetString())
@@ -158,8 +159,8 @@ public sealed partial class Simulador : IDisposable
         c.Response.ContentType = "text/event-stream"; c.Response.SendChunked = true;
         async Task Ev(string s) { await c.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(s + "\n\n")); await c.Response.OutputStream.FlushAsync(); }
         static string J(string s) => JsonSerializer.Serialize(s);
-        await Ev(": OPENROUTER PROCESSING");
-        var args = Pensa(r);
+        await Ev(": OPENROUTER PROCESSING"); if (falha == -3) { for (int i = 0; i < 40; i++) { await Task.Delay(100, _fim.Token); await Ev(": OPENROUTER PROCESSING"); } return; }      // travado: só sinal de vida
+        var args = NaEscala(Pensa(r));
         await Task.Delay(PrimeiroMs, _fim.Token);
         if (falha == -2) { await Ev("data: {\"type\":\"error\",\"code\":\"server_error\",\"message\":\"falha simulada\",\"param\":null,\"sequence_number\":1}"); return; }
         string id = "fc_" + Guid.NewGuid().ToString("N")[..8], call = "call_" + id;

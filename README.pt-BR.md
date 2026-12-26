@@ -50,6 +50,8 @@ A voz usa sempre a chave do OpenRouter, mesmo com outro modelo pensando. Sem ela
 
 **Contas Claude e Antigravity:** o Snapdive roda o programa oficial que já está no seu PC e nunca vê a sua senha nem o código de acesso. Nem a Anthropic nem o Google confirmam oficialmente que o plano pode ser usado dentro de outro app, então podem limitar. A chave da API é o caminho seguro.
 
+**Grátis no OpenRouter:** escolha "Grátis" no menu, dentro do OpenRouter. Ele tenta um modelo grátis depois do outro. O limite é de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), vive cheio e só serve para tarefa curta. Quem atende pode guardar a imagem da sua tela.
+
 **NVIDIA:** o acesso grátis registra o que recebe, e isso inclui a imagem da sua tela. Não use com nada particular.
 
 ## Usar

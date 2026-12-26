@@ -146,7 +146,7 @@ public sealed class Central : IDisposable
         try
         {
             var resta = await _contas.Rede(s.Id).Conferir(v, CancellationToken.None);
-            _contas.Guardar(s.Id, v);
+            _contas.Guardar(s.Id, v); if (await _contas.Rede(s.Id).SemImagem(v, CancellationToken.None) is { } porque) return (true, porque);
             return (true, resta is { } r ? Tr("Chave salva. Restam US$ {0:0.00} no limite dela.", r) : Tr("Chave salva."));
         }
         catch (FalhaModelo f) { return (false, f.Message); }
@@ -171,7 +171,7 @@ public sealed class Central : IDisposable
         m.Ler = Situacao;
         m.EscolheuConexao += id => { if (_contas.Tem(id)) Usar(id, false); else Conectar(id); };
         m.TrocouAcesso += Conectar;
-        m.EscolheuModelo += id => { _config.Escolher(_config.Conexao, id); _c.Guardar(); Agente.Recomecar(); };
+        m.EscolheuModelo += id => { _config.Escolher(_config.Conexao, id); _c.Guardar(); Agente.Recomecar(); if (_contas.Programa(_config.Conexao) != null) Esquentar(_config.Conexao); m.Atualizar(); };
         m.MudouVoz += sim => { _config.AbrirOuvindo = sim; _c.Guardar(); if (sim && !_contas.TemVoz) Conectar("openrouter"); };
         m.EscolheuIdioma += id => { if (id == _config.Idioma) return; _config.Idioma = id; _c.Guardar(); if ((id.Length > 0 ? id : Automatica) != Atual.Id) _c.Reabrir(); };
         m.MudouJeito += t => { if (t == _config.Personalidade) return; _config.Personalidade = t; _c.Guardar(); Agente.Esquecer(); };
@@ -182,9 +182,9 @@ public sealed class Central : IDisposable
     EstadoMenu Situacao()
     {
         bool plano = _config.Conexao == "chatgpt" && _contas.ChatGPT.Dentro; var s = Servico.Achar(_config.Conexao);
-        string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : Tr(s.Aviso);
+        string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : _contas.Atual(_config) is { Gratis: false, Id: "nemotron" } ? Tr("Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.") : _contas.Atual(_config)?.Gratis == true ? Tr("Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.") : Tr(s.Aviso);
         return new(_config.Conexao, [.. Servico.Todos.Select(x => new Opcao(x.Id, x.Nome, Tr(x.Curto), _contas.Tem(x.Id)))],
-            [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
+            [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Gratis ? Tr("Grátis") : r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
             _config.AbrirOuvindo && _contas.TemVoz, _contas.TemVoz ? Tr("Desliga sozinha após {0:0} min sem uso. É cobrada por minuto.", _config.MinutosSemFala) : Tr("A voz precisa da chave do OpenRouter. Sem ela, dá para digitar."), _config.Personalidade, (_config.AcessoTotal ? Tr("Acesso total") + " · " : "") + Tr("{0} hoje", Caixa.Dolar(_caixa.Hoje)), _config.Idioma);
     }
 

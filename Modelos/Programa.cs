@@ -187,15 +187,24 @@ public sealed class ProgramaClaude(string? pasta, int? porta) : Programa(Servico
         a["CLAUDE_CODE_ENTRYPOINT"] = "snapdive"; a["DISABLE_AUTOUPDATER"] = "1";
     }
 
-    Canal? _c; int _n;
-    protected override string Jeito(Receita r) => r.Modelo + "|" + r.Esforco;
+    Canal? _c; int _n; string _esforco = "";
+    protected override string Jeito(Receita r) => r.Modelo;
     protected override async Task Abrir(Receita r, string instrucoes, CancellationToken ct)
     {
         Largar(); var sala = Pasta("sala"); var arq = Path.Combine(Pasta("ordens"), "instrucoes.txt"); await File.WriteAllTextAsync(arq, instrucoes, ct);
-        _c = new(Ligar(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", "--model", r.Modelo, "--effort", r.Esforco, "--system-prompt-file", arq], sala));
+        _c = new(Ligar(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", "--model", r.Modelo, "--effort", r.Esforco, "--system-prompt-file", arq], sala)); _esforco = r.Esforco;
+        await Mandar("""{"subtype":"initialize"}""", ct);        // só volta com o programa pronto: o primeiro pedido não espera ele abrir
+    }
+    /// <summary>Uma ordem ao programa, fora da conversa. Falso se ele recusou.</summary>
+    async Task<bool> Mandar(string ordem, CancellationToken ct)
+    {
+        var id = $"ordem-{++_n}"; await _c!.Enviar($$"""{"type":"control_request","request_id":"{{id}}","request":{{ordem}}}""", ct);
+        while (true) { using var j = await _c.Ler(ct, TimeSpan.FromSeconds(20)); if (Txt(j.RootElement, "type") == "control_response" && j.RootElement.GetProperty("response") is var r && Txt(r, "request_id") == id) return Txt(r, "subtype") == "success"; }
     }
     protected override async Task Perguntar(Receita r, List<Bloco> blocos, Action<string> aoPedaco, CancellationToken ct)
     {
+        // desenho pensa mais: muda na mesma conversa, sem reabrir o programa. Se a versão dele não aceitar, segue como está
+        if (_esforco != r.Esforco) { await Mandar($$$"""{"subtype":"apply_flag_settings","settings":{"effortLevel":"{{{r.Esforco}}}"}}""", ct); _esforco = r.Esforco; }
         var partes = blocos.Select(b => b.Jpeg == null ? $$"""{"type":"text","text":{{JsonSerializer.Serialize(b.Texto)}}}""" : $$$"""{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"{{{b.Jpeg}}}"}}""");
         await _c!.Enviar($$$"""{"type":"user","message":{"role":"user","content":[{{{string.Join(',', partes)}}}]},"parent_tool_use_id":null}""", ct); string erro = "", codigo = "";
         while (true)
@@ -297,9 +306,7 @@ public sealed class CerebroPrograma(Programa programa, Rede rede, Receita receit
     /// <summary>Cada pergunta conta no plano da pessoa: nada de pensar antes de a frase acabar.</summary>
     public override bool Adianta => false;
     readonly Receita _minha = receita;
-    /// <summary>O Gemini nasceu respondendo de 0 a 1000 e mistura as duas escalas se a gente pede pixels: a mesma tela saía certa num pedido e deslocada no outro.</summary>
-    public override bool Mil => _minha.Modelo.StartsWith("gemini");
-    string Ordens => (Mil ? Instrucoes.Replace(EmPixels, "As coordenadas vão de 0 a 1000 nos dois eixos dessa imagem quadrada") : Instrucoes) + $"\n\nComo responder aqui\n- Você não tem ferramentas. Onde está escrito \"chamar agir\", escreva só um objeto JSON com os campos de agir, começando em {{ e terminando em }}, sem cerca de código e sem nada em volta, mesmo quando for só falar.\n- {Acoes.Descricao}\n- Esquema dos campos: {(Mil ? Acoes.EsquemaEmMil : Acoes.Esquema("Pixel da imagem")).ReplaceLineEndings("")}";
+    string Ordens => Instrucoes + $"\n\nComo responder aqui\n- Você não tem ferramentas. Onde está escrito \"chamar agir\", escreva só um objeto JSON com os campos de agir, começando em {{ e terminando em }}, sem cerca de código e sem nada em volta, mesmo quando for só falar.\n- {Acoes.Descricao}\n- Esquema dos campos: {Campos.ReplaceLineEndings("")}";
     public Task Aquecer() => programa.Aquecer(_minha, Ordens);
 
     protected override async Task<Decisao> Uma(Receita r, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)

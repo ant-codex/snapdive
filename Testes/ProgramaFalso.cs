@@ -30,16 +30,21 @@ public static class ProgramaFalso
         string D(string n) { int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : "?"; }
         var erros = new List<string>(); foreach (var n in new[] { "-p", "--verbose", "--include-partial-messages", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands" }) if (!a.Contains(n)) erros.Add("falta " + n);
         if (D("--tools") != "" || D("--setting-sources") != "" || D("--input-format") != "stream-json" || D("--output-format") != "stream-json") erros.Add("modo"); if (Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") != null || Environment.GetEnvironmentVariable("CLAUDECODE") != null) erros.Add("ambiente");
-        await Chama("conversa", string.Join(", ", erros)); var ordens = File.ReadAllText(D("--system-prompt-file")); CancellationTokenSource? cts = null;
+        await Chama("conversa", string.Join(", ", erros)); var ordens = File.ReadAllText(D("--system-prompt-file")); CancellationTokenSource? cts = null; var esforco = D("--effort");
         await foreach (var j in Linhas())
         {
-            var e = j.RootElement; if (e.GetProperty("type").GetString() == "control_request") { cts?.Cancel(); continue; }
+            var e = j.RootElement;
+            if (e.GetProperty("type").GetString() == "control_request")
+            {
+                var o = e.GetProperty("request"); var sub = o.GetProperty("subtype").GetString(); if (sub == "interrupt") { cts?.Cancel(); continue; }
+                if (sub == "apply_flag_settings") esforco = o.GetProperty("settings").GetProperty("effortLevel").GetString()!; Diz($$$"""{"type":"control_response","response":{"subtype":"success","request_id":{{{e.GetProperty("request_id").GetRawText()}}}}}"""); continue;
+            }
             var blocos = e.GetProperty("message").GetProperty("content").EnumerateArray().Select(b => b.GetProperty("type").GetString() == "image" ? "I" + b.GetProperty("source").GetProperty("data").GetString() : "T" + b.GetProperty("text").GetString()).ToArray(); cts = new(); var ct = cts.Token;
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    var (c, t) = await Chama("pensar", JsonSerializer.Serialize(new { modelo = D("--model") + "-" + D("--effort"), ordens, blocos }), ct);
+                    var (c, t) = await Chama("pensar", JsonSerializer.Serialize(new { modelo = D("--model") + "-" + esforco, ordens, blocos }), ct);
                     if (c != 200) { Diz($$$"""{"type":"assistant","message":{"content":[{"type":"text","text":{{{J(t)}}}}]},"error":"falha"}"""); Diz($$"""{"type":"result","subtype":"success","is_error":true,"result":{{J(t)}}}"""); return; }
                     foreach (var p in Pedacos(t)) { ct.ThrowIfCancellationRequested(); Diz($$$"""{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":{{{J(p)}}} } } }"""); }
                     Diz("""{"type":"result","subtype":"success","is_error":false,"result":"x"}""");
@@ -113,7 +118,7 @@ public sealed partial class Simulador
             else if (!t.StartsWith("T[Snapdive]") && !t.StartsWith("TVocê ")) { volta = 0; usuario = [.. usuario, pedido = t.StartsWith("TUsuário: ") ? t[10..] : t[1..]]; }
         if (imagem.Length == 0) Erros.Enqueue(quem + ": sem tela"); _falas[quem] = (volta, pedido, resultado, usuario); Pedido = pedido; Interlocked.Increment(ref Pensou);
         if (Interlocked.Exchange(ref FalhaDoPrograma, null) is { } f) { await Texto(c, 500, f); return; }
-        var resposta = Pensa(new(pedido, volta, resultado, usuario, imagem)); if (Modelo.StartsWith("gemini")) resposta = System.Text.RegularExpressions.Regex.Replace(resposta, "\"([xy])\":(\\d+)", x => $"\"{x.Groups[1].Value}\":{(int.Parse(x.Groups[2].Value) / 1.6).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");      // o Gemini mede de 0 a 1000 numa tela de 1600
+        var resposta = NaEscala(Pensa(new(pedido, volta, resultado, usuario, imagem)));
         await Task.Delay(PrimeiroMs, _fim.Token); await Texto(c, 200, resposta);
     }
 

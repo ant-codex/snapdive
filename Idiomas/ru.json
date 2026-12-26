@@ -335,5 +335,10 @@
  "Todos": "Все",
  "Escolha um programa aberto e ele só vê e usa esse. Programas de senha ficam sempre escondidos.": "Выберите открытую программу, и он будет видеть и использовать только её. Менеджеры паролей всегда скрыты.",
  "Só vejo e uso: {0}": "Вижу и использую только: {0}",
- "Programas": "Программы"
+ "Programas": "Программы",
+ "Grátis": "Бесплатно",
+ "Os modelos grátis estão cheios agora, ou o limite grátis do dia acabou. Tente mais tarde ou escolha outro no menu.": "Бесплатные модели сейчас перегружены, или дневной бесплатный лимит исчерпан. Попробуйте позже или выберите другую в меню.",
+ "A parte de imagem da NVIDIA está fora do ar agora. A sua chave está certa; use outra conexão por enquanto.": "Сервис изображений NVIDIA сейчас не работает. Ваш ключ верный; пока используйте другое подключение.",
+ "Modelo grátis: limite de 50 pedidos por dia (1.000 se você já comprou US$ 10 em créditos), e quem atende pode guardar a imagem da sua tela. Não use com nada particular.": "Бесплатная модель: 50 запросов в день (1 000, если вы уже покупали кредиты на 10 US$), и провайдер может сохранить изображение вашего экрана. Не используйте с личным.",
+ "Rápido e barato para um clique ou tarefa curta. Em tarefa longa ele se perde: prefira o GPT-6 Luna.": "Быстро и дёшево для клика или короткой задачи. В длинных теряется: лучше GPT-6 Luna."
 }

@@ -50,6 +50,8 @@ Voice always uses the OpenRouter key, even when another model does the thinking.
 
 **Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. Using a plan inside another app is not something Anthropic or Google officially confirm as allowed, so they may limit it. The API key is the safe route.
 
+**Free on OpenRouter:** pick "Free" under OpenRouter in the menu. It tries one free model after another. The limit is 50 requests a day (1,000 if you have ever bought US$ 10 in credits), it is often full, and it only suits short tasks. Whoever answers may keep the image of your screen.
+
 **NVIDIA:** free access logs what it receives, and that includes the image of your screen. Don't use it with anything private.
 
 ## Use

@@ -49,6 +49,14 @@ public static partial class Modelos
             Diz(pediu && !ruim && nada && usou && !c.Chave.IsVisible, $"{id}: pede a chave: {Sim(pediu)}, recusa a errada (\"{porque}\"), guarda a certa e já passa a usar: {Sim(usou)}"); c.Menu.Fechar();
         }
 
+        // NVIDIA com a imagem fora do ar: a chave fica, e a pessoa sabe o motivo; o pedido desiste na hora
+        s.SemImagem = true; var (salva, motivo) = await c.Chave.Conferir!(Servico.Achar("nvidia"), Simulador.SenhaNvidia); m.Cfg.Conexao = "nvidia"; k.Agente.Recomecar(); var relogio = System.Diagnostics.Stopwatch.StartNew(); var cega = await m.Pedir("oi"); double demorou = relogio.Elapsed.TotalSeconds; s.SemImagem = false;
+        Diz(salva && m.Contas.Tem("nvidia") && motivo.Contains("imagem") && cega?.Final == Final.Falhou && cega.Falar.Contains("fora do ar") && demorou < 3, $"NVIDIA sem imagem: chave salva: {Sim(salva)}; \"{motivo}\"; o pedido desiste em {demorou:0.0} s");
+
+        // grátis no OpenRouter: avisa no menu e diz quando está cheio
+        m.Cfg.Conexao = "openrouter"; m.Cfg.Escolher("openrouter", "gratis"); k.Agente.Recomecar(); await Menu(); var avisa = c.Menu.Nota; if (foto != null) Fotografar(c.Menu, foto + "-gratis"); c.Menu.Fechar(); double gg = k.Gasto; bool livre = await Tarefa("de graça"); foreach (int _ in Enumerable.Range(0, 3)) s.Falhas.Enqueue(429); var cheio = await m.Pedir("cheio"); s.Falhas.Clear(); m.Cfg.Escolher("openrouter", "luna");
+        Diz(avisa.Contains("50 pedidos") && livre && k.Gasto == gg && cheio?.Final == Final.Limite && cheio.Falar.Contains("grátis"), $"grátis: avisa o limite, faz a tarefa sem gastar: {Sim(livre)}; cheio: \"{cheio?.Falar}\"{m.ErrosDoSimulador}");
+
         // cada serviço faz a mesma tarefa
         foreach (var id in new[] { "claude", "nvidia" })
         {
