@@ -6,11 +6,14 @@
 
 Fale ou digite, e ele mexe no PC por você: abre programas, clica, escreve, toca música, desenha na tela e explica apontando.
 
-![O Snapdive desenhando um coração na tela com um lápis](docs/screen.png)
+![O Snapdive desenhando um coração na tela com a setinha do mouse](docs/screen.png)
 
 - **Só uma pílula no topo.** Ela abre já ouvindo. Clique nela para digitar.
-- **Desenha como gente.** Um lápis percorre cada linha, uma de cada vez, e pinta no fim.
+- **Desenha como gente.** A setinha do mouse risca cada linha, uma de cada vez, e pinta no fim. Peça uma mudança e ele corrige só aquele desenho.
 - **Responde onde você está olhando.** A mensagem aparece perto do assunto, sem tapar o que importa, e some sozinha.
+- **Tarefas longas.** Compara páginas, vai anotando e guarda tabelas, textos e imagens em `Documentos\Snapdive`.
+- **Acompanha você.** Peça para ele ficar de olho enquanto você usa o PC: ele ensina passo a passo e corrige.
+- **Legenda ao vivo.** Legenda e traduz o que o PC está tocando ou o que o microfone ouve.
 - **Você escolhe o cérebro.** ChatGPT, Claude, OpenRouter ou NVIDIA Nemotron, com a sua conta ou a sua chave.
 - **Dez idiomas.** Inglês, português, espanhol, francês, alemão, italiano, russo, japonês, coreano e chinês. Segue o Windows, e dá para trocar no menu.
 - **Pede antes do que é sério.** Enviar, comprar, apagar e instalar só com o seu sim.
@@ -53,12 +56,14 @@ A voz usa sempre a chave do OpenRouter, mesmo com outro modelo pensando. Sem ela
 | Parar tudo | `Esc` duas vezes, ou diga "para" |
 | Assumir o controle | Mexa no mouse. Ele para na hora |
 | Mudar a pílula de lugar | Arraste |
+| Fechar | Diga "pode descansar", ou feche na barra de tarefas |
 
-Exemplos: "coloca a música do Homem de Ferro", "abre o bloco de notas e escreve uma lista de compras", "me mostra onde muda o papel de parede", "desenha um coração na tela".
+Exemplos: "coloca a música do Homem de Ferro", "abre o bloco de notas e escreve uma lista de compras", "me mostra onde muda o papel de parede", "desenha um coração na tela", "compara o preço com frete nessas lojas e guarda uma tabela", "me ensina a resolver isso e fica de olho", "traduz esse vídeo ao vivo".
 
 ## Privacidade e gasto
 
 - Para trabalhar, ele manda a imagem da sua tela para o serviço que você escolheu. Com a voz ligada, o áudio do microfone vai para o OpenRouter. Nada passa por servidor nosso.
+- Enquanto acompanha você, ele continua mandando imagens da tela. Com a legenda ouvindo o PC, o som do PC vai para o OpenRouter. Os dois param quando você pede.
 - As chaves ficam em `%USERPROFILE%\.snapdive`, cifradas pela sua conta do Windows.
 - Há limite de gasto por dia e por mês em **Mais opções**. A voz desliga sozinha após 3 minutos sem uso.
 - O gasto do Claude é calculado pela tabela de preços. O do ChatGPT e o da NVIDIA não aparecem.
@@ -68,6 +73,8 @@ Exemplos: "coloca a música do Homem de Ferro", "abre o bloco de notas e escreve
 - Só enxerga e clica no monitor principal.
 - Não controla programas abertos como administrador.
 - As respostas faladas usam as vozes instaladas no Windows. Sem voz para a sua língua, a resposta fica só na tela.
+- Contar movimentos na câmera (como agachamentos) é experimental: no nosso teste ele contou 3 de 4.
+- A legenda ao vivo precisa da chave do OpenRouter.
 - Pode errar. Fique por perto quando o assunto for importante.
 
 ## Mexer no código
@@ -84,7 +91,7 @@ Os testes rodam contra um simulador local dos quatro serviços e não gastam nad
 .\bin\Release\net10.0-windows\Snapdive.exe --autoteste-modelos resultado.txt --grupo linguas
 ```
 
-Outros grupos: `lapis`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`.
+Outros grupos: `risco`, `escritos`, `folego`, `acompanha`, `legenda`, `presenca`, `conexoes`, `texto`, `balao`, `abrir`, `voz`, `escuta`, `trava`, `gasto`.
 
 ## Licença
 
