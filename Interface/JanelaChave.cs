@@ -17,7 +17,7 @@ public sealed class JanelaChave : JanelaFlutuante
     readonly TextBlock _aviso = new() { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, MinHeight = 34, Margin = new(0, 8, 0, 8), Foreground = Tema.Pincel(Tema.Fraco) };
     readonly Button _salvar = Tema.Botao(Tr("Salvar"), true), _pegar = Tema.Botao(Tr("Pegar uma chave"), false), _apagar = Tema.Botao(Tr("Apagar"), false);
     static string Padrao => Tr("Ela fica só neste PC, cifrada pela sua conta do Windows.");
-    Servico _servico = Servico.Todos[2];
+    Servico _servico = Servico.Achar("openrouter");
 
     /// <summary>Confere e guarda. Devolve o que dizer, e se deu certo.</summary>
     public Func<Servico, string, Task<(bool Ok, string Texto)>>? Conferir { get; set; }

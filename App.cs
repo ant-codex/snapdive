@@ -15,6 +15,7 @@ public static class App
     {
         string? Depois(string nome) { int i = Array.IndexOf(args, nome); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         if (int.TryParse(Depois("--depois"), out int anterior)) try { using var p = System.Diagnostics.Process.GetProcessById(anterior); p.WaitForExit(8000); } catch (ArgumentException) { }   // reabrindo em outra língua
+        if (args is ["--falso", var qual, var porta, .. var resto]) return ProgramaFalso.Rodar(qual, int.Parse(porta), resto);      // imita os programas oficiais nos testes
         Idioma.Usar(Depois("--idioma") ?? "pt");                                           // os testes conferem os textos em português
         if (Depois("--autoteste") is { } motor) return Bancada(motor);
         if (args.Contains("--bancada")) return Bancada(null);
@@ -22,8 +23,8 @@ public static class App
         if (Depois("--autoteste-modelos") is { } modelos) return Testes.Modelos.Rodar(modelos, Depois("--grupo"), Depois("--foto"));
 
         if (Depois("--icone") is { } icone) { Marca.Gravar(icone); return 0; }
-        if (Depois("--casos") is { } casos) return Testes.Modelos.Casos(casos, Depois("--quais") ?? "letreiro", Depois("--foto"), Depois("--teto"));
-        if (Depois("--real") is { } real) return Testes.Modelos.Real(real, Depois("--frase") ?? "Desenha um carro na tela", Depois("--foto"), Depois("--teto"));
+        if (Depois("--casos") is { } casos) return Testes.Modelos.Casos(casos, Depois("--quais") ?? "letreiro", Depois("--foto"), Depois("--teto"), Depois("--conexao"), Depois("--modelo"));
+        if (Depois("--real") is { } real) return Testes.Modelos.Real(real, Depois("--frase") ?? "Desenha um carro na tela", Depois("--foto"), Depois("--teto"), Depois("--conexao"), Depois("--modelo"));
         if (Depois("--diagnostico-voz") is { } diagnostico) return Testes.Modelos.Diagnosticar(diagnostico, Depois("--so"));
         if (Depois("--escutar") is { } escuta) return Testes.Modelos.Escutar(escuta, Depois("--so") ?? "duplex", Depois("--frase") ?? "Clica no círculo verde.");
         if (Depois("--pedidos") is { } pedidos) return Testes.Modelos.Pedidos(pedidos, Depois("--teto"));

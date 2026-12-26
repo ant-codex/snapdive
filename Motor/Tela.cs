@@ -17,6 +17,12 @@ public sealed record Quadro(int Largura, int Altura, int Passo, byte[] Bgra)
         return m.ToArray();
     }
 
+    /// <summary>A imagem completada com cinza, embaixo ou ao lado, até ficar quadrada.</summary>
+    public Quadro Quadrado()
+    {
+        int n = Math.Max(Largura, Altura), passo = n * 4; var b = new byte[passo * n]; Array.Fill(b, (byte)96); for (int y = 0; y < Altura; y++) Buffer.BlockCopy(Bgra, y * Passo, b, y * passo, Largura * 4); return new(n, n, passo, b);
+    }
+
     const int Cx = 64, Cy = 36;
     /// <summary>A tela, ou uma parte dela, em 64x36 pontos de luz. Inteira, vai sem a faixa da barra de tarefas, onde o relógio sempre muda.</summary>
     public byte[] Resumo(Area? parte = null)

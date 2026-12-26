@@ -24,7 +24,9 @@ public sealed class JanelaMenu : JanelaFlutuante
     readonly Button _botaoNota = Ligacao(""); readonly CheckBox _voz = Tema.Interruptor(Tr("Abrir já ouvindo"));
     readonly TextBox _jeito = Tema.Campo(new TextBox { MaxLength = Config.MaxPersonalidade, AcceptsReturn = false, TextWrapping = TextWrapping.Wrap });
     readonly DispatcherTimer _salvar = new() { Interval = TimeSpan.FromMilliseconds(700) };
-    readonly ScrollViewer _rolagem = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+    readonly ScrollViewer _rolagem = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Focusable = false };      // só rola, com a rodinha, em tela pequena
+    /// <summary>Quanto do menu ficou para fora da altura da tela.</summary>
+    public double Sobra => _rolagem.ScrollableHeight;
     bool _enchendo; long _fechou;
 
     internal Func<EstadoMenu>? Ler { get; set; }
@@ -39,7 +41,7 @@ public sealed class JanelaMenu : JanelaFlutuante
     internal IEnumerable<RadioButton> Modelos => _modelos.Children.OfType<RadioButton>();
 
     static TextBlock Texto(double t, Color c) => new() { FontSize = t, Foreground = Tema.Pincel(c), TextWrapping = TextWrapping.Wrap };
-    static TextBlock Titulo(string t) { var b = Texto(12, Tema.Fraco); b.Text = t; b.FontWeight = FontWeights.SemiBold; b.Margin = new(2, 14, 0, 6); return b; }
+    static TextBlock Titulo(string t) { var b = Texto(12, Tema.Fraco); b.Text = t; b.FontWeight = FontWeights.SemiBold; b.Margin = new(2, 10, 0, 4); return b; }
     static Button Ligacao(string t) { var b = Tema.Botao(t, false); b.Background = Brushes.Transparent; b.Foreground = Tema.Pincel(Tema.Claro); b.FontSize = 12; b.MinHeight = 22; b.Padding = new(6, 1, 6, 2); b.HorizontalAlignment = HorizontalAlignment.Left; return b; }
 
     public JanelaMenu() : base(false)
@@ -50,7 +52,7 @@ public sealed class JanelaMenu : JanelaFlutuante
 
         _nota.Margin = new(2, 2, 0, 0); _botaoNota.Margin = new(-4, 2, 0, 0); _botaoNota.Click += (_, _) => TocouNota?.Invoke(); _notaVoz.Margin = new(2, 4, 0, 0);
         _voz.Click += (_, _) => { MudouVoz?.Invoke(_voz.IsChecked == true); Atualizar(); };
-        _jeito.Height = 62; _jeito.Padding = new(9, 6, 9, 6); _jeito.VerticalContentAlignment = VerticalAlignment.Top; AutomationProperties.SetName(_jeito, Tr("Personalidade"));
+        _jeito.Height = 48; _jeito.Padding = new(9, 6, 9, 6); _jeito.VerticalContentAlignment = VerticalAlignment.Top; AutomationProperties.SetName(_jeito, Tr("Personalidade"));
         _convite.Text = Tr("Ex.: mais zoeiro, me chama de chefe, fala pouco"); _convite.IsHitTestVisible = false; _convite.Margin = new(12, 8, 10, 0);
         _jeito.TextChanged += (_, _) => { _convite.Visibility = _jeito.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; if (!_enchendo) { _salvar.Stop(); _salvar.Start(); } };
         _salvar.Tick += (_, _) => Gravar();
@@ -76,9 +78,9 @@ public sealed class JanelaMenu : JanelaFlutuante
     Grid Linha(Opcao o, bool atual)
     {
         var nome = Texto(Tema.Letra, Tema.Texto); nome.Text = o.Nome; nome.FontWeight = FontWeights.Medium; var curto = Texto(11.5, Tema.Fraco); curto.Text = o.Pronta ? Tr("Conectado") : o.Curto;
-        var r = Tema.Linha(new StackPanel { Margin = new(0, 1, 0, 1), Children = { nome, curto } }, "conexao"); r.IsChecked = atual; r.Tag = o.Id; AutomationProperties.SetName(r, Tr("Conexão: {0}, {1}", o.Nome, curto.Text)); r.Click += (_, _) => { EscolheuConexao?.Invoke(o.Id); Atualizar(); };
+        var r = Tema.Linha(new StackPanel { Margin = new(0, -2, 0, -2), Children = { nome, curto } }, "conexao"); r.IsChecked = atual; r.Tag = o.Id; AutomationProperties.SetName(r, Tr("Conexão: {0}, {1}", o.Nome, curto.Text)); r.Click += (_, _) => { EscolheuConexao?.Invoke(o.Id); Atualizar(); };
         var b = Ligacao(o.Pronta ? Tr("Trocar") : o.Id == "chatgpt" ? Tr("Continuar com ChatGPT") : Tr("Conectar")); b.HorizontalAlignment = HorizontalAlignment.Right; b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new(0, 0, 6, 0); b.Tag = o.Id; AutomationProperties.SetName(b, o.Pronta || o.Id != "chatgpt" ? $"{b.Content} {o.Nome}" : $"{b.Content}"); b.Click += (_, _) => TrocouAcesso?.Invoke(o.Id);
-        return new Grid { Margin = new(0, 0, 0, 3), Children = { r, b } };
+        return new Grid { Margin = new(0, 0, 0, 1), Children = { r, b } };
     }
 
     public void Atualizar()

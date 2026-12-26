@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "今回は管理者ではありません。Windows で許可されませんでした。",
  "O Windows não abriu: {0}": "Windows で開けませんでした: {0}",
  "Posso rodar este comando como administrador?": "このコマンドを管理者として実行してもいい?",
- "Cancelar": "キャンセル"
+ "Cancelar": "キャンセル",
+ "Com a sua conta Google": "Google アカウントで",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "公式の Claude Code をあなたのプランで使います。Anthropic は他のアプリでのプラン利用を認めておらず、アカウントが制限されることがあります。認められている方法はキーです。",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "Google の公式プログラムをあなたのプランで使います。他のアプリでの利用を Google が認めるかは未確認で、プランの上限が適用されます。",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "公式プログラムがありません: {0}。メニューから接続し直してください。",
+ "Não consegui abrir o programa oficial: {0}.": "公式プログラムを開けませんでした: {0}。",
+ "O programa oficial fechou no meio: {0}.": "公式プログラムが途中で終了しました: {0}。",
+ "O programa oficial não respondeu: {0}.": "公式プログラムが応答しませんでした: {0}。",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0} に再ログインが必要です。メニューを開いてください。",
+ "O limite do seu plano acabou por agora: {0}.": "プランの上限に達しました: {0}。",
+ "Instale o programa oficial e toque em Conectar de novo": "公式プログラムを入れてから、もう一度「接続」を押してください",
+ "{0} conectado": "{0} に接続しました",
+ "A entrada não terminou. Tente de novo pelo menu.": "ログインが完了しませんでした。メニューからもう一度お試しください。"
 }

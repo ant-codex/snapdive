@@ -25,6 +25,19 @@ public sealed record Receita(string Id, string Rotulo, string Modelo, string Esf
             new("opus", "Opus 5.6 (mais capaz)", "claude-opus-5-6", "low", null, 0.03),
             new("haiku", "Haiku 5.5 (barato)", "claude-haiku-5-5", "low", null, 0.002),
         ],
+        ["claude-conta"] =
+        [
+            new("sonnet", "Sonnet (equilibrado)", "sonnet", "low", null, 0),
+            new("opus", "Opus (mais capaz)", "opus", "low", null, 0),
+            new("haiku", "Haiku (gasta menos do plano)", "haiku", "low", null, 0),
+        ],
+        ["antigravity"] =
+        [
+            new("hydrogen", "Gemini Hydrogen (rápido)", "gemini-4-hydrogen", "low", null, 0),      // o mais rápido na medição de 26/12/2026
+            new("neon", "Gemini Neon", "gemini-4-neon", "low", null, 0),
+            new("sonnet", "Claude Sonnet 5.5", "claude-sonnet-5-5", "low", null, 0),
+            new("opus", "Claude Opus 5.5", "claude-opus-5-5", "low", null, 0),
+        ],
         ["nvidia"] =
         [
             new("super", "Nemotron 3.5 Super VL", "nvidia/nemotron-3.5-super-vl-120b-a12b", "none", null, 0),
@@ -159,7 +172,13 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
     /// <summary>Trata um evento do fluxo.</summary>
     protected abstract void Evento(Receita r, JsonElement e, Leitura l);
 
-    async Task<Decisao> Uma(Receita receita, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)
+    /// <summary>As coordenadas dele vão de 0 a 1000 numa imagem quadrada, em vez de pixels.</summary>
+    public virtual bool Mil => false;
+    protected const string EmPixels = "As coordenadas são pixels dessa imagem";
+    /// <summary>Vale começar a pensar com a frase ainda pela metade.</summary>
+    public virtual bool Adianta => true;
+
+    protected virtual async Task<Decisao> Uma(Receita receita, IReadOnlyList<string> itens, Action<string> aoNome, Action<string> aoAcao, CancellationToken ct)
     {
         using var reserva = receita.Palpite == 0 ? null : caixa.Reservar(rede.Servico.Id + receita.Id, receita.Palpite);   // sem fechar (cancelada, cortada), vale o custo provável
         HttpResponseMessage r;

@@ -12,7 +12,7 @@ public static partial class Modelos
 {
     /// <summary>Pedidos de verdade ao cérebro escolhido, sobre uma tela lisa: nada seu aparece na imagem. Guarda o que ficou desenhado.</summary>
     /// <param name="pedidos">Separados por |. Os desenhos saem da tela antes do próximo.</param>
-    public static int Real(string arquivo, string pedidos, string? foto, string? teto)
+    public static int Real(string arquivo, string pedidos, string? foto, string? teto, string? conexao = null, string? modelo = null)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; var b = new StringBuilder(); var pasta = Directory.CreateTempSubdirectory("snapdive-real-"); int falhas = 0;
         app.Startup += async (_, _) =>
@@ -20,7 +20,7 @@ public static partial class Modelos
             try
             {
                 var casa = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".snapdive"); double max = double.Parse(teto ?? "0.05", System.Globalization.CultureInfo.InvariantCulture);
-                var cfg = Config.Abrir(Path.Combine(pasta.FullName, "config.json")); cfg.Atalho = "Ctrl+Alt+Shift+F9"; cfg.AbrirOuvindo = false;
+                var cfg = Config.Abrir(Path.Combine(pasta.FullName, "config.json")); cfg.Atalho = "Ctrl+Alt+Shift+F9"; cfg.AbrirOuvindo = false; if (conexao != null) { cfg.Conexao = conexao; if (modelo != null) cfg.Escolher(conexao, modelo); }
                 var caixa = new Caixa(Path.Combine(casa, "gasto.json"), cfg); cfg.LimiteDia = caixa.Hoje + max; cfg.LimiteMes = 1000;
                 var painel = new Window { Title = "Teste real", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, WindowState = WindowState.Maximized, Topmost = true, Background = new SolidColorBrush(Color.FromRgb(214, 226, 236)) }; painel.Show(); await Task.Delay(500);
                 using var c = new Cabine(cfg); using var contas = new Contas(casa); using var k = new Central(c, cfg, contas, caixa, Path.Combine(pasta.FullName, "som")); c.Barra.Mostrar(cfg); int n = 0;

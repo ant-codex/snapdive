@@ -29,6 +29,7 @@ public sealed partial class Simulador
     async Task<bool> Outros(HttpListenerContext c)
     {
         var p = c.Request.Url!.AbsolutePath; string auth = c.Request.Headers["Authorization"] ?? "";
+        if (p.StartsWith("/programa/")) { await DoPrograma(c, p[10..]); return true; }
         if (p.StartsWith("/entrada/")) { await Entrada(c, p[8..]); return true; }
         if (p.StartsWith("/claude/"))
         {

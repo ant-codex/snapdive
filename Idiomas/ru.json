@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "На этот раз без прав администратора: вы не подтвердили запрос Windows.",
  "O Windows não abriu: {0}": "Windows не открыл: {0}",
  "Posso rodar este comando como administrador?": "Выполнить эту команду от имени администратора?",
- "Cancelar": "Отмена"
+ "Cancelar": "Отмена",
+ "Com a sua conta Google": "С вашим аккаунтом Google",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "Использует официальную программу Claude Code с вашим тарифом. Anthropic не разрешает это другим приложениям и может ограничить аккаунт. Разрешённый путь — ключ.",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "Использует официальную программу Google с вашим тарифом. Google не подтвердил, что разрешает это в других приложениях; действует лимит тарифа.",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "Нет официальной программы: {0}. Подключите заново в меню.",
+ "Não consegui abrir o programa oficial: {0}.": "Не удалось открыть официальную программу: {0}.",
+ "O programa oficial fechou no meio: {0}.": "Официальная программа закрылась на полпути: {0}.",
+ "O programa oficial não respondeu: {0}.": "Официальная программа не ответила: {0}.",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0} просит войти снова. Откройте меню.",
+ "O limite do seu plano acabou por agora: {0}.": "Лимит вашего тарифа пока исчерпан: {0}.",
+ "Instale o programa oficial e toque em Conectar de novo": "Установите официальную программу и снова нажмите «Подключить»",
+ "{0} conectado": "{0} подключён",
+ "A entrada não terminou. Tente de novo pelo menu.": "Вход не завершён. Попробуйте снова через меню."
 }

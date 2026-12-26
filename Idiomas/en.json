@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "Not running as administrator this time: Windows didn’t get your yes.",
  "O Windows não abriu: {0}": "Windows didn’t open: {0}",
  "Posso rodar este comando como administrador?": "Can I run this command as administrator?",
- "Cancelar": "Cancel"
+ "Cancelar": "Cancel",
+ "Com a sua conta Google": "With your Google account",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "Uses the official Claude Code program with your plan. Anthropic doesn’t allow other apps to use the plan and may limit the account. The approved way is the key.",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "Uses Google’s official program with your plan. Google hasn’t confirmed it allows this in other apps, and your plan’s limit applies.",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "The official program is missing: {0}. Connect again from the menu.",
+ "Não consegui abrir o programa oficial: {0}.": "Couldn’t open the official program: {0}.",
+ "O programa oficial fechou no meio: {0}.": "The official program closed midway: {0}.",
+ "O programa oficial não respondeu: {0}.": "The official program didn’t respond: {0}.",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0} asked you to sign in again. Open the menu.",
+ "O limite do seu plano acabou por agora: {0}.": "Your plan’s limit is used up for now: {0}.",
+ "Instale o programa oficial e toque em Conectar de novo": "Install the official program, then press Connect again",
+ "{0} conectado": "{0} connected",
+ "A entrada não terminou. Tente de novo pelo menu.": "Sign-in didn’t finish. Try again from the menu."
 }

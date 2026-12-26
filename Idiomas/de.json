@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "Diesmal ohne Administrator: In Windows fehlte dein Ja.",
  "O Windows não abriu: {0}": "Windows hat nicht geöffnet: {0}",
  "Posso rodar este comando como administrador?": "Darf ich diesen Befehl als Administrator ausführen?",
- "Cancelar": "Abbrechen"
+ "Cancelar": "Abbrechen",
+ "Com a sua conta Google": "Mit deinem Google-Konto",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "Nutzt das offizielle Programm Claude Code mit deinem Abo. Anthropic erlaubt das anderen Apps nicht und kann das Konto einschränken. Der erlaubte Weg ist der Schlüssel.",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "Nutzt das offizielle Google-Programm mit deinem Abo. Google hat nicht bestätigt, dass das in anderen Apps erlaubt ist, und es gilt das Limit deines Abos.",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "Das offizielle Programm fehlt: {0}. Verbinde es im Menü neu.",
+ "Não consegui abrir o programa oficial: {0}.": "Das offizielle Programm ließ sich nicht öffnen: {0}.",
+ "O programa oficial fechou no meio: {0}.": "Das offizielle Programm wurde mittendrin beendet: {0}.",
+ "O programa oficial não respondeu: {0}.": "Das offizielle Programm hat nicht geantwortet: {0}.",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0} verlangt eine neue Anmeldung. Öffne das Menü.",
+ "O limite do seu plano acabou por agora: {0}.": "Das Limit deines Abos ist vorerst erreicht: {0}.",
+ "Instale o programa oficial e toque em Conectar de novo": "Installiere das offizielle Programm und tippe erneut auf Verbinden",
+ "{0} conectado": "{0} verbunden",
+ "A entrada não terminou. Tente de novo pelo menu.": "Die Anmeldung wurde nicht abgeschlossen. Versuche es im Menü erneut."
 }

@@ -79,7 +79,14 @@ public sealed class Central : IDisposable
     void Aquecer()
     {
         _ = Task.Run(() => { try { _olho.Olhar(0, CancellationToken.None).Jpeg(72); } catch (Exception e) when (e is InvalidOperationException or NotSupportedException) { } });
-        if (_contas.TemVoz) _contas.Voz.Aquecer(); if (_config.Conexao != "openrouter" && _contas.Tem(_config.Conexao)) _contas.Rede(_config.Conexao).Aquecer();
+        if (_contas.TemVoz) _contas.Voz.Aquecer(); if (_config.Conexao != "openrouter" && _contas.Tem(_config.Conexao)) Esquentar(_config.Conexao, true);
+    }
+    /// <summary>Deixa a conexão aberta. No programa oficial, confere a conta e já abre a conversa.</summary>
+    async void Esquentar(string id, bool conferir = false)
+    {
+        if (_contas.Programa(id) is not { } p) { _contas.Rede(id).Aquecer(); return; }
+        try { if (conferir && !await Task.Run(() => p.Conferir(CancellationToken.None))) { _c.Barra.Recado(Tr("{0} pediu para entrar de novo. Abra o menu.", p.Servico.Nome)); return; } } catch (Exception e) when (e is FalhaModelo or IOException or UnauthorizedAccessException) { return; }
+        if (_config.Conexao == id && _contas.Cerebro(_config, _caixa) is CerebroPrograma c) await Task.Run(c.Aquecer);
     }
 
     /// <summary>Passa para o registro o que a voz gastou desde a última conta. O valor informado pelo OpenRouter corrige a estimativa.</summary>
@@ -177,7 +184,7 @@ public sealed class Central : IDisposable
     void Usar(string id, bool mostrar = true)
     {
         if (_config.Conexao != id) { _config.Conexao = id; Agente.Recomecar(); _c.Guardar(); }
-        _contas.Rede(id).Aquecer(); if (id == "chatgpt") _ = Plano(); if (mostrar) _c.Menu.Abrir(_c.Barra.Area);
+        Esquentar(id); if (id == "chatgpt") _ = Plano(); if (mostrar) _c.Menu.Abrir(_c.Barra.Area);
     }
 
     async Task Plano()
@@ -186,10 +193,25 @@ public sealed class Central : IDisposable
         catch (Exception e) when (e is FalhaModelo or HttpRequestException or IOException) { if (_config.Conexao == "chatgpt") _c.Barra.Recado(e is FalhaModelo ? e.Message : Tr("Não consegui ver os modelos do seu plano.")); }
     }
 
+    /// <summary>Claude e Antigravity: o login é do programa oficial, na página dele. Se a pessoa já entrou por lá, só passa a usar.</summary>
+    async Task EntrarNoPrograma(Programa p)
+    {
+        var s = p.Servico; _entrando?.Cancel(); var cts = _entrando = new(TimeSpan.FromMinutes(5));
+        try
+        {
+            if (!p.Instalado) { _c.Barra.Recado(Tr("Instale o programa oficial e toque em Conectar de novo")); Elevacao.Comum(s.PaginaDaChave); return; }
+            if (!p.Dentro && await Task.Run(() => p.Conferir(cts.Token))) { _c.Barra.Recado(Tr("{0} conectado", s.Nome)); Usar(s.Id); return; }
+            _c.Barra.Recado(Tr("Termine de entrar no navegador")); bool foi = await Task.Run(() => p.Entrar(cts.Token)); if (_entrando != cts) return;
+            _c.Barra.Recado(foi ? Tr("{0} conectado", s.Nome) : Tr("A entrada não terminou. Tente de novo pelo menu.")); if (foi) Usar(s.Id);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) when (e is FalhaModelo or InvalidOperationException or IOException or UnauthorizedAccessException) { if (_entrando == cts) _c.Barra.Recado(e is FalhaModelo or InvalidOperationException ? e.Message : Tr("Não consegui abrir o programa oficial: {0}.", s.Nome)); }
+    }
+
     /// <summary>Pede a chave ou, no ChatGPT, abre a entrada oficial no navegador.</summary>
     async void Conectar(string id)
     {
-        _c.Menu.Fechar(); if (id != "chatgpt") { PedirChave(id); return; }
+        _c.Menu.Fechar(); if (_contas.Programa(id) is { } p) { await EntrarNoPrograma(p); return; } if (id != "chatgpt") { PedirChave(id); return; }
         _entrando?.Cancel(); var cts = _entrando = new(TimeSpan.FromMinutes(5));
         if (_contas.ChatGPT.Dentro) { await _contas.SairDoChatGPT(); _c.Barra.Recado(Tr("Saí da conta. Entre com a outra no navegador.")); } else _c.Barra.Recado(Tr("Termine de entrar no navegador"));
         try { await _contas.ChatGPT.Entrar(cts.Token); if (_entrando == cts) { _c.Barra.Recado(Tr("ChatGPT conectado")); Usar(id); } }

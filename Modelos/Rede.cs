@@ -58,12 +58,18 @@ public sealed record Servico(string Id, string Nome, string Curto, string Endere
     public static readonly Servico[] Todos =
     [
         new("chatgpt", "ChatGPT", TrDepois("Com a sua conta"), "https://api.openai.com/", "", ""),
-        new("claude", "Claude", TrDepois("Chave da Anthropic"), "https://api.anthropic.com/", "https://platform.claude.com/settings/keys", "sk-ant-"),
+        new("claude-conta", "Claude", TrDepois("Com a sua conta"), "https://claude.ai/", "https://code.claude.com/docs/en/overview", "",
+            TrDepois("Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.")) { Conta = true },
+        new("antigravity", "Antigravity", TrDepois("Com a sua conta Google"), "https://antigravity.google/", "https://antigravity.google/", "",
+            TrDepois("Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.")) { Conta = true },
+        new("claude", "Claude API", TrDepois("Chave da Anthropic"), "https://api.anthropic.com/", "https://platform.claude.com/settings/keys", "sk-ant-"),
         new("openrouter", "OpenRouter", TrDepois("Uma chave, com voz"), "https://openrouter.ai/api/", "https://openrouter.ai/settings/keys", "sk-or-"),
         new("nvidia", "NVIDIA Nemotron", TrDepois("Chave grátis da NVIDIA"), "https://integrate.api.nvidia.com/", "https://build.nvidia.com/settings/api-keys", "nvapi-",
             TrDepois("A NVIDIA registra o que recebe no acesso grátis, e isso inclui a imagem da sua tela. Não use com nada particular.")),
     ];
-    public static Servico Achar(string id) => Todos.FirstOrDefault(s => s.Id == id) ?? Todos[2];
+    public static Servico Achar(string id) => Todos.FirstOrDefault(s => s.Id == id) ?? Todos.First(s => s.Id == "openrouter");
+    /// <summary>Entra com a conta da pessoa pelo programa oficial, em vez de uma chave. "PaginaDaChave" é onde se baixa o programa.</summary>
+    public bool Conta { get; init; }
 }
 
 /// <summary>Conversa HTTP com um serviço, com a credencial dele.</summary>

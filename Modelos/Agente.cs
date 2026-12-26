@@ -63,8 +63,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     // ---------- pedidos ----------
 
     /// <summary>Começa a pensar num pedido que talvez venha. Nada é executado até Cumprir receber o mesmo texto.</summary>
-    public void Adiantar(string pedido)
+    public void Adiantar(string pedido, bool certo = false)
     {
+        if (!certo && !cerebro().Adianta) return;
         if (Ocupado || _ensaio?.Pedido == pedido) return;
         Esquecer();
         _ensaio = Pensar(pedido, [.. _historico, new(Cerebro.Fala(pedido))]);
@@ -72,7 +73,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     /// <summary>Avalia o que o microfone ouviu sem tocar em nada: falso se não era com o Snapdive. A decisão já pronta fica para o Cumprir usar.</summary>
     public async Task<bool> Vale(string pedido)
     {
-        Adiantar(pedido);
+        Adiantar(pedido, true);
         if (_ensaio is not { } r || r.Pedido != pedido) return true;
         await Task.WhenAny(r.Decisao, r.Agiu.Task);
         if (r.Agiu.Task.IsCompleted) return true;
@@ -283,8 +284,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             {
                 var limpa = olho.Olhar(olhos == null ? 700 : 0, ct); var folha = olhos?.Olhou(); r.Resumo = limpa.Resumo(); var q = cabine.ComDesenhos(limpa);
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
-                r.Ponto = new(w, h, q.Largura, q.Altura);
-                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(e)}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", q.Jpeg(72, e)), true);
+                r.Ponto = new(w, h, q.Largura, q.Altura); var vista = q; var tamanho = $", {w}x{h}"; double lido = e;
+                if (quem.Mil) { double u = 1000.0 / Math.Max(q.Largura, q.Altura); r.Ponto = new(q.Largura * u, q.Altura * u, q.Largura, q.Altura); vista = q.Quadrado(); lido = u; tamanho = $": x de 0 a {q.Largura * u:0}, y de 0 a {q.Altura * u:0}. O cinza que completa o quadrado não é tela"; }
+                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(lido)}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, e)), true);
                 if (folha is { } fo) itens.Add(new(Cerebro.Tela($"[Snapdive] Folha com {fo.Fotos} fotos seguidas {(olhos!.Vigilia.Onde == null ? "da tela" : "da parte que você acompanha")}, em {fo.Segundos.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s, da esquerda para a direita e de cima para baixo. A primeira repete a última da folha anterior. Não use para coordenadas.", fo.Folha.Jpeg(70)), true));
                 return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
             }

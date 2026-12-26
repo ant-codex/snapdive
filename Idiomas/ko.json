@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "이번에는 관리자가 아닙니다. Windows에서 허용하지 않았습니다.",
  "O Windows não abriu: {0}": "Windows에서 열지 못했습니다: {0}",
  "Posso rodar este comando como administrador?": "이 명령을 관리자로 실행해도 될까요?",
- "Cancelar": "취소"
+ "Cancelar": "취소",
+ "Com a sua conta Google": "Google 계정으로",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "공식 Claude Code 프로그램을 내 요금제로 사용합니다. Anthropic은 다른 앱의 요금제 사용을 허용하지 않으며 계정을 제한할 수 있습니다. 허용된 방법은 키입니다.",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "Google 공식 프로그램을 내 요금제로 사용합니다. 다른 앱에서의 사용을 Google이 허용하는지는 확인되지 않았고, 요금제 한도가 적용됩니다.",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "공식 프로그램이 없습니다: {0}. 메뉴에서 다시 연결하세요.",
+ "Não consegui abrir o programa oficial: {0}.": "공식 프로그램을 열지 못했습니다: {0}.",
+ "O programa oficial fechou no meio: {0}.": "공식 프로그램이 도중에 종료됐습니다: {0}.",
+ "O programa oficial não respondeu: {0}.": "공식 프로그램이 응답하지 않았습니다: {0}.",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0}에 다시 로그인해야 합니다. 메뉴를 여세요.",
+ "O limite do seu plano acabou por agora: {0}.": "요금제 한도를 모두 썼습니다: {0}.",
+ "Instale o programa oficial e toque em Conectar de novo": "공식 프로그램을 설치한 뒤 연결을 다시 누르세요",
+ "{0} conectado": "{0} 연결됨",
+ "A entrada não terminou. Tente de novo pelo menu.": "로그인이 끝나지 않았습니다. 메뉴에서 다시 시도하세요."
 }

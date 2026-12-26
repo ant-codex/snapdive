@@ -35,7 +35,7 @@ public static partial class Modelos
 
         // menu
         Tocar(c.Barra.Mais); await Task.Delay(200); var am = new Rect(c.Menu.Left + Tema.Folga, c.Menu.Top + Tema.Folga, c.Menu.ActualWidth - 2 * Tema.Folga, c.Menu.ActualHeight - 2 * Tema.Folga);
-        Diz(c.Menu.IsVisible && c.Menu.Protegida && am.Top >= c.Barra.Area.Bottom && am.Bottom <= SystemParameters.WorkArea.Bottom && c.Menu.Conexoes.Count() == 4 && Linha("openrouter").IsChecked == true && c.Menu.Modelos.Count() == Receita.Todas["openrouter"].Length, $"\"…\" abre o menu embaixo da pílula: {am.Width:F0}x{am.Height:F0}, {c.Menu.Conexoes.Count()} conexões, {c.Menu.Modelos.Count()} modelos, fora das capturas: {Sim(c.Menu.Protegida)}");
+        Diz(c.Menu.IsVisible && c.Menu.Protegida && am.Top >= c.Barra.Area.Bottom && am.Bottom <= SystemParameters.WorkArea.Bottom && c.Menu.Conexoes.Count() == 6 && Linha("openrouter").IsChecked == true && c.Menu.Modelos.Count() == Receita.Todas["openrouter"].Length, $"\"…\" abre o menu embaixo da pílula: {am.Width:F0}x{am.Height:F0}, {c.Menu.Conexoes.Count()} conexões, {c.Menu.Modelos.Count()} modelos, fora das capturas: {Sim(c.Menu.Protegida)}");
         if (foto != null) { Fotografar(c.Menu, foto + "-menu"); }
         p.Activate(); await Task.Delay(150); bool fechou = !c.Menu.IsVisible; await Menu(); var meio = new Pt((int)((am.Left + 40) * c.Barra.Escala), (int)((am.Top + 60) * c.Barra.Escala)); var proibido = await c.Executar("Menu", [[new Clique(meio)]]);
         Diz(fechou && proibido == Interface.Fim.Bloqueado, $"clicar fora fecha o menu: {Sim(fechou)}; o agente não consegue clicar nele: {proibido}");

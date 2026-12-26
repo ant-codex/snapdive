@@ -72,6 +72,9 @@ public static class Acoes
         },"required":["tarefa","acoes","situacao","falar"]}
         """.ReplaceLineEndings("").Replace("UNIDADE", unidade);
 
+    /// <summary>O mesmo, para o modelo que mede de 0 a 1000.</summary>
+    public static string EsquemaEmMil => Esquema("De 0 a 1000 na imagem").Replace("em pixels da imagem", "de 0 a 1000").Replace("altura da letra em pixels. Normal 72, bem grande 140", "altura da letra. Normal 45, bem grande 90").Replace("largura da linha em pixels, normal 4", "largura da linha, normal 2.5");
+
     static readonly Dictionary<string, ushort> Mapa = new(StringComparer.OrdinalIgnoreCase)
     {
         ["ctrl"] = 17, ["control"] = 17, ["alt"] = 18, ["shift"] = 16, ["win"] = 91, ["windows"] = 91, ["enter"] = 13, ["return"] = 13, ["esc"] = 27, ["escape"] = 27,

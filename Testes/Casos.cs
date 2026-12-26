@@ -15,7 +15,7 @@ namespace Snapdive.Testes;
 public static partial class Modelos
 {
     /// <summary>Casos de uso com o cérebro de verdade, sobre páginas falsas numa janela que cobre a tela: nada seu aparece. Nunca passa do limite do dia que você escolheu.</summary>
-    public static int Casos(string arquivo, string quais, string? foto, string? teto)
+    public static int Casos(string arquivo, string quais, string? foto, string? teto, string? conexao = null, string? modelo = null)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; var b = new StringBuilder(); var pasta = Directory.CreateTempSubdirectory("snapdive-casos-"); int falhas = 0; var raiz = Guarda.Raiz; Guarda.Raiz = Path.Combine(pasta.FullName, "guardados");
         app.Startup += async (_, _) =>
@@ -23,12 +23,12 @@ public static partial class Modelos
             try
             {
                 var casa = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".snapdive"); double max = double.Parse(teto ?? "0.03", System.Globalization.CultureInfo.InvariantCulture); var sua = Config.Abrir(Path.Combine(casa, "config.json"));
-                var cfg = Config.Abrir(Path.Combine(pasta.FullName, "config.json")); cfg.Atalho = "Ctrl+Alt+Shift+F9"; cfg.AbrirOuvindo = false; var caixa = new Caixa(Path.Combine(casa, "gasto.json"), cfg); cfg.LimiteDia = Math.Min(sua.LimiteDia, caixa.Hoje + max); cfg.LimiteMes = sua.LimiteMes;
+                var cfg = Config.Abrir(Path.Combine(pasta.FullName, "config.json")); cfg.Atalho = "Ctrl+Alt+Shift+F9"; cfg.AbrirOuvindo = false; if (conexao != null) { cfg.Conexao = conexao; if (modelo != null) cfg.Escolher(conexao, modelo); } var caixa = new Caixa(Path.Combine(casa, "gasto.json"), cfg); cfg.LimiteDia = Math.Min(sua.LimiteDia, caixa.Hoje + max); cfg.LimiteMes = sua.LimiteMes;
                 var w = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.White }; var painel = new Window { Title = "Teste real", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, WindowState = WindowState.Maximized, Topmost = true, Background = Brushes.White, Content = w }; painel.Show();
                 await w.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(pasta.FullName, "web"))); var paginas = Path.Combine(pasta.FullName, "p"); Directory.CreateDirectory(paginas); w.CoreWebView2.SetVirtualHostNameToFolderMapping("teste.invalid", paginas, CoreWebView2HostResourceAccessKind.Allow);
                 async Task Pagina(string corpo, string nome = "i.html") { File.WriteAllText(Path.Combine(paginas, nome), "<!doctype html><meta charset=utf-8><style>body{font:24px Segoe UI;margin:90px 120px;color:#222}a{display:inline-block;margin:10px 20px 10px 0}input{font:26px Segoe UI;padding:8px}table{border-collapse:collapse}td{padding:8px 26px;border-bottom:1px solid #ccc}</style>" + corpo); if (nome != "i.html") return; var pronto = new TaskCompletionSource(); void F(object? s, CoreWebView2NavigationCompletedEventArgs e) => pronto.TrySetResult(); w.NavigationCompleted += F; w.CoreWebView2.Navigate("https://teste.invalid/i.html?" + Guid.NewGuid()); await pronto.Task; w.NavigationCompleted -= F; await Task.Delay(500); }
                 using var c = new Cabine(cfg); using var contas = new Contas(casa); using var k = new Central(c, cfg, contas, caixa, Path.Combine(pasta.FullName, "som")); c.Barra.Mostrar(cfg); var rel = System.Diagnostics.Stopwatch.StartNew(); var falas = new List<string>();
-                void Nota(string t) { b.AppendLine($"  {rel.Elapsed.TotalSeconds,5:0.0} s  {t}"); File.WriteAllText(arquivo, b.ToString()); }
+                void Nota(string t) { b.AppendLine($"  {rel.Elapsed.TotalSeconds,5:0.0} s  {t}"); try { File.WriteAllText(arquivo, b.ToString()); } catch (IOException) { } }     // outro programa lendo o arquivo: a próxima linha grava tudo
                 k.Agente.Falou += (t, _) => { falas.Add(t); Nota("fala: " + t); }; k.Agente.Comecou += n => Nota("tarefa: " + n); c.Cerca = a => { if (a is Clique q) Nota($"clique {q.Em.X},{q.Em.Y}"); else if (a is not Local) Nota(a.GetType().Name); };
                 async Task<Desfecho?> Pede(string t, int ms = 60000) { Nota("PEDIDO: " + t); double g = caixa.Sessao; c.AoReceber!(t); await Task.Delay(60); await Ate(() => !k.Agente.Ocupado, ms); if (k.Agente.Ocupado) { c.Parar(); await Ate(() => !k.Agente.Ocupado, 5000); Nota("parei por tempo"); } Nota($"{k.Ultimo?.Final}, {k.Agente.Voltas} voltas, US$ {caixa.Sessao - g:0.0000}: {k.Ultimo?.Falar}"); await Task.Delay(700); return k.Ultimo; }
                 void Foto(string n) { if (foto != null && c.Ver?.Invoke() is { } q) File.WriteAllBytes($"{foto}-{n}.jpg", c.ComDesenhos(q).Jpeg(80)); }
@@ -41,6 +41,11 @@ public static partial class Modelos
                     case "corrigir":
                         await Pagina(""); await Pede("desenha um coração vermelho simples no meio e uma estrela amarela na direita"); var um = c.Lousa.Lista(); Foto("coracao1"); Nota("nomes: " + string.Join(", ", um.Select(x => x.Nome))); await Pede("põe o coração do lado esquerdo, e maior"); var dois = c.Lousa.Lista(); Foto("coracao2");
                         var (h1, h2) = (um.FirstOrDefault(x => x.Nome.Contains("corac")), dois.FirstOrDefault(x => x.Nome.Contains("corac"))); Conta(um.Count >= 2 && dois.Count == um.Count && h2.Px.X + h2.Px.L / 2 < 640 && h2.Px.L > h1.Px.L && um.Where(x => !x.Nome.Contains("corac")).SequenceEqual(dois.Where(x => !x.Nome.Contains("corac"))), $"só o coração mudou: {h1.Px} para {h2.Px}, {dois.Count} desenhos"); c.Lousa.Limpar(); break;
+                    case "mira":
+                        (string Nome, int X, int Y)[] alvos = [("Norte", 176, 297), ("Sul", 384, 297), ("Leste", 1152, 189), ("Oeste", 1408, 774), ("Centro", 800, 450), ("Canto", 300, 700)]; int certos = 0; Pt? tocou = null; var cerca0 = c.Cerca; c.Cerca = a => { if (a is Clique q) tocou ??= q.Em; cerca0?.Invoke(a); };
+                        await Pagina(string.Concat(alvos.Select(a => $"<a href='#{a.Nome}' style='position:fixed;margin:0;left:{a.X}px;top:{a.Y}px;transform:translate(-50%,-50%)'>{a.Nome}</a>")));
+                        foreach (var a in alvos) { tocou = null; await Pede("clica em " + a.Nome, 30000); bool ok = tocou is { } q && Math.Abs(q.X - a.X) < 40 && Math.Abs(q.Y - a.Y) < 16; if (ok) certos++; else Nota($"ERROU {a.Nome}: era {a.X},{a.Y}, foi {tocou?.X},{tocou?.Y} (em escala de mil daria {tocou?.X * 1.6:0},{tocou?.Y * .9:0})"); }
+                        c.Cerca = cerca0; Conta(certos == alvos.Length, $"mira: {certos} de {alvos.Length}"); break;
                     case "precos":
                         string[] lojas = ["Loja Norte|389,90|29,90|5 dias", "Loja Sul|349,00|89,00|12 dias"];
                         for (int i = 0; i < lojas.Length; i++) { var l = lojas[i].Split('|'); await Pagina($"<h1>{l[0]}</h1><p>Fone Aurora X2, preto</p><p>Preço: <b>R$ {l[1]}</b></p><div style='height:900px'></div><p>Frete para todo o Brasil: R$ {l[2]}</p><p>Entrega em {l[3]}</p><a href=i.html>Voltar</a>", $"l{i}.html"); }

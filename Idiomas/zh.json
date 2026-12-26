@@ -268,5 +268,17 @@
  "Sem administrador desta vez: faltou o seu sim na tela do Windows.": "这次没有管理员权限：你没有在 Windows 中确认。",
  "O Windows não abriu: {0}": "Windows 未能打开：{0}",
  "Posso rodar este comando como administrador?": "可以以管理员身份运行这条命令吗？",
- "Cancelar": "取消"
+ "Cancelar": "取消",
+ "Com a sua conta Google": "使用你的 Google 帐号",
+ "Usa o programa oficial Claude Code com o seu plano. A Anthropic não autoriza outros apps a usar o plano e pode limitar a conta. O caminho liberado é a chave.": "通过官方 Claude Code 程序使用你的套餐。Anthropic 不允许其他应用使用套餐，并可能限制帐号。获准的方式是使用密钥。",
+ "Usa o programa oficial do Google com o seu plano. O Google não confirmou que aceita isso em outros apps, e o limite do plano é quem manda.": "通过 Google 官方程序使用你的套餐。Google 尚未确认允许在其他应用中这样使用，并受套餐额度限制。",
+ "Falta o programa oficial: {0}. Conecte de novo pelo menu.": "缺少官方程序：{0}。请在菜单中重新连接。",
+ "Não consegui abrir o programa oficial: {0}.": "无法打开官方程序：{0}。",
+ "O programa oficial fechou no meio: {0}.": "官方程序中途关闭：{0}。",
+ "O programa oficial não respondeu: {0}.": "官方程序没有响应：{0}。",
+ "{0} pediu para entrar de novo. Abra o menu.": "{0} 要求重新登录。请打开菜单。",
+ "O limite do seu plano acabou por agora: {0}.": "你的套餐额度暂时用完：{0}。",
+ "Instale o programa oficial e toque em Conectar de novo": "安装官方程序后再次点按“连接”",
+ "{0} conectado": "已连接 {0}",
+ "A entrada não terminou. Tente de novo pelo menu.": "登录未完成。请从菜单重试。"
 }

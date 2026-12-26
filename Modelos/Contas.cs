@@ -8,7 +8,7 @@ namespace Snapdive.Modelos;
 /// <summary>As conexões da pessoa: uma credencial cifrada por serviço, e o cérebro da que estiver escolhida.</summary>
 public sealed class Contas : IDisposable
 {
-    readonly Dictionary<string, Chave> _chaves = []; readonly Dictionary<string, Rede> _redes = [];
+    readonly Dictionary<string, Chave> _chaves = []; readonly Dictionary<string, Rede> _redes = []; readonly Dictionary<string, Programa> _programas = [];
     public ContaChatGPT ChatGPT { get; }
     /// <summary>Modelos que o plano da pessoa no ChatGPT oferece, na ordem da OpenAI.</summary>
     public IReadOnlyList<Receita> DoPlano { get; private set; } = [];
@@ -22,16 +22,19 @@ public sealed class Contas : IDisposable
         foreach (var s in Servico.Todos)
         {
             if (s.Id == "chatgpt") { _redes[s.Id] = new(s, () => ChatGPT.Acesso, portaSimulador) { Antes = ChatGPT.Renovar }; continue; }
+            if (s.Conta) { _redes[s.Id] = new(s, () => null, portaSimulador); _programas[s.Id] = s.Id == "antigravity" ? new ProgramaAntigravity(pasta, portaSimulador) : new ProgramaClaude(pasta, portaSimulador); continue; }
             var c = _chaves[s.Id] = new(Em(s.Id == "openrouter" ? "chave.bin" : $"chave-{s.Id}.bin")); _redes[s.Id] = new(s, c.Ler, portaSimulador);
         }
     }
     public static string Pasta => Path.GetDirectoryName(Config.Padrao)!;
 
+    /// <summary>O programa oficial desta conexão, se ela for por conta.</summary>
+    public Programa? Programa(string id) => _programas.GetValueOrDefault(id);
     public Rede Rede(string id) => _redes[id];
     /// <summary>A voz só existe pelo OpenRouter.</summary>
     public Rede Voz => _redes["openrouter"];
     public bool TemVoz => Tem("openrouter");
-    public bool Tem(string id) => id == "chatgpt" ? ChatGPT.Dentro : _chaves[id].Ler() != null;
+    public bool Tem(string id) => id == "chatgpt" ? ChatGPT.Dentro : _programas.TryGetValue(id, out var p) ? p.Dentro : _chaves[id].Ler() != null;
     public void Guardar(string id, string chave) => _chaves[id].Guardar(chave);
     public void Apagar(string id) => _chaves[id].Apagar();
 
@@ -42,7 +45,8 @@ public sealed class Contas : IDisposable
     {
         var jeito = c.Personalidade; var rede = Rede(c.Conexao);
         if (c.Conexao == "chatgpt") return new CerebroResponses(rede, Atual(c), caixa, jeito, async ct => { await CarregarPlano(ct); return Atual(c) ?? throw new FalhaModelo(Tr("O seu plano do ChatGPT não ofereceu nenhum modelo.")); });
-        var r = Atual(c)!; return c.Conexao switch { "claude" => new CerebroClaude(rede, r, caixa, jeito), "nvidia" => new CerebroChat(rede, r, caixa, jeito), _ => new CerebroResponses(rede, r, caixa, jeito) };
+        var r = Atual(c)!; if (_programas.TryGetValue(c.Conexao, out var p)) return new CerebroPrograma(p, rede, r, caixa, jeito);
+        return c.Conexao switch { "claude" => new CerebroClaude(rede, r, caixa, jeito), "nvidia" => new CerebroChat(rede, r, caixa, jeito), _ => new CerebroResponses(rede, r, caixa, jeito) };
     }
 
     /// <summary>Pergunta à OpenAI quais modelos o plano oferece.</summary>
@@ -60,5 +64,5 @@ public sealed class Contas : IDisposable
     }
     public async Task<bool> SairDoChatGPT() { DoPlano = []; return await ChatGPT.Sair(); }
 
-    public void Dispose() { foreach (var r in _redes.Values) r.Dispose(); ChatGPT.Dispose(); }
+    public void Dispose() { foreach (var p in _programas.Values) p.Dispose(); foreach (var r in _redes.Values) r.Dispose(); ChatGPT.Dispose(); }
 }
