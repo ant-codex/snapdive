@@ -46,6 +46,19 @@ public static class Tema
     /// <summary>Uma opção entre várias.</summary>
     public static RadioButton Ficha(string texto, string grupo) => new() { Template = DaFicha, Content = texto, GroupName = grupo, FontSize = 12.5, MinHeight = 26, Padding = new(11, 3, 11, 4), Background = Pincel(Relevo), Style = EstiloFicha, Cursor = Cursors.Hand };
     static readonly Style EstiloFicha = new(typeof(RadioButton)) { Setters = { new Setter(Control.ForegroundProperty, Pincel(Texto)) } };
+    /// <summary>Barra de rolagem fina, só o puxador, no lugar da branca do Windows.</summary>
+    public static ScrollViewer Rolagem()
+    {
+        var v = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        v.Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), (Style)XamlReader.Parse($$"""
+            <Style {{Espacos}} TargetType="ScrollBar"><Setter Property="Width" Value="12"/><Setter Property="MinWidth" Value="12"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+              <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+                <Border Background="Transparent"><Border x:Name="p" Width="5" HorizontalAlignment="Right" CornerRadius="2.5" Background="#5A5A60"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="p" Property="Background" Value="#8E8E93"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>
+            </ControlTemplate></Setter.Value></Setter></Style>
+            """));
+        return v;
+    }
     static readonly ControlTemplate DaLinha = (ControlTemplate)XamlReader.Parse($$"""
         <ControlTemplate {{Espacos}} TargetType="RadioButton">
           <Border x:Name="f" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="11" Padding="10,5,10,6"><DockPanel>

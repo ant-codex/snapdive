@@ -14,6 +14,8 @@ public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<De
     public required Func<string, Seguranca.Pergunta?> ExameComando { get; init; }
     public required Action<string, int, CancellationToken> Comando { get; init; }
     public required Action<string, CancellationToken> AbrirAdmin { get; init; }
+    public required Func<string, Seguranca.Pergunta?> ExameLembrar { get; init; }
+    public required Action<string> Lembrar { get; init; }
 }
 
 /// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
@@ -28,14 +30,14 @@ public static class Acoes
         "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
         "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
-        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","arquivo","comando","legenda"]},
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","arquivo","comando","legenda","lembrar"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
         "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
         "direito":{"type":"boolean","description":"clicar com o botão direito"},
         "pontos":{"type":"array","items":{"type":"number"},"description":"tracar para arrastar algo, ou mostrar com seta: x1,y1,x2,y2,..."},
         "caminho":{"type":"string","description":"Desenho com curvas: o atributo d do SVG (M L H V C S Q T A Z), em pixels da imagem. Em tracar, cada M começa um traço novo do mouse. Em mostrar, use com a forma desenho."},
         "passos":{"type":"integer","description":"rolar: positivo desce, negativo sobe"},
-        "texto":{"type":"string","description":"digitar, guardar em arquivo, comando do PowerShell (até 500 letras), ou mostrar com nota (até 200 letras) ou texto (até 120)"},
+        "texto":{"type":"string","description":"digitar, guardar em arquivo, comando do PowerShell (até 500 letras), lembrar (até 200 letras, sobre o programa em foco), ou mostrar com nota (até 200 letras) ou texto (até 120)"},
         "teclas":{"type":"string","description":"Ex.: ctrl+s, enter, win, alt+tab, volume+, play"},
         "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s), ou um arquivo ou pasta do PC. arquivo: o caminho inteiro, ou começando por desktop, documentos, downloads, imagens, videos ou musicas; vários separados por |; o nome aceita *"},
         "fazer":{"type":"string","enum":["listar","procurar","ler","escrever","acrescentar","trocar","pasta","mover","copiar","apagar","apagar_de_vez"],"description":"arquivo: o que fazer. procurar: palavras do nome em texto. escrever: arquivo novo ou inteiro, com texto. trocar: sai antes, entra texto. pasta: cria. mover (ou renomear) e copiar: com para. apagar: vai para a Lixeira. apagar_de_vez: só se ele pedir assim"},
@@ -145,6 +147,7 @@ public static class Acoes
             case "esperar": return new Esperar((int)Math.Clamp(Num("ms") ?? 300, 0, 3000));
             case "abrir": var alvo = Txt("alvo"); bool admin = a.TryGetProperty("admin", out var ad) && ad.ValueKind == JsonValueKind.True; return new Local(ct => (admin ? r.AbrirAdmin : r.Abrir)(alvo, ct));
             case "comando": var ordem = Txt("texto"); int limite = Num("ms") is > 0 and var lm ? (int)Math.Clamp(lm, 5000, 300000) : 60000; return new Local(ct => r.Comando(ordem, limite, ct)) { Pede = () => r.ExameComando(ordem) };
+            case "lembrar": var dica = Memoria.Limpo(Txt("texto")); return new Local(_ => r.Lembrar(dica)) { Pede = () => r.ExameLembrar(dica) };
             case "legenda":
                 var (fonte, lingua, outra) = (Txt("fonte"), Lingua(Txt("lingua")), Lingua(Txt("volta"))); if (fonte is not ("pc" or "microfone" or "desligar")) throw new ArgumentException("\"fonte\" precisa ser pc, microfone ou desligar.");
                 return new Local(_ => r.Legendar(fonte, lingua, outra));

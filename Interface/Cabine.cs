@@ -49,6 +49,9 @@ public sealed class Cabine : IDisposable
     public event Action<Pergunta>? Perguntou;
     internal Maos Maos { get; }
     internal Modelos.Recursos Recursos { get; }
+    internal Modelos.Memoria Memoria { get; }
+    /// <summary>O que o usuário pediu nesta tarefa, nas palavras dele.</summary>
+    internal volatile string PedidoDele = "";
     /// <summary>Quem entende os pedidos digitados. Sem ele, só "demo" e "limpar" funcionam.</summary>
     public Action<string>? AoReceber { get; set; }
     /// <summary>Estado da barra quando não há tarefa: pronto ou ouvindo.</summary>
@@ -62,7 +65,7 @@ public sealed class Cabine : IDisposable
 
     public Cabine(Config config)
     {
-        _config = config;
+        _config = config; Memoria = new(config.Arquivo.Length > 0 ? System.IO.Path.ChangeExtension(config.Arquivo, ".memoria") : null);
         Lousa = new() { Livre = () => _tarefa == null, Levar = Riscar };
         foreach (var j in Janelas) { j.EmCapturas = config.VisivelEmCapturas && j != Chave; j.Preparar(); }
         Trava = new()
@@ -85,6 +88,8 @@ public sealed class Cabine : IDisposable
         {
             ExameArquivo = p => Arquivos.Exame(p, config.AcessoTotal), Arquivo = (p, ct) => { Retornos.Enqueue(Arquivos.Cumprir(p, ct)); if (Arquivos.Consulta(p.Fazer)) Leu = true; },
             ExameComando = c => Comandos.Exame(c, config.AcessoTotal), Comando = (c, ms, ct) => { Retornos.Enqueue(Comandos.Rodar(c, ms, ct)); Leu = true; }, AbrirAdmin = (alvo, ct) => Programas.Abrir(alvo, true, ct),
+            ExameLembrar = t => Modelos.Memoria.PedeLembrar(PedidoDele) ? null : new(Risco.Marcado, Tr("Posso me lembrar disto?"), Trava!.Programa(GetForegroundWindow()) + ": " + t, Tr("Sim, lembrar")),
+            Lembrar = t => Memoria.Lembrar(Trava!.Programa(GetForegroundWindow()), t),
         };
         _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);

@@ -317,5 +317,19 @@
  "Subir um pouco": "Scorri su un po’",
  "Subir bastante": "Scorri molto su",
  "Apertar {0}": "Premi {0}",
- "Abrir {0}": "Apri {0}"
+ "Abrir {0}": "Apri {0}",
+ "Rotinas": "Routine",
+ "Anotações": "Note",
+ "Apagar mesmo?": "Eliminare davvero?",
+ "Rotina: {0}": "Routine: {0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "Fai l’attività con me una volta. Quando funziona, chiedimi di salvarla come routine.",
+ "Essa tarefa é longa demais para virar rotina.": "Questa attività è troppo lunga per una routine.",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "Di’ anche il nome. Esempio: salva come routine foglio.",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "Routine salvata. Per ripetere gli stessi passi, di’: esegui la routine {0}.",
+ "A rotina parou no meio: a tela está diferente.": "La routine si è fermata: lo schermo è diverso.",
+ "Não consegui salvar.": "Non riesco a salvare.",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "Al massimo {0} routine. Eliminane una nelle impostazioni.",
+ "Posso me lembrar disto?": "Posso ricordarlo?",
+ "Sim, lembrar": "Sì, ricorda",
+ "{0} · passos: {1}": "{0} · passi: {1}"
 }

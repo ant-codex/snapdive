@@ -317,5 +317,19 @@
  "Subir um pouco": "少し上へ",
  "Subir bastante": "大きく上へ",
  "Apertar {0}": "{0} を押す",
- "Abrir {0}": "{0} を開く"
+ "Abrir {0}": "{0} を開く",
+ "Rotinas": "ルーチン",
+ "Anotações": "メモ",
+ "Apagar mesmo?": "本当に削除？",
+ "Rotina: {0}": "ルーチン: {0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "まず一度一緒に作業しましょう。うまくいったら、ルーチンとして保存と言ってください。",
+ "Essa tarefa é longa demais para virar rotina.": "この作業は長すぎてルーチンにできません。",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "名前も言ってください。例: これを表のルーチンとして保存して。",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "ルーチンを保存しました。同じ手順を繰り返すには「{0}のルーチンを実行して」と言ってください。",
+ "A rotina parou no meio: a tela está diferente.": "画面が違うため、ルーチンが途中で止まりました。",
+ "Não consegui salvar.": "保存できませんでした。",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "ルーチンは最大{0}件です。設定で一つ削除してください。",
+ "Posso me lembrar disto?": "これを覚えてもいいですか？",
+ "Sim, lembrar": "はい、覚える",
+ "{0} · passos: {1}": "{0} · 手順: {1}"
 }

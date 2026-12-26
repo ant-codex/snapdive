@@ -317,5 +317,19 @@
  "Subir um pouco": "Немного вверх",
  "Subir bastante": "Сильно вверх",
  "Apertar {0}": "Нажать {0}",
- "Abrir {0}": "Открыть {0}"
+ "Abrir {0}": "Открыть {0}",
+ "Rotinas": "Рутины",
+ "Anotações": "Заметки",
+ "Apagar mesmo?": "Точно удалить?",
+ "Rotina: {0}": "Рутина: {0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "Сделайте задачу со мной один раз. Когда получится, попросите сохранить её как рутину.",
+ "Essa tarefa é longa demais para virar rotina.": "Эта задача слишком длинная для рутины.",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "Назовите и имя. Пример: сохрани как рутину таблица.",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "Рутина сохранена. Чтобы повторить те же шаги, скажите: запусти рутину {0}.",
+ "A rotina parou no meio: a tela está diferente.": "Рутина остановилась: экран выглядит иначе.",
+ "Não consegui salvar.": "Не удалось сохранить.",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "Не больше {0} рутин. Удалите одну в настройках.",
+ "Posso me lembrar disto?": "Можно это запомнить?",
+ "Sim, lembrar": "Да, запомнить",
+ "{0} · passos: {1}": "{0} · шагов: {1}"
 }

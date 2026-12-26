@@ -317,5 +317,19 @@
  "Subir um pouco": "Subir un poco",
  "Subir bastante": "Subir mucho",
  "Apertar {0}": "Pulsar {0}",
- "Abrir {0}": "Abrir {0}"
+ "Abrir {0}": "Abrir {0}",
+ "Rotinas": "Rutinas",
+ "Anotações": "Notas",
+ "Apagar mesmo?": "¿Borrar de verdad?",
+ "Rotina: {0}": "Rutina: {0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "Haz la tarea conmigo una vez. Cuando salga bien, pídeme guardarla como rutina.",
+ "Essa tarefa é longa demais para virar rotina.": "Esa tarea es demasiado larga para una rutina.",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "Di también el nombre. Ejemplo: guarda como rutina planilla.",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "Rutina guardada. Para repetir los mismos pasos, di: ejecuta la rutina {0}.",
+ "A rotina parou no meio: a tela está diferente.": "La rutina se detuvo a medias: la pantalla es distinta.",
+ "Não consegui salvar.": "No pude guardar.",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "Máximo {0} rutinas. Borra una en los ajustes.",
+ "Posso me lembrar disto?": "¿Puedo recordar esto?",
+ "Sim, lembrar": "Sí, recordar",
+ "{0} · passos: {1}": "{0} · pasos: {1}"
 }

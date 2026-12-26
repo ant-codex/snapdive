@@ -106,6 +106,8 @@ public sealed class Central : IDisposable
         a.Escolha(Tr("\"Sim\" falado"), [("s", Tr("Vale")), ("n", Tr("Só no botão"))], () => g.SimPorVoz ? "s" : "n", id => { g.SimPorVoz = id == "s"; _c.Guardar(); }, Tr("Compra e pagamento sempre exigem o botão."));
         a.Escolha(Tr("Respostas da voz"), [("s", Tr("Falar")), ("n", Tr("Só na tela"))], () => g.FalaRespostas ? "s" : "n", id => { g.FalaRespostas = id == "s"; _c.Guardar(); if (id == "n" && SoOuve) Calar(); }, Tr("Vale para o Scribe, que só ouve. Quem fala é a voz do Windows."));
         a.Escolha(Tr("Prints e gravações"), [("n", Tr("Esconder o Snapdive")), ("s", Tr("Mostrar"))], () => _c.EmCapturas ? "s" : "n", id => _c.EmCapturas = id == "s");
+        a.Lista(Tr("Rotinas"), () => [.. _c.Memoria.Rotinas.Select(r => (Tr("{0} · passos: {1}", r.Nome, r.Passos.Count), (Action)(() => _c.Memoria.Apagar(r))))]);
+        a.Lista(Tr("Anotações"), () => [.. _c.Memoria.Lembretes.Select(l => ($"{l.Programa}: {l.Texto}", (Action)(() => _c.Memoria.Apagar(l))))]);
         a.Acoes(Tr("Atalho"), (() => Tr("Trocar ({0})", _c.AtalhoAtual is { } x ? Atalho.Mostrar(x) : Tr("nenhum")), () => { a.Fechar(); if (!_c.Barra.IsVisible) _c.Barra.Mostrar(g); _c.Barra.GravarAtalho(); }));
         void Liberar() { _c.Guardar(); if (_c.Barra.Estado == Estado.Limite && _caixa.Impede(0.0001) == null) _c.Barra.Definir(_c.Repouso); }
     }
@@ -233,7 +235,7 @@ public sealed class Central : IDisposable
         if (_saindo) return;
         if (Falas.Despedida(texto, true)) { Descansar(); return; }
         if ((Agente.Ocupado || Fazendo) && Falas.Parada(texto)) { _c.Parar(); return; }
-        if (Instante(texto, false)) return;
+        if (Instante(texto, false) || Rotineiro(texto)) return;
         if (!_contas.Tem(_config.Conexao)) { _c.Barra.Campo.Text = texto; _c.Menu.Abrir(_c.Barra.Area); return; }
         if (_c.Perguntando != null)
         {
@@ -266,12 +268,42 @@ public sealed class Central : IDisposable
         }
     }
 
+    /// <summary>"Salva como rotina X" e "roda a rotina X". Falso se não é isso, ou se é melhor o cérebro responder.</summary>
+    bool Rotineiro(string texto)
+    {
+        if (_aguardaResposta || _c.Perguntando != null || Agente.Ocupado || Fazendo || Memoria.Pedido(texto) is not { } p) return false;
+        if (p.Salvar)
+        {
+            _ultimoUso = Environment.TickCount64; _c.CalarBalao();
+            if (Agente.Passos.Count == 0) _c.Falar(Tr("Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina."));
+            else if (Agente.Passos.Count > Memoria.MaxPassos) _c.Falar(Tr("Essa tarefa é longa demais para virar rotina."));
+            else if (p.Nome.Length is 0 or > 40) _c.Falar(Tr("Diga também o nome. Exemplo: salva como rotina planilha."));
+            else try { _c.Memoria.Guardar(new(p.Nome, [.. Agente.Passos])); Agente.Soube($"A última tarefa virou a rotina \"{p.Nome}\"."); _c.Falar(Tr("Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.", p.Nome)); }
+                catch (InvalidOperationException e) { _c.Falar(e.Message); }
+            return true;
+        }
+        if (p.Rodar && _c.Memoria.Achar(p.Nome) is { } r) { _vez++; _emVista = null; _ = Rodar(r); return true; }
+        var nomes = _c.Memoria.Rotinas.Select(x => x.Nome).ToArray(); Agente.Soube(nomes.Length == 0 ? "Nenhuma rotina salva." : "Rotinas salvas: " + string.Join(", ", nomes) + "."); return false;
+
+        async Task Rodar(Rotina r)
+        {
+            _c.CalarBalao(); _c.Cartao.Fechar(); Ultimo = null; var d = await Agente.Repetir(r); _ultimoUso = Environment.TickCount64; if (_saindo) return; var sobrou = Agente.Sobrou();
+            if (d.Final == Final.Continuar)
+            {
+                if (_contas.Tem(_config.Conexao)) { await Fazer(d.Falar + (sobrou.Length > 0 ? "\nEle disse no meio: " + sobrou : "")); return; }
+                d = new(Final.Falhou, Tr("A rotina parou no meio: a tela está diferente."));
+            }
+            Ultimo = d; if (d.Falar.Length > 0) _c.Falar(d.Falar); else if (d.Final == Final.Feito) { _c.Barra.Recado(Tr("Feito")); Contar("Terminei.", false); }
+            if (sobrou.Length > 0 && d.Final != Final.Parado) await Fazer(sobrou);
+        }
+    }
+
     async Task Fazer(string texto)
     {
         if (_rapido is { IsCompleted: false } antes) await antes;
-        _aguardaResposta = false; _vez++; _emVista = null; _c.CalarBalao(); _c.Cartao.Fechar();
+        bool responde = _aguardaResposta; _aguardaResposta = false; _vez++; _emVista = null; _c.CalarBalao(); _c.Cartao.Fechar();
         Ultimo = null;
-        var d = await Agente.Cumprir(texto);
+        var d = await Agente.Cumprir(texto, responde);
         Ultimo = d; _ultimoUso = Environment.TickCount64; if (_saindo) return;
         if (d.Final == Final.Descanso) { Descansar(d.Falar); return; }
         if (d.Falar.Length > 0) { if (d.Final != Final.Pergunta) _c.Falar(d.Falar, d.Onde); Contar(d.Final == Final.Pergunta && !SoOuve ? "Pergunte ao usuário: " + d.Falar : d.Falar, true); }
@@ -382,7 +414,7 @@ public sealed class Central : IDisposable
 
     async void Comecar()
     {
-        var t = Texto(); _fala.Clear(); _delegou = false; if (Instante(t, true)) return;
+        var t = Texto(); _fala.Clear(); _delegou = false; if (Instante(t, true) || Rotineiro(t)) return;
         await Fazer(t);
     }
 
@@ -421,7 +453,7 @@ public sealed class Central : IDisposable
     void Cedo(string texto)
     {
         var resto = Escuta.Resto(texto, _entregue);
-        if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2 || Conhece(resto, true) != null) return;
+        if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2 || Conhece(resto, true) != null || Memoria.Pedido(resto) != null) return;
         _pronta = texto; _adiantado = Marca + resto; Agente.Adiantar(_adiantado);
     }
 
@@ -445,7 +477,7 @@ public sealed class Central : IDisposable
         }
         else if (Agente.Ocupado) Agente.Acrescentar(Marca + resto);
         else if (_aguardaResposta && r != null) Responder(resto);
-        else if (_emVista != null || !Instante(resto, true)) Avaliar(resto, false);
+        else if (_emVista != null || !Instante(resto, true) && !Rotineiro(resto)) Avaliar(resto, false);
         async void Responder(string t) => await Fazer(t);
     }
 

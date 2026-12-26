@@ -51,6 +51,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     long _primeira;
     volatile bool _negado;
 
+    readonly List<Passo> _passos = [];
+    /// <summary>Os passos que deram certo na última tarefa.</summary>
+    public IReadOnlyList<Passo> Passos => _passos;
     public bool Ocupado { get; private set; }
     /// <summary>Instante (Stopwatch) da primeira ação da tarefa atual, ou 0.</summary>
     public long PrimeiraAcao => Interlocked.Read(ref _primeira);
@@ -91,15 +94,16 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     /// <summary>Correção ou complemento no meio da tarefa. Se nada foi feito nesta volta, ela recomeça já com o texto novo.</summary>
     public void Acrescentar(string texto)
     {
-        _novas.Add(texto);
+        _novas.Add(texto); cabine.PedidoDele += "\n" + texto;
         if (Volatile.Read(ref _feitas) == 0) try { _volta?.Cancel(); } catch (ObjectDisposedException) { }
         cabine.Retomar();
     }
 
-    public async Task<Desfecho> Cumprir(string pedido)
+    /// <param name="continua">Resposta a uma pergunta dele: é a mesma tarefa.</param>
+    public async Task<Desfecho> Cumprir(string pedido, bool continua = false)
     {
         if (Ocupado) throw new InvalidOperationException("Já há uma tarefa.");
-        Ocupado = true; Voltas = 0; Interlocked.Exchange(ref _primeira, 0); _novas.Clear(); cabine.Trava.NovaTarefa(); cabine.NovoAssunto(); cabine.NovaPasta(); _vigilia = null; Sentinela? olhos = null; bool ja = false;
+        Ocupado = true; if (!continua) { _passos.Clear(); _grupo = 0; cabine.PedidoDele = ""; } cabine.PedidoDele += "\n" + pedido; Voltas = 0; Interlocked.Exchange(ref _primeira, 0); _novas.Clear(); cabine.Trava.NovaTarefa(); cabine.NovoAssunto(); cabine.NovaPasta(); _vigilia = null; Sentinela? olhos = null; bool ja = false;
         try
         {
             Enxugar(); if (_notas.Count > 0) { _historico.Add(new(Cerebro.Fala("[Snapdive] O que você anotou na tarefa anterior: " + string.Join(" | ", _notas)))); _notas.Clear(); }
@@ -288,7 +292,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura); var vista = q; var tamanho = $", {w}x{h}"; double lido = e;
                 if (quem.Mil) { double u = 1000.0 / Math.Max(q.Largura, q.Altura); r.Ponto = new(q.Largura * u, q.Altura * u, q.Largura, q.Altura); vista = q.Quadrado(); lido = u; tamanho = $": x de 0 a {q.Largura * u:0}, y de 0 a {q.Altura * u:0}. O cinza que completa o quadrado não é tela"; }
-                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(lido)}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, e)), true);
+                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora{tamanho}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(lido)}{Dicas()}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", vista.Jpeg(72, e)), true);
                 if (folha is { } fo) itens.Add(new(Cerebro.Tela($"[Snapdive] Folha com {fo.Fotos} fotos seguidas {(olhos!.Vigilia.Onde == null ? "da tela" : "da parte que você acompanha")}, em {fo.Segundos.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s, da esquerda para a direita e de cima para baixo. A primeira repete a última da folha anterior. Não use para coordenadas.", fo.Folha.Jpeg(70)), true));
                 return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
             }
@@ -301,6 +305,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     /// <summary>Roda fora da interface. Devolve o motivo se uma ação falhar; as ações depois dela são descartadas.</summary>
     string? Executar(Rodada r, CancellationToken ct)
     {
+        _grupo++;
         IEnumerable<Acao> Fluxo()
         {
             foreach (var a in r.Fila.GetConsumingEnumerable(ct))
@@ -308,13 +313,83 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
                 using var j = JsonDocument.Parse(a);
                 var partes = Acoes.Ler(j.RootElement, r.Ponto, cabine.Recursos);
                 Interlocked.CompareExchange(ref _primeira, Stopwatch.GetTimestamp(), 0);
+                cabine.Trava.Visto = null; var frente = cabine.Trava.Programa(GetForegroundWindow());
                 foreach (var acao in partes) yield return acao;
-                Interlocked.Increment(ref _feitas);
+                Interlocked.Increment(ref _feitas); Gravar(a, j.RootElement, r.Ponto, frente);
             }
         }
         try { cabine.Maos.Executar(Fluxo(), ct); return null; }
         catch (Recusado e) { _negado = true; return e.Message; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception or JsonException) { return e.Message; }
+    }
+
+    /// <summary>O que ele já anotou sobre o programa em foco.</summary>
+    string Dicas() { var p = cabine.Trava.Programa(GetForegroundWindow()); var l = cabine.Memoria.Sobre(p); return l.Length == 0 ? "" : $" O que o usuário mandou lembrar sobre {p}: {string.Join(" | ", l)}."; }
+
+    // ---------- rotinas ----------
+
+    int _grupo;
+    void Gravar(string acao, JsonElement a, Regua regua, string frente)
+    {
+        var t = a.TryGetProperty("t", out var v) ? v.GetString() : ""; if (_passos.Count > Memoria.MaxPassos || t is "legenda" or "lembrar" || t == "arquivo" && a.TryGetProperty("fazer", out var f) && f.ValueKind == JsonValueKind.String && Arquivos.Consulta(f.GetString()!)) return;
+        var alvo = t is "clicar" or "tracar" ? cabine.Trava.Visto : null; _passos.Add(new(acao, regua.Imagem.L, regua.Imagem.A, _grupo, alvo?.Nome ?? "", alvo?.Tipo ?? "", alvo != null ? alvo.Processo.ToLowerInvariant() : frente));
+    }
+
+    /// <summary>Refaz uma rotina sem modelo, conferindo cada alvo pelo nome. Continuar: parou num passo e o cérebro precisa terminar; o texto diz por quê.</summary>
+    public async Task<Desfecho> Repetir(Rotina q)
+    {
+        if (Ocupado) throw new InvalidOperationException("Já há uma tarefa.");
+        Ocupado = true; _negado = false; Voltas = 0; _novas.Clear(); Esquecer(); cabine.PedidoDele = ""; cabine.Trava.NovaTarefa(); cabine.NovoAssunto(); cabine.NovaPasta(); int feitos = 0; string? motivo = null;
+        try
+        {
+            var fim = await cabine.Rodar(Tr("Rotina: {0}", q.Nome), async ct =>
+            {
+                await cabine.LiberarFoco(ct); GetCursorPos(out var antes); motivo = await Task.Run(() => Refazer(q, () => feitos++, ct), ct); Maos.Mover(new(antes.X, antes.Y));
+            });
+            cabine.Retornos.Clear(); cabine.Leu = false;
+            if (_negado) { Soubemos($"O usuário não autorizou um passo da rotina \"{q.Nome}\"."); return new(Final.Negado, cabine.SemResposta ? Tr("Ninguém respondeu, então não fiz.") : Tr("Certo, não fiz.")); }
+            if (fim != Fim.Completo) { Soubemos($"A rotina \"{q.Nome}\" parou no meio."); return new(fim is Fim.Parado or Fim.Usuario ? Final.Parado : Final.Falhou, ""); }
+            if (motivo == null) { Soubemos($"O usuário rodou a rotina \"{q.Nome}\" e o app refez todos os passos."); return new(Final.Feito, ""); }
+            var falta = string.Join(", ", q.Passos.Skip(feitos).Select(p => p.Nome.Length > 0 ? p.Acao.TrimEnd('}') + ",\"em\":" + JsonSerializer.Serialize(p.Nome) + "}" : p.Acao)); if (falta.Length > 4000) falta = falta[..4000] + "…";
+            return new(Final.Continuar, $"Termine a rotina \"{q.Nome}\". O app já refez {feitos} de {q.Passos.Count} passos e parou: {motivo} Olhe a tela e faça o que falta. Passos que faltam, com coordenadas antigas numa imagem de {q.Passos[0].L:0}x{q.Passos[0].A:0}: {falta}");
+        }
+        finally { Ocupado = false; }
+        void Soubemos(string s) => _historico.Add(new(Cerebro.Fala("[Snapdive] " + s)));
+    }
+    /// <summary>O que o usuário disse enquanto a rotina rodava.</summary>
+    public string Sobrou() { var s = string.Join(" ", _novas); _novas.Clear(); return s; }
+
+    const int EsperaAlvoMs = 5000;
+    string? Refazer(Rotina q, Action feito, CancellationToken ct)
+    {
+        int grupo = -1, l = GetSystemMetrics(0), a = GetSystemMetrics(1);
+        foreach (var p in q.Passos)
+        {
+            if (grupo >= 0 && p.Volta != grupo) { ct.WaitHandle.WaitOne(110); olho.Olhar(1500, ct); } grupo = p.Volta;
+            try
+            {
+                using var j = JsonDocument.Parse(p.Acao); var partes = Acoes.Ler(j.RootElement, new(p.L, p.A, l, a), cabine.Recursos).ToList(); long prazo = Environment.TickCount64 + EsperaAlvoMs;
+                if (partes[0] is Clique c)
+                {
+                    Pt? onde;
+                    while ((onde = Onde(c.Em, p, ct)) == null) { if (Environment.TickCount64 > prazo) return p.Nome.Length > 0 ? $"não achei \"{p.Nome}\"." : $"o que está na tela não é mais o {p.Processo}."; ct.ThrowIfCancellationRequested(); ct.WaitHandle.WaitOne(150); }
+                    partes[0] = c with { Em = onde.Value };
+                }
+                else if (partes[0] is Teclas or Digitar or Traco or Rolar && p.Processo.Length > 0)
+                    while (cabine.Trava.Programa(GetForegroundWindow()) != p.Processo) { if (Environment.TickCount64 > prazo) return $"o {p.Processo} não está na frente."; ct.ThrowIfCancellationRequested(); ct.WaitHandle.WaitOne(100); }
+                cabine.Maos.Executar(partes, ct); feito();
+            }
+            catch (Recusado) { _negado = true; return ""; }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception or JsonException) { return e.Message; }
+        }
+        return null;
+    }
+    /// <summary>No mesmo lugar, se ainda é a mesma coisa; senão, onde ela estiver na janela. Botão sem nome só vale no mesmo programa.</summary>
+    Pt? Onde(Pt antigo, Passo p, CancellationToken ct)
+    {
+        var ali = cabine.Trava.Ver(antigo, ct);
+        if (p.Nome.Length == 0) return p.Processo.Length == 0 || ali != null && ali.Processo.Equals(p.Processo, StringComparison.OrdinalIgnoreCase) ? antigo : null;
+        return ali != null && ali.Nome == p.Nome && ali.Tipo == p.Tipo ? antigo : cabine.Trava.Procurar(p.Nome, p.Tipo, ct);
     }
 
     // ---------- modelo de voz que controla direto ----------

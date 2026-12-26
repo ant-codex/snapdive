@@ -41,6 +41,25 @@ public sealed class Trava
     /// <summary>Quanto levou a última leitura, para o motor descontar do intervalo entre ações.</summary>
     public double UltimaMs { get; private set; }
 
+    /// <summary>O que estava sob o último clique, para as rotinas acharem de novo.</summary>
+    internal Alvo? Visto { get; set; }
+    internal string Programa(nint janela) => janela == 0 ? "" : Processo(janela).ToLowerInvariant();
+    internal Alvo? Ver(Pt p, CancellationToken ct) => NoPonto(p, ct);
+    /// <summary>Procura na janela da frente um elemento com este nome e tipo, visível, e diz onde é o meio dele.</summary>
+    internal Pt? Procurar(string nome, string tipo, CancellationToken ct)
+    {
+        var h = GetForegroundWindow(); if (h == 0 || Nossa(h)) return null;
+        return ComPrazo(() =>
+        {
+            using var _ = Pacote.Activate(); foreach (AutomationElement e in AutomationElement.FromHandle(h).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, nome)))
+            {
+                if (Tipo(e) != tipo || e.Current.IsOffscreen) continue; var r = e.Current.BoundingRectangle; if (r.IsEmpty || r.Width < 2 || r.Height < 2) continue;
+                return (object)new Pt((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2));
+            }
+            return null;
+        }, ct, 2500) as Pt?;
+    }
+
     readonly HashSet<string> _sins = [];
     public void NovaTarefa() { _sins.Clear(); _passe = null; _seguinte = null; _digitado = ""; _linhas.Clear(); }
 
@@ -62,7 +81,7 @@ public sealed class Trava
             case Clique or Traco:
                 var p = a is Clique c ? c.Em : ((Traco)a).Pontos[0];
                 if (Nossa(Sob(p))) return false;                                  // o motor recusa sozinho
-                alvo = NoPonto(p, ct); r = alvo == null || a is Clique { Direito: true } ? Risco.Nenhum : Juiz.Clique(alvo);
+                alvo = NoPonto(p, ct); Visto = alvo; r = alvo == null || a is Clique { Direito: true } ? Risco.Nenhum : Juiz.Clique(alvo);
                 if (a is Traco t && alvo is { Processo: "explorer" } && NoPonto(t.Pontos[^1], ct) is { } fim && Juiz.Lixeira(fim.Nome)) (alvo, r) = (fim, Risco.Apagar);
                 legivel = alvo != null && !(Rigorosa() && Juiz.SemNome(alvo));
                 break;

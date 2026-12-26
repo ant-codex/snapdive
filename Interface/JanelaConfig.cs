@@ -11,7 +11,7 @@ namespace Snapdive.Interface;
 public sealed class JanelaConfig : JanelaFlutuante
 {
     readonly StackPanel _linhas = new();
-    readonly ScrollViewer _rolagem = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+    readonly ScrollViewer _rolagem = Tema.Rolagem();
     readonly TextBlock _gasto = Texto(12.5), _aviso = Texto(12.5);
     readonly List<Action> _atualizar = [];
     static string Rodape => Tr("Tudo é salvo na hora.");
@@ -35,12 +35,12 @@ public sealed class JanelaConfig : JanelaFlutuante
 
     static TextBlock Texto(double t) => new() { FontSize = t, TextWrapping = TextWrapping.Wrap, Foreground = Tema.Pincel(Tema.Texto) };
 
-    void Linha(string rotulo, FrameworkElement controle, string? explica = null)
+    Border Linha(string rotulo, FrameworkElement controle, string? explica = null)
     {
         var r = Texto(Tema.Letra); r.Text = rotulo; r.Width = 130; r.Margin = new(0, 4, 10, 0); DockPanel.SetDock(r, Dock.Left);
         var direita = new StackPanel { Children = { controle } };
         if (explica != null) { var x = Texto(12); x.Text = explica; x.Foreground = Tema.Pincel(Tema.Fraco); x.Margin = new(0, 4, 0, 0); direita.Children.Add(x); }
-        _linhas.Children.Add(new Border { BorderBrush = Tema.Pincel(Tema.Borda, 0.7), BorderThickness = new(0, 1, 0, 0), Padding = new(0, 8, 0, 8), Child = new DockPanel { Children = { r, direita } } });
+        var b = new Border { BorderBrush = Tema.Pincel(Tema.Borda, 0.7), BorderThickness = new(0, 1, 0, 0), Padding = new(0, 8, 0, 8), Child = new DockPanel { Children = { r, direita } } }; _linhas.Children.Add(b); return b;
     }
 
     public void Escolha(string rotulo, (string Id, string Rotulo)[] opcoes, Func<string> atual, Action<string> escolher, string? explica = null)
@@ -90,6 +90,22 @@ public sealed class JanelaConfig : JanelaFlutuante
         var p = new WrapPanel();
         foreach (var (texto, fazer) in botoes) { var b = Tema.Botao("", false); b.Margin = new(0, 0, 8, 0); b.Click += (_, _) => fazer(); _atualizar.Add(() => b.Content = texto()); p.Children.Add(b); }
         Linha(rotulo, p);
+    }
+
+    /// <summary>Coisas guardadas, cada uma com o seu apagar. Vazia, a linha some.</summary>
+    public void Lista(string rotulo, Func<(string Texto, Action Apagar)[]> itens)
+    {
+        var p = new StackPanel(); var linha = Linha(rotulo, p);
+        _atualizar.Add(() =>
+        {
+            var l = itens(); p.Children.Clear(); linha.Visibility = l.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var (texto, apagar) in l)
+            {
+                var t = Texto(Tema.Letra); t.Text = texto; t.VerticalAlignment = VerticalAlignment.Center; var b = Tema.Botao(Tr("Apagar"), false); b.Margin = new(8, 0, 0, 4); AutomationProperties.SetName(b, Tr("Apagar") + ": " + texto); DockPanel.SetDock(b, Dock.Right); bool certo = false;
+                b.Click += (_, _) => { if (!certo) { certo = true; b.Content = Tr("Apagar mesmo?"); return; } try { apagar(); } catch (InvalidOperationException e) { Dizer(e.Message); return; } Atualizar(); };
+                p.Children.Add(new DockPanel { Children = { b, t } });
+            }
+        });
     }
 
     readonly StackPanel _tudo, _alerta = new() { Visibility = Visibility.Collapsed };

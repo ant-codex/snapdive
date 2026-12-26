@@ -317,5 +317,19 @@
  "Subir um pouco": "向上一点",
  "Subir bastante": "向上很多",
  "Apertar {0}": "按 {0}",
- "Abrir {0}": "打开 {0}"
+ "Abrir {0}": "打开 {0}",
+ "Rotinas": "流程",
+ "Anotações": "备注",
+ "Apagar mesmo?": "确定删除？",
+ "Rotina: {0}": "流程：{0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "先和我一起做一次。成功后，让我把它保存为流程。",
+ "Essa tarefa é longa demais para virar rotina.": "这个任务太长，无法保存为流程。",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "请同时说出名称。例如：把这个保存为表格流程。",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "流程已保存。要重复相同步骤，请说：运行{0}流程。",
+ "A rotina parou no meio: a tela está diferente.": "流程中途停止：屏幕内容不同。",
+ "Não consegui salvar.": "无法保存。",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "最多 {0} 个流程。请在设置中删除一个。",
+ "Posso me lembrar disto?": "我可以记住这个吗？",
+ "Sim, lembrar": "是，记住",
+ "{0} · passos: {1}": "{0} · 步骤：{1}"
 }

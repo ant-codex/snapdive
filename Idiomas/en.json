@@ -317,5 +317,19 @@
  "Subir um pouco": "Scroll up a little",
  "Subir bastante": "Scroll up a lot",
  "Apertar {0}": "Press {0}",
- "Abrir {0}": "Open {0}"
+ "Abrir {0}": "Open {0}",
+ "Rotinas": "Routines",
+ "Anotações": "Notes",
+ "Apagar mesmo?": "Really delete?",
+ "Rotina: {0}": "Routine: {0}",
+ "Faça a tarefa comigo uma vez. Quando der certo, peça para salvar como rotina.": "Do the task with me once. When it works, ask me to save it as a routine.",
+ "Essa tarefa é longa demais para virar rotina.": "That task is too long to become a routine.",
+ "Diga também o nome. Exemplo: salva como rotina planilha.": "Tell me the name too. Example: save as routine spreadsheet.",
+ "Rotina salva. Para repetir os mesmos passos, diga: roda a rotina {0}.": "Routine saved. To repeat the same steps, say: run the routine {0}.",
+ "A rotina parou no meio: a tela está diferente.": "The routine stopped midway: the screen is different.",
+ "Não consegui salvar.": "Couldn’t save.",
+ "São {0} rotinas no máximo. Apague uma nas configurações.": "{0} routines at most. Delete one in settings.",
+ "Posso me lembrar disto?": "May I remember this?",
+ "Sim, lembrar": "Yes, remember",
+ "{0} · passos: {1}": "{0} · steps: {1}"
 }
