@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>Snapdive · som</title>
+<script>
+"use strict";
+// Microfone e alto-falante juntos na mesma página: é assim que o cancelamento de eco sabe o que o Snapdive está dizendo.
+const RITMO = 24000, dizer = m => chrome.webview.postMessage(m);
+const modulo = `
+registerProcessor("ouvido", class extends AudioWorkletProcessor {
+  constructor() { super(); this.b = new Int16Array(960); this.n = 0; }
+  process([e]) {
+    const c = e[0]; if (!c) return true;
+    for (let i = 0; i < c.length; i++) {
+      this.b[this.n++] = Math.max(-1, Math.min(1, c[i])) * 32767;
+      if (this.n === 960) { this.port.postMessage(this.b.slice()); this.n = 0; }
+    }
+    return true;
+  }
+});
+registerProcessor("boca", class extends AudioWorkletProcessor {
+  constructor() { super(); this.f = []; this.p = 0; this.t = false; this.q = 0; this.port.onmessage = e => { if (e.data) this.f.push(e.data); else { this.f = []; this.p = 0; } }; }
+  process(_, [s]) {
+    const o = s[0];
+    for (let i = 0; i < o.length; i++) {
+      while (this.f.length && this.p >= this.f[0].length) { this.f.shift(); this.p = 0; }
+      if (this.f.length) { o[i] = this.f[0][this.p++] / 32768; this.q = 0; } else { o[i] = 0; this.q++; }
+    }
+    const t = this.f.length > 0 || this.q < 4800;
+    if (t !== this.t) { this.t = t; this.port.postMessage(t); }
+    return true;
+  }
+});`;
+const para64 = a => { const u = new Uint8Array(a.buffer); let s = ""; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(s); };
+const de64 = t => { const s = atob(t), u = new Uint8Array(s.length & ~1); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
+(async () => {
+  try {
+    const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    const ctx = new AudioContext({ sampleRate: RITMO, latencyHint: "interactive" });
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([modulo], { type: "text/javascript" })));
+    const ouvido = new AudioWorkletNode(ctx, "ouvido", { numberOfOutputs: 0 }), boca = new AudioWorkletNode(ctx, "boca", { numberOfInputs: 0, outputChannelCount: [1] });
+    ouvido.port.onmessage = e => dizer("a" + para64(e.data));
+    boca.port.onmessage = e => dizer(e.data ? "t1" : "t0");
+    boca.connect(ctx.destination);
+    ctx.createMediaStreamSource(fluxo).connect(ouvido);
+    chrome.webview.addEventListener("message", e => boca.port.postMessage(e.data ? de64(e.data) : null));
+    const faixa = fluxo.getAudioTracks()[0], c = faixa.getSettings();
+    faixa.onended = () => dizer("eO microfone foi desconectado.");
+    await ctx.resume();
+    dizer("p" + JSON.stringify({ ritmo: ctx.sampleRate, eco: !!c.echoCancellation, estado: ctx.state }));
+  } catch (x) {
+    dizer("e" + (x.name === "NotAllowedError" ? "O Windows bloqueou o microfone. Libere em Configurações > Privacidade > Microfone." : x.name === "NotFoundError" ? "Não achei nenhum microfone." : "Não consegui abrir o microfone ({0}).|" + x.name));
+  }
+})();
+</script>

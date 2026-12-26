@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs>
+<linearGradient id="gd" x1=".25" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#a58cff"/><stop offset=".5" stop-color="#6a45ff"/><stop offset="1" stop-color="#3d1fd6"/></linearGradient>
+<linearGradient id="kd" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#1a0b5c"/><stop offset="1" stop-color="#05021f"/></linearGradient>
+<filter id="md" x="0" y="0" width="256" height="256" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 30 -14"/></filter>
+<mask id="nd" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><g filter="url(#md)" fill="#fff"><circle cx="66.0" cy="146.0" r="54"/><circle cx="124.0" cy="88.0" r="66"/><circle cx="188.0" cy="130.0" r="56"/><circle cx="104.0" cy="180.0" r="54"/><circle cx="162.0" cy="184.0" r="52"/></g></mask>
+<filter id="id" x="0" y="0" width="256" height="256" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 30 -14" result="f"/>
+<feComponentTransfer in="f" result="v"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+<feGaussianBlur in="v" stdDeviation="12"/><feComponentTransfer result="va"><feFuncA type="linear" slope="1.75"/></feComponentTransfer><feFlood flood-color="#fff"/><feComposite in2="va" operator="in"/><feComposite in2="f" operator="in" result="luz"/>
+<feMorphology in="f" operator="erode" radius="1.6" result="d"/><feComposite in="f" in2="d" operator="out" result="anel"/><feFlood flood-color="#5a3fd0"/><feComposite in2="anel" operator="in" result="linha"/>
+<feMerge><feMergeNode in="luz"/><feMergeNode in="linha"/></feMerge></filter>
+<filter id="zd" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter></defs>
+<g mask="url(#nd)"><rect width="256" height="256" fill="url(#gd)"/><circle cx="165" cy="185" r="42" fill="#e052ff" opacity=".75" filter="url(#zd)"/></g>
+<g filter="url(#id)" fill="#fff"><circle cx="66.0" cy="146.0" r="54"/><circle cx="124.0" cy="88.0" r="66"/><circle cx="188.0" cy="130.0" r="56"/><circle cx="104.0" cy="180.0" r="54"/><circle cx="162.0" cy="184.0" r="52"/></g>
+<path transform="translate(131,140) scale(0.66) translate(-130,-128)" d="M84,58 C70,53 58,64 62,79 L99,197 C104,212 124,213 131,199 L149,161 C151,156 155,152 160,150 L199,132 C213,125 212,105 197,100 Z" fill="url(#kd)"/></svg>

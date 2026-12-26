@@ -1,0 +1,200 @@
+using System.Text;
+using System.Text.Json;
+using System.Windows.Media;
+using Snapdive.Interface;
+using Snapdive.Motor;
+namespace Snapdive.Modelos;
+
+/// <summary>O que o cérebro pode pedir além de mouse e teclado.</summary>
+public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action Limpar);
+
+/// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
+public static class Acoes
+{
+    public const string Nome = "agir";
+    public const string Descricao = "Faz uma rajada de ações no PC, na ordem, e diz o que vem depois.";
+
+    /// <summary>A ordem dos campos importa: o nome da tarefa e as ações chegam antes do resto e já começam a valer.</summary>
+    public static string Esquema(string unidade) => """
+        {"type":"object","properties":{
+        "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
+        "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
+        "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","apagar_desenhos"]},
+        "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
+        "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
+        "direito":{"type":"boolean","description":"clicar com o botão direito"},
+        "pontos":{"type":"array","items":{"type":"number"},"description":"tracar para arrastar algo, ou mostrar com seta: x1,y1,x2,y2,..."},
+        "caminho":{"type":"string","description":"Desenho com curvas: o atributo d do SVG (M L H V C S Q T A Z), em pixels da imagem. Em tracar, cada M começa um traço novo do mouse. Em mostrar, use com a forma desenho."},
+        "passos":{"type":"integer","description":"rolar: positivo desce, negativo sobe"},
+        "texto":{"type":"string","description":"digitar, ou mostrar com nota (até 200 letras)"},
+        "teclas":{"type":"string","description":"Ex.: ctrl+s, enter, win, alt+tab, volume+, play"},
+        "alvo":{"type":"string","description":"abrir: nome do programa no menu Iniciar ou endereço http(s)"},
+        "ms":{"type":"integer","description":"esperar, até 3000"},
+        "forma":{"type":"string","enum":["desenho","circulo","seta","destaque","nota"],"description":"mostrar: desenha por cima da tela, sem clicar. desenho: caminho. circulo: x,y,rx,ry. destaque: x,y,largura,altura. nota: x,y do que ela explica; o app a põe ao lado"},
+        "rx":{"type":"number"},"ry":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number"},
+        "cor":{"type":"string","description":"mostrar: cor da linha. azul, verde, amarelo, vermelho, cinza, preto, branco ou #RRGGBB"},
+        "fundo":{"type":"string","description":"mostrar com desenho: cor de dentro. Sem isto, só o contorno"},
+        "grossura":{"type":"number","description":"mostrar com desenho: largura da linha em pixels, normal 4"},
+        "confirmar":{"type":"string","description":"Obrigatório na ação que envia, publica, compra, paga, apaga, instala ou muda conta ou segurança: uma frase com o que vai acontecer. O app pede o sim do usuário antes de fazer."}
+        },"required":["t"]}},
+        "situacao":{"type":"string","enum":["continuar","feito","perguntar"],"description":"continuar: quero ver a tela de novo. feito: terminou. perguntar: preciso da resposta do usuário"},
+        "falar":{"type":"string","description":"O que dizer ao usuário, ou vazio."},
+        "onde":{"type":"array","items":{"type":"number"},"description":"x,y na imagem do que a fala comenta, para o balão aparecer perto. Omita se não for sobre algo na tela."}
+        },"required":["tarefa","acoes","situacao","falar"]}
+        """.ReplaceLineEndings("").Replace("UNIDADE", unidade);
+
+    static readonly Dictionary<string, ushort> Mapa = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ctrl"] = 17, ["control"] = 17, ["alt"] = 18, ["shift"] = 16, ["win"] = 91, ["windows"] = 91, ["enter"] = 13, ["return"] = 13, ["esc"] = 27, ["escape"] = 27,
+        ["tab"] = 9, ["espaco"] = 32, ["espaço"] = 32, ["space"] = 32, ["backspace"] = 8, ["delete"] = 46, ["del"] = 46, ["insert"] = 45, ["home"] = 36, ["end"] = 35,
+        ["pageup"] = 33, ["pagedown"] = 34, ["esquerda"] = 37, ["left"] = 37, ["cima"] = 38, ["up"] = 38, ["direita"] = 39, ["right"] = 39, ["baixo"] = 40, ["down"] = 40,
+        ["mudo"] = 173, ["volume-"] = 174, ["volume+"] = 175, ["proxima"] = 176, ["próxima"] = 176, ["anterior"] = 177, ["play"] = 179, ["pause"] = 179, ["printscreen"] = 44,
+        ["+"] = 187, ["-"] = 189, [","] = 188, ["."] = 190,
+    };
+
+    public static ushort[] LerTeclas(string s)
+    {
+        var l = new List<ushort>();
+        s = s.Trim().Replace("volume+", "volume\u0001", StringComparison.OrdinalIgnoreCase);
+        if (s == "+" || s.EndsWith("++")) s = s[..^1] + "\u0001";
+        foreach (var bruto in s.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var n = bruto.Replace('\u0001', '+');
+            if (Mapa.TryGetValue(n, out var v)) l.Add(v);
+            else if (n.Length == 1 && char.IsAsciiLetterOrDigit(n[0])) l.Add(char.ToUpperInvariant(n[0]));
+            else if (n.Length is 2 or 3 && n[0] is 'f' or 'F' && int.TryParse(n[1..], out int f) && f is >= 1 and <= 24) l.Add((ushort)(111 + f));
+            else throw new ArgumentException($"Tecla desconhecida: {n}");
+        }
+        return l.Count is > 0 and <= 5 ? [.. l] : throw new ArgumentException("Combinação de teclas inválida.");
+    }
+
+    static Color? LerCor(string? s) => s?.ToLowerInvariant() switch
+    {
+        null or "" or "azul" => null, "verde" => Tema.Verde, "amarelo" or "laranja" => Tema.Ambar, "vermelho" => Tema.Vermelho, "cinza" => Tema.Neutro,
+        { Length: 7 } h when h[0] == '#' && uint.TryParse(h[1..], System.Globalization.NumberStyles.HexNumber, null, out var v) => Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v),
+        "preto" => Color.FromRgb(28, 28, 30), "branco" => Colors.White, _ => null,
+    };
+
+    /// <summary>Traduz um item, que pode virar várias ações. Lança ArgumentException com um motivo que o modelo entende.</summary>
+    public static IReadOnlyList<Acao> Ler(JsonElement a, Regua regua, Recursos r)
+    {
+        if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("t", out var t0) && t0.ValueEquals("tracar") && a.TryGetProperty("caminho", out var d) && d.ValueKind == JsonValueKind.String && d.GetString()!.Trim().Length > 0)
+        {
+            var l = Curvas.Tracos(regua.Curva(d.GetString()!), regua.Largura, regua.Altura); l[0] = Avisar(a, l[0]); return l;
+        }
+        return [Avisar(a, Traduzir(a, regua, r))];
+    }
+    static Acao Avisar(JsonElement a, Acao acao) => a.TryGetProperty("confirmar", out var c) && c.ValueKind == JsonValueKind.String && c.GetString()!.Trim() is { Length: > 0 } t ? acao with { Aviso = t.Length > 300 ? t[..300] : t } : acao;
+
+    static Acao Traduzir(JsonElement a, Regua regua, Recursos r)
+    {
+        var ponto = regua.Em;
+        double? Num(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+        string Txt(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        double Exige(string n) => Num(n) ?? throw new ArgumentException($"Falta \"{n}\" em \"{Txt("t")}\".");
+        Pt Em() => ponto(Exige("x"), Exige("y"));
+        int Tam(string n, bool vertical) { var o = ponto(0, 0); var p = ponto(vertical ? 0 : Exige(n), vertical ? Exige(n) : 0); return Math.Max(4, vertical ? p.Y - o.Y : p.X - o.X); }
+        List<Pt> Pontos()
+        {
+            if (!a.TryGetProperty("pontos", out var v) || v.ValueKind != JsonValueKind.Array) throw new ArgumentException("Falta \"pontos\".");
+            var n = v.EnumerateArray().Select(i => i.ValueKind == JsonValueKind.Number ? i.GetDouble() : throw new ArgumentException("\"pontos\" aceita só números.")).ToArray();
+            if (n.Length < 4 || n.Length % 2 != 0 || n.Length > 800) throw new ArgumentException("\"pontos\" precisa de pares x,y, com pelo menos dois pontos.");
+            return [.. n.Chunk(2).Select(c => ponto(c[0], c[1]))];
+        }
+        if (a.ValueKind != JsonValueKind.Object) throw new ArgumentException("Cada ação precisa ser um objeto.");
+        switch (Txt("t"))
+        {
+            case "clicar": return new Clique(Em(), a.TryGetProperty("direito", out var d) && d.ValueKind == JsonValueKind.True, (int)Math.Clamp(Num("vezes") ?? 1, 1, 3));
+            case "tracar": return new Traco(Pontos());
+            case "rolar": return new Rolar(Em(), (int)Math.Clamp(Exige("passos"), -30, 30));
+            case "digitar": var t = Txt("texto"); return t.Length is > 0 and <= 6000 ? new Digitar(t) : throw new ArgumentException("\"texto\" vazio ou longo demais.");
+            case "teclas": return new Teclas(LerTeclas(Txt("teclas")));
+            case "esperar": return new Esperar((int)Math.Clamp(Num("ms") ?? 300, 0, 3000));
+            case "abrir": var alvo = Txt("alvo"); return new Local(ct => r.Abrir(alvo, ct));
+            case "apagar_desenhos": return new Local(_ => r.Limpar());
+            case "mostrar":
+                Desenho q = Txt("forma") switch
+                {
+                    "circulo" => new Circulo(Em(), Tam("rx", false), Tam(Num("ry") == null ? "rx" : "ry", true)),
+                    "destaque" => new Destaque(Em(), ponto(Exige("x") + Exige("largura"), Exige("y") + Exige("altura"))),
+                    "seta" => Pontos() is var s ? new Seta(s[0], s[^1]) : null!,
+                    "desenho" => new Caminho(regua.Curva(Txt("caminho")), Txt("fundo").Length == 0 ? null : LerCor(Txt("fundo")) ?? Tema.Azul, Math.Clamp(Num("grossura") ?? 4, 1, 40) * regua.X),
+                    "rabisco" => new Rabisco(Pontos()),
+                    "nota" => Txt("texto") is { Length: > 0 and <= 400 } n ? new Nota(Num("x") != null && Num("y") != null ? Em() : SemLugar, n) : throw new ArgumentException("A nota precisa de texto curto."),
+                    var f => throw new ArgumentException($"Forma desconhecida: {f}"),
+                };
+                var cor = LerCor(Txt("cor")) ?? (q is Caminho ? Color.FromRgb(28, 28, 30) : null);
+                return new Local(ct => r.Mostrar(q, cor, ct));
+            case var outro: throw new ArgumentException($"Ação desconhecida: {outro}");
+        }
+    }
+
+    /// <summary>Nota sem ponto: o app escolhe onde.</summary>
+    internal static readonly Pt SemLugar = new(int.MinValue, 0);
+}
+
+/// <summary>Converte coordenadas da imagem que o modelo viu para a tela.</summary>
+public sealed class Regua(double larguraImagem, double alturaImagem, int largura, int altura)
+{
+    public int Largura => largura;
+    public int Altura => altura;
+    public double X => largura / larguraImagem;
+    public double Y => altura / alturaImagem;
+    /// <summary>Fora da imagem é erro do modelo, não um clique na borda.</summary>
+    public Pt Em(double x, double y)
+    {
+        if (!double.IsFinite(x + y) || x < 0 || y < 0 || x > larguraImagem || y > alturaImagem) throw new ArgumentException($"Ponto fora da tela: {x:0},{y:0}. O máximo é {larguraImagem:0},{alturaImagem:0}.");
+        return new(Math.Min(largura - 1, (int)Math.Round(x * X)), Math.Min(altura - 1, (int)Math.Round(y * Y)));
+    }
+    public Geometry Curva(string d) => Curvas.Ler(d, X, Y);
+}
+
+/// <summary>Lê o JSON da ferramenta enquanto ele chega e entrega cada ação assim que o objeto dela fecha.</summary>
+public sealed class LeitorAcoes(Action<string> aoNome, Action<string> aoAcao)
+{
+    readonly StringBuilder _tudo = new(), _texto = new();
+    string _chave = "";
+    int _nivel, _inicio = -1;
+    bool _emTexto, _escape, _emAcoes, _valor;
+    public string Tudo => _tudo.ToString();
+    public bool Vazio => _tudo.Length == 0;
+
+    public void Alimentar(string pedaco)
+    {
+        foreach (char c in pedaco)
+        {
+            _tudo.Append(c);
+            if (_emTexto)
+            {
+                if (_escape) { _escape = false; _texto.Append(c); }
+                else if (c == '\\') { _escape = true; _texto.Append(c); }
+                else if (c != '"') _texto.Append(c);
+                else
+                {
+                    _emTexto = false;
+                    if (_nivel != 1) continue;
+                    if (!_valor) _chave = _texto.ToString();
+                    else if (_chave == "tarefa") aoNome(JsonSerializer.Deserialize<string>($"\"{_texto}\"")!);
+                }
+                continue;
+            }
+            switch (c)
+            {
+                case '"': _emTexto = true; _texto.Clear(); break;
+                case ':' when _nivel == 1: _valor = true; break;
+                case ',' when _nivel == 1: _valor = false; break;
+                case '{' or '[':
+                    _nivel++;
+                    if (_nivel == 2) _emAcoes = c == '[' && _chave == "acoes";
+                    else if (_nivel == 3 && _emAcoes && c == '{') _inicio = _tudo.Length - 1;
+                    break;
+                case '}' or ']':
+                    if (_nivel == 3 && _inicio >= 0) { var o = _tudo.ToString(_inicio, _tudo.Length - _inicio); _inicio = -1; aoAcao(o); }
+                    _nivel--;
+                    if (_nivel == 1) _emAcoes = false;
+                    break;
+            }
+        }
+    }
+}

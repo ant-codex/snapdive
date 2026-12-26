@@ -1,0 +1,411 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Windows.Threading;
+using Snapdive.Idiomas;
+using Snapdive.Interface;
+using Snapdive.Motor;
+using Snapdive.Seguranca;
+using Snapdive.Voz;
+using static Snapdive.Motor.Win32;
+namespace Snapdive.Modelos;
+
+/// <summary>Liga barra, cérebro e voz: decide quando a fala vira pedido, correção, resposta ou parada.</summary>
+public sealed class Central : IDisposable
+{
+    const int SilencioMs = 300;
+    readonly Cabine _c; readonly Config _config; readonly Contas _contas; readonly Caixa _caixa;
+    readonly Olho _olho = new();
+    readonly string _pastaSom, _extrasSom;
+    readonly DispatcherTimer _parou = new() { Interval = TimeSpan.FromMilliseconds(SilencioMs) }, _quadros = new() { Interval = TimeSpan.FromSeconds(1) }, _ronda = new() { Interval = TimeSpan.FromSeconds(1) };
+    readonly StringBuilder _fala = new(), _trecho = new();
+    readonly SemaphoreSlim _direta = new(1, 1);
+    VozViva? _voz; Som? _som;
+    bool _abrindo, _aguardaResposta, _vendo;
+    string? _delegacao; bool _delegou;
+    long _ultimaFala, _ultimoUso;
+    double _vozContada; CancellationTokenSource? _entrando; bool _eco;
+    // voz que só ouve: frase em andamento, trecho dela já entregue e pedido que o cérebro ainda avalia
+    string _parcial = "", _entregue = "", _pronta = "", _adiantado = "", _dito = ""; string? _emVista; bool _tentou, _perto; int _vez;
+
+    public Agente Agente { get; }
+    public bool VozLigada => _voz != null;
+    bool SoOuve => _voz is { Timbre.SoOuve: true };
+    internal Som? Som => _som;
+    public double Gasto => _caixa.Sessao;
+    public Desfecho? Ultimo { get; private set; }
+
+    public Central(Cabine c, Config config, Contas contas, Caixa caixa, string? pastaSom = null, string extrasSom = "")
+    {
+        (_c, _config, _contas, _caixa, _extrasSom) = (c, config, contas, caixa, extrasSom);
+        _pastaSom = pastaSom ?? Path.Combine(Path.GetDirectoryName(Config.Padrao)!, "som");
+        Agente = new(c, _olho, () => contas.Cerebro(config, caixa));
+        Agente.Falou += (t, onde) => { _c.Falar(t, onde); Contar(t, true); };
+        c.Ver = () => _olho.Olhar(0, CancellationToken.None); c.AoAbrirPilula = Abriu; c.Ocultou += DesligarVoz;
+        Agente.Comecou += n => { if (_voz is { Timbre.Direto: false }) Contar("O Snapdive começou: " + n, false); };
+        c.AoReceber = Digitou;
+        c.Barra.PediuMicrofone += AlternarVoz;
+        c.Barra.PediuParar += () => { if (_aguardaResposta) { _aguardaResposta = false; c.Cartao.Fechar(); c.Repousar(c.Repouso); } EsquecerFala(); Calar(); };
+        c.Perguntou += q =>
+        {
+            bool botao = q.Risco == Risco.Comprar || !config.SimPorVoz;
+            // sem a palavra "sim" na fala: o eco dela não pode autorizar nada
+            Contar(SoOuve ? $"{q.Titulo} {q.Detalhe} {(botao ? Tr("Clique na tela para responder.") : "")}" : $"Pergunte ao usuário: {q.Titulo} {q.Detalhe} {(botao ? "Peça para ele clicar em Sim ou Não na tela." : "Ele responde sim ou não.")}", true);
+        };
+        caixa.Avisou += t => c.Barra.Dispatcher.BeginInvoke(() => c.Barra.Recado(t));
+        c.Chave.Conferir = ConferirChave;
+        c.Chave.Apagou += s => { if (s.Id == "openrouter") DesligarVoz(); contas.Apagar(s.Id); c.Barra.Recado(Tr("Chave apagada")); };
+        c.Chave.Salvou += s => Usar(s.Id);
+
+        MontarAjustes(); MontarMenu();
+        if (caixa.Recomecou) c.Barra.Recado(Tr("O registro de gastos estava estragado e recomeçou."));
+
+        _parou.Tick += (_, _) => { _parou.Stop(); Pausou(); };
+        _quadros.Tick += async (_, _) => await MandarQuadro();
+        _ronda.Tick += (_, _) =>
+        {
+            ContarVoz();
+            if (_voz != null && caixa.Impede(0.0001) is { } cheio) { DesligarVoz(); c.Barra.Definir(Estado.Limite); c.Falar(cheio); return; }
+            if (Agente.Ocupado || _som?.Tocando == true) _ultimoUso = Environment.TickCount64;
+            if (_voz != null && Environment.TickCount64 - _ultimoUso > config.MinutosSemFala * 60000) { DesligarVoz(); c.Barra.Recado(Tr("Voz desligada: ninguém falou")); }
+        };
+        Programas.Preparar(); Aquecer();
+    }
+
+    /// <summary>Liga captura, codificador e conexão antes do primeiro pedido, que senão pagaria uns 300 ms por isso.</summary>
+    void Aquecer()
+    {
+        _ = Task.Run(() => { try { _olho.Olhar(0, CancellationToken.None).Jpeg(72); } catch (Exception e) when (e is InvalidOperationException or NotSupportedException) { } });
+        if (_contas.TemVoz) _contas.Voz.Aquecer(); if (_config.Conexao != "openrouter" && _contas.Tem(_config.Conexao)) _contas.Rede(_config.Conexao).Aquecer();
+    }
+
+    /// <summary>Passa para o registro o que a voz gastou desde a última conta. O valor informado pelo OpenRouter corrige a estimativa.</summary>
+    void ContarVoz(bool salvar = false) { if (_voz is { } v && v.Custo - _vozContada is var d && d != 0) { _vozContada += d; _caixa.Somar(d, salvar); } }
+
+    // ---------- configurações ----------
+
+    void MontarAjustes()
+    {
+        var (a, g) = (_c.Ajustes, _config);
+        a.Escolha(Tr("Voz"), [.. VozViva.Timbres.Select(t => (t.Id, Tr(t.Rotulo)))], () => g.Voz, id => { bool ligada = VozLigada; g.Voz = id; _c.Guardar(); if (ligada) { DesligarVoz(); AlternarVoz(); } });
+        a.Escolha(Tr("Desligar a voz após"), [("1", Tr("1 min")), ("3", Tr("3 min")), ("5", Tr("5 min")), ("10", Tr("10 min"))], () => g.MinutosSemFala.ToString("0"), id => { g.MinutosSemFala = int.Parse(id); _c.Guardar(); }, Tr("Conta o tempo sem uso. A voz é cobrada por minuto, mesmo em silêncio."));
+        a.Limites([(Tr("por dia"), () => g.LimiteDia, v => { g.LimiteDia = v; Liberar(); }), (Tr("por mês"), () => g.LimiteMes, v => { g.LimiteMes = v; Liberar(); })],
+            () => Tr("Gasto: {0} hoje, {1} no mês.", Caixa.Dolar(_caixa.Hoje), Caixa.Dolar(_caixa.Mes)));
+        a.Escolha(Tr("Pedir seu sim"), [("n", Tr("Só em ações sérias")), ("r", Tr("Também em botão sem nome"))], () => g.Rigorosa ? "r" : "n", id => { g.Rigorosa = id == "r"; _c.Guardar(); }, Tr("Enviar, publicar, comprar, apagar, instalar e mudar conta sempre perguntam."));
+        a.Escolha(Tr("\"Sim\" falado"), [("s", Tr("Vale")), ("n", Tr("Só no botão"))], () => g.SimPorVoz ? "s" : "n", id => { g.SimPorVoz = id == "s"; _c.Guardar(); }, Tr("Compra e pagamento sempre exigem o botão."));
+        a.Escolha(Tr("Respostas da voz"), [("s", Tr("Falar")), ("n", Tr("Só na tela"))], () => g.FalaRespostas ? "s" : "n", id => { g.FalaRespostas = id == "s"; _c.Guardar(); if (id == "n" && SoOuve) Calar(); }, Tr("Vale para o Scribe, que só ouve. Quem fala é a voz do Windows."));
+        a.Escolha(Tr("Prints e gravações"), [("n", Tr("Esconder o Snapdive")), ("s", Tr("Mostrar"))], () => _c.EmCapturas ? "s" : "n", id => _c.EmCapturas = id == "s");
+        a.Acoes(Tr("Atalho"), (() => Tr("Trocar ({0})", _c.AtalhoAtual is { } x ? Atalho.Mostrar(x) : Tr("nenhum")), () => { a.Fechar(); if (!_c.Barra.IsVisible) _c.Barra.Mostrar(g); _c.Barra.GravarAtalho(); }));
+        void Liberar() { _c.Guardar(); if (_c.Barra.Estado == Estado.Limite && _caixa.Impede(0.0001) == null) _c.Barra.Definir(_c.Repouso); }
+    }
+
+    // ---------- chave ----------
+
+    void PedirChave(string servico) => _c.Chave.Abrir(Servico.Achar(servico), _contas.Tem(servico), _c.Barra.Area);
+
+    async Task<(bool, string)> ConferirChave(Servico s, string v)
+    {
+        try
+        {
+            var resta = await _contas.Rede(s.Id).Conferir(v, CancellationToken.None);
+            _contas.Guardar(s.Id, v);
+            return (true, resta is { } r ? Tr("Chave salva. Restam US$ {0:0.00} no limite dela.", r) : Tr("Chave salva."));
+        }
+        catch (FalhaModelo f) { return (false, f.Message); }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or HttpRequestException or IOException or UnauthorizedAccessException) { return (false, Tr("Não consegui conferir a chave agora.")); }
+    }
+
+    // ---------- menu ----------
+
+    /// <summary>A pílula apareceu: com conexão e voz, já escuta; sem conexão, mostra o menu.</summary>
+    bool Abriu()
+    {
+        if (_voz != null || _abrindo) return true;
+        if (!_contas.Tem(_config.Conexao)) { _c.Menu.Abrir(_c.Barra.Area); return true; }
+        if (!_config.AbrirOuvindo || !_contas.TemVoz) return false;
+        AlternarVoz(); return true;
+    }
+
+    void MontarMenu()
+    {
+        var m = _c.Menu;
+        m.Ler = Situacao;
+        m.EscolheuConexao += id => { if (_contas.Tem(id)) Usar(id, false); else Conectar(id); };
+        m.TrocouAcesso += Conectar;
+        m.EscolheuModelo += id => { _config.Escolher(_config.Conexao, id); _c.Guardar(); Agente.Recomecar(); };
+        m.MudouVoz += sim => { _config.AbrirOuvindo = sim; _c.Guardar(); if (sim && !_contas.TemVoz) Conectar("openrouter"); };
+        m.EscolheuIdioma += id => { if (id == _config.Idioma) return; _config.Idioma = id; _c.Guardar(); if ((id.Length > 0 ? id : Automatica) != Atual.Id) _c.Reabrir(); };
+        m.MudouJeito += t => { if (t == _config.Personalidade) return; _config.Personalidade = t; _c.Guardar(); Agente.Esquecer(); };
+        m.TocouNota += () => { if (!_config.SabeDoPlano) { _config.SabeDoPlano = true; _c.Guardar(); m.Atualizar(); } else Process.Start(new ProcessStartInfo("https://chatgpt.com/#settings") { UseShellExecute = true })?.Dispose(); };
+        _ = Plano();
+    }
+
+    EstadoMenu Situacao()
+    {
+        bool plano = _config.Conexao == "chatgpt" && _contas.ChatGPT.Dentro; var s = Servico.Achar(_config.Conexao);
+        string nota = plano ? _config.SabeDoPlano ? Tr("Usando o plano do ChatGPT.") : Tr("Você está usando o seu plano do ChatGPT: os pedidos ao Snapdive contam no limite dele.") : Tr(s.Aviso);
+        return new(_config.Conexao, [.. Servico.Todos.Select(x => new Opcao(x.Id, x.Nome, Tr(x.Curto), _contas.Tem(x.Id)))],
+            [.. _contas.Modelos(_config.Conexao).Select(r => (r.Id, r.Nome))], _contas.Atual(_config)?.Id ?? "", nota, !plano ? "" : _config.SabeDoPlano ? Tr("Gerenciar uso") : Tr("Entendi"),
+            _config.AbrirOuvindo && _contas.TemVoz, _contas.TemVoz ? Tr("Desliga sozinha após {0:0} min sem uso. É cobrada por minuto.", _config.MinutosSemFala) : Tr("A voz precisa da chave do OpenRouter. Sem ela, dá para digitar."), _config.Personalidade, Tr("{0} hoje", Caixa.Dolar(_caixa.Hoje)), _config.Idioma);
+    }
+
+    /// <summary>Passa a usar uma conexão que já está pronta.</summary>
+    void Usar(string id, bool mostrar = true)
+    {
+        if (_config.Conexao != id) { _config.Conexao = id; Agente.Recomecar(); _c.Guardar(); }
+        _contas.Rede(id).Aquecer(); if (id == "chatgpt") _ = Plano(); if (mostrar) _c.Menu.Abrir(_c.Barra.Area);
+    }
+
+    async Task Plano()
+    {
+        try { await _contas.CarregarPlano(CancellationToken.None); if (_c.Menu.IsVisible) _c.Menu.Atualizar(); }
+        catch (Exception e) when (e is FalhaModelo or HttpRequestException or IOException) { if (_config.Conexao == "chatgpt") _c.Barra.Recado(e is FalhaModelo ? e.Message : Tr("Não consegui ver os modelos do seu plano.")); }
+    }
+
+    /// <summary>Pede a chave ou, no ChatGPT, abre a entrada oficial no navegador.</summary>
+    async void Conectar(string id)
+    {
+        _c.Menu.Fechar(); if (id != "chatgpt") { PedirChave(id); return; }
+        _entrando?.Cancel(); var cts = _entrando = new(TimeSpan.FromMinutes(5));
+        if (_contas.ChatGPT.Dentro) { await _contas.SairDoChatGPT(); _c.Barra.Recado(Tr("Saí da conta. Entre com a outra no navegador.")); } else _c.Barra.Recado(Tr("Termine de entrar no navegador"));
+        try { await _contas.ChatGPT.Entrar(cts.Token); if (_entrando == cts) { _c.Barra.Recado(Tr("ChatGPT conectado")); Usar(id); } }
+        catch (Exception e) when (e is FalhaModelo or OperationCanceledException or System.ComponentModel.Win32Exception) { if (_entrando == cts) _c.Barra.Recado(e is FalhaModelo ? e.Message : Tr("Não consegui abrir a entrada do ChatGPT.")); }
+    }
+
+    // ---------- pedidos ----------
+
+    async void Digitou(string texto)
+    {
+        if (!_contas.Tem(_config.Conexao)) { _c.Barra.Campo.Text = texto; _c.Menu.Abrir(_c.Barra.Area); return; }
+        if (Agente.Ocupado && Falas.Parada(texto)) { _c.Parar(); return; }
+        if (_c.Perguntando != null)
+        {
+            bool? r = Falas.SimOuNao(texto); _c.Responder(r == true);
+            if (r == null) Agente.Acrescentar(texto);                // qualquer outra coisa é "não, faz assim"
+            return;
+        }
+        if (Agente.Ocupado) { Agente.Acrescentar(texto); return; }
+        await Fazer(texto);
+    }
+
+    async Task Fazer(string texto)
+    {
+        _aguardaResposta = false; _vez++; _emVista = null; _c.CalarBalao(); _c.Cartao.Fechar();
+        Ultimo = null;
+        var d = await Agente.Cumprir(texto);
+        Ultimo = d; _ultimoUso = Environment.TickCount64;
+        if (d.Falar.Length > 0) { if (d.Final != Final.Pergunta) _c.Falar(d.Falar, d.Onde); Contar(d.Final == Final.Pergunta && !SoOuve ? "Pergunte ao usuário: " + d.Falar : d.Falar, true); }
+        else if (d.Final == Final.Feito) { _c.Barra.Recado(Tr("Feito")); Contar("Terminei.", false); }
+        else if (d.Final == Final.Parado) Contar("O usuário mandou parar. Nada mais a fazer.", false);
+        if (d.Final == Final.Pergunta) {
+            _aguardaResposta = true;
+            if (!Falas.PedeSimOuNao(d.Falar)) _c.Barra.Perguntar(d.Falar);
+            else { _c.Barra.Definir(Estado.Confirmar, Tr("Responda sim ou não")); _c.Cartao.Abrir(_c.Barra, d.Falar, "", Tr("Sim"), s => Digitou(s ? Tr("sim") : Tr("não"))); }
+        }
+        else if (d.Final == Final.Limite) _c.Barra.Definir(Estado.Limite);
+        if (_delegou && _fala.Length > 0 && !_aguardaResposta && !_parou.IsEnabled) Comecar();
+        else if (_fala.Length == 0) _delegou = false;
+    }
+
+    // ---------- voz ----------
+
+    async void AlternarVoz()
+    {
+        if (_abrindo) return;
+        if (_voz != null) { DesligarVoz(); return; }
+        if (!_contas.TemVoz) { _c.Barra.Recado(Tr("A voz usa a chave do OpenRouter")); PedirChave("openrouter"); return; }
+        if (_caixa.Impede(VozViva.Achar(_config.Voz).PorMinuto) is { } cheio) { _c.Barra.Definir(Estado.Limite); _c.Falar(cheio); return; }
+        _abrindo = true; _c.Barra.Recado(Tr("Ligando a voz…")); Aquecer();
+        VozViva? voz = null; Task<Som>? abrir = null;
+        try
+        {
+            abrir = Som.Abrir(_pastaSom, _extrasSom);
+            voz = VozViva.Criar(_contas.Voz, _config.Voz, _config.Personalidade);
+            var v = voz;
+            v.Ouviu += Ouviu; v.Delegou += Delegou; v.Chamou += Chamou;
+            v.Parcial += Parcial; v.Cedo += Cedo; v.Turno += Turno;
+            v.Soou += s => _som?.Tocar(s); v.Interrompeu += Calar;
+            v.Avisou += t => _c.Barra.Recado(t);
+            v.Caiu += f => { if (_voz != v) return; DesligarVoz(); if (f.Limite) _c.Barra.Definir(Estado.Limite); _c.Barra.Recado(f.Message); };
+            var som = await abrir;
+            await v.Abrir(CancellationToken.None);
+            if (!_c.Barra.IsVisible) throw new InvalidOperationException(Tr("Voz desligada"));      // você escondeu a pílula enquanto a voz ligava
+            som.Ouviu += v.Ouvir;
+            som.Falhou += m => { if (_som != som) return; DesligarVoz(); _c.Barra.Recado(m); };
+            _som = som; _voz = v; _vozContada = 0; _eco = false; _fala.Clear(); _trecho.Clear(); _delegacao = null; _delegou = false; EsquecerFala(); _dito = "";
+            _ultimoUso = Environment.TickCount64; _ronda.Start(); if (v.Timbre.Direto) _quadros.Start();
+            _c.Barra.MostrarMicrofone(true); _c.Repousar(Estado.Ouvindo);
+        }
+        catch (Exception e) when (e is FalhaModelo or InvalidOperationException)
+        {
+            if (voz != null) await voz.DisposeAsync();
+            if (abrir != null) try { (await abrir).Dispose(); } catch (InvalidOperationException) { }
+            if (e is FalhaModelo { Limite: true }) _c.Barra.Definir(Estado.Limite);
+            _c.Barra.Recado(e.Message);
+        }
+        finally { _abrindo = false; }
+    }
+
+    void DesligarVoz()
+    {
+        if (_voz is not { } v) return;
+        ContarVoz(true); double contada = _vozContada; _voz = null; _ronda.Stop(); _quadros.Stop(); _parou.Stop();
+        _som?.Dispose(); _som = null; _fala.Clear(); _trecho.Clear(); _delegou = false; _delegacao = null; EsquecerFala();
+        if (!Agente.Ocupado) Agente.Esquecer();
+        Encerrar();
+        _c.Barra.MostrarMicrofone(false);
+        if (_aguardaResposta) _c.Barra.Definir(Estado.Confirmar); else _c.Repousar(Estado.Pronto);
+        if (_c.Repouso != Estado.Pronto) _c.Repousar(Estado.Pronto);
+        async void Encerrar() { await v.DisposeAsync(); if (v.Custo != contada) _caixa.Somar(v.Custo - contada); }   // o custo final chega na despedida
+    }
+
+    void Ouviu(string pedaco)
+    {
+        long agora = Environment.TickCount64;
+        if (agora - _ultimaFala > 30000 && !_delegou) _fala.Clear(); else if (agora - _ultimaFala > 2000 && _fala.Length > 0) _fala.Append('\n');
+        _ultimaFala = _ultimoUso = agora;
+        _fala.Append(pedaco); _trecho.Append(pedaco);
+        if (_som?.Tocando == true) _eco = true;                             // pode ser a voz do próprio Snapdive
+        if (_som?.Tocando == true && Palavras(_trecho.ToString()) >= 2) Calar();   // você falou por cima: ele se cala na hora
+        _parou.Stop(); _parou.Start();
+    }
+
+    string Texto() { var t = _fala.ToString().Trim(); return t.Length > 800 ? t[^800..] : t; }
+
+    /// <summary>A transcrição parou de chegar por um instante.</summary>
+    void Pausou()
+    {
+        if (SoOuve) { if (Falas.Parada(Escuta.Resto(_parcial, _entregue))) PararPorVoz(); return; }
+        var trecho = Programas.Normal(_trecho.ToString()); bool eco = _eco; _trecho.Clear(); _eco = false;
+        if (Agente.Ocupado && Falas.Parada(trecho)) { _fala.Clear(); _delegou = false; Calar(); _c.Parar(); return; }
+        if (_c.Perguntando is { } q)
+        {
+            bool? r = Falas.SimOuNao(trecho); bool delegou = _delegou; var tudo = Texto();
+            if (r == null && !delegou && !Falas.Nega(trecho)) return;    // conversa solta não responde nada
+            _fala.Clear(); _delegou = false;
+            if (r == true && (eco || !_config.SimPorVoz || q.Risco == Risco.Comprar)) { if (eco) _c.Barra.Recado(Tr("Repita quando eu parar de falar")); else Contar("Para isto, peça ao usuário que clique em Sim na tela.", true); return; }
+            _c.Responder(r == true); if (r == null) Agente.Acrescentar("[Fala durante a tarefa] " + tudo);
+            return;
+        }
+        if (_voz is not { Timbre.Direto: false } || Texto().Length == 0) { if (_voz?.Timbre.Direto == true) _fala.Clear(); return; }
+        if (Agente.Ocupado) { Agente.Acrescentar("[Fala durante a tarefa] " + Texto()); _fala.Clear(); _delegou = false; }
+        else if (_delegou || _aguardaResposta) Comecar();
+        else if (Palavras(_fala.ToString()) >= 3) Agente.Adiantar(Texto());
+    }
+
+    void Delegou(string id)
+    {
+        _delegacao = id; _delegou = true;
+        if (!Agente.Ocupado && Texto().Length > 0) Comecar();         // começa com o que já foi dito; o resto entra como complemento
+    }
+
+    async void Comecar()
+    {
+        var t = Texto(); _fala.Clear(); _delegou = false;
+        await Fazer(t);
+    }
+
+    // ---------- voz que só ouve ----------
+
+    /// <summary>Avisa o cérebro de que o texto veio do microfone aberto: pode não ser com ele.</summary>
+    const string Marca = "[Voz] ";
+
+    void Contar(string t, bool emVoz)
+    {
+        if (_voz is not { } v || SoOuve && (!emVoz || !_config.FalaRespostas)) return;
+        if (emVoz) _dito = t;
+        v.Contar(_delegacao, t, emVoz);
+    }
+    void Calar() { _som?.Calar(); _voz?.Calar(); }
+    void EsquecerFala() { _vez++; _emVista = null; _parcial = _entregue = _pronta = _adiantado = ""; _tentou = _eco = _perto = false; }
+
+    /// <summary>A frase ainda está sendo dita. Aqui só se cala, se prepara a parada ou se começa uma fala longa.</summary>
+    void Parcial(string texto)
+    {
+        var n = Programas.Normal(texto); if (n.Length == 0 || n == Programas.Normal(_parcial)) return;     // repetição de manutenção
+        var antes = _parcial; _parcial = texto; var resto = Escuta.Resto(texto, _entregue);
+        if (_som?.Tocando == true) _eco = true;
+        if (_som?.Soando == true) _perto = true;
+        bool eco = EhEco(resto);
+        if (_eco && !eco && Palavras(resto) >= 2) Calar();                    // você falou por cima: ele se cala na hora
+        _parou.Stop(); _parou.Start();
+        if (_tentou || eco || _emVista != null || Agente.Ocupado || _aguardaResposta || _c.Perguntando != null) return;
+        if ((Escuta.Continuou(_pronta, texto) is { Length: > 0 } oracao ? oracao : Escuta.Comeco(antes, texto)) is { Length: > 0 } comeco) { _tentou = true; _entregue = comeco; Avaliar(comeco, true); }
+        else if (Escuta.Comeco(texto, texto) is { Length: > 0 } talvez) { _adiantado = Marca + talvez; Agente.Adiantar(_adiantado); }   // já vai pensando; só age se o próximo parcial confirmar
+    }
+    bool EhEco(string texto) => _perto && Escuta.Repete(texto, _dito);
+
+    /// <summary>Parece que a frase acabou: o cérebro já vai pensando. Nada é executado.</summary>
+    void Cedo(string texto)
+    {
+        var resto = Escuta.Resto(texto, _entregue);
+        if (_emVista != null || Agente.Ocupado || _c.Perguntando != null || EhEco(resto) || Palavras(Programas.Normal(resto)) < 2) return;
+        _pronta = texto; _adiantado = Marca + resto; Agente.Adiantar(_adiantado);
+    }
+
+    /// <summary>A frase acabou e o texto não muda mais.</summary>
+    void Turno(string texto)
+    {
+        _parou.Stop(); var resto = Escuta.Resto(texto, _entregue); bool tocava = _eco, eco = EhEco(resto);
+        _parcial = _entregue = _pronta = ""; _tentou = _eco = _perto = false;
+        var n = Programas.Normal(resto); if (n.Length == 0) return;
+        if (Falas.Parada(n) && (Agente.Ocupado || _emVista != null || tocava)) { PararPorVoz(); return; }
+        bool? r = Falas.SimOuNao(resto);
+        if (r == true && tocava && (_c.Perguntando != null || _aguardaResposta)) { _c.Barra.Recado(Tr("Repita quando eu parar de falar")); return; }
+        if (eco) return;
+        if (_c.Perguntando is { } q)
+        {
+            _ultimoUso = Environment.TickCount64;
+            if (r == null && !Falas.Nega(n)) { _c.Barra.Recado(Tr("Responda sim ou não")); return; }      // conversa solta não responde nada
+            if (r == true && (!_config.SimPorVoz || q.Risco == Risco.Comprar)) { _c.Barra.Recado(Tr("Clique em Sim na tela")); Contar(Tr("Para isto, clique na tela."), true); return; }
+            _c.Responder(r == true); if (r == null) Agente.Acrescentar(Marca + resto);
+        }
+        else if (Agente.Ocupado) Agente.Acrescentar(Marca + resto);
+        else if (_aguardaResposta && r != null) Responder(resto);
+        else Avaliar(resto, false);
+        async void Responder(string t) => await Fazer(t);
+    }
+
+    /// <summary>O cérebro vê se é com ele antes de qualquer coisa se mexer. Fala que chega durante a avaliação se junta ao pedido.</summary>
+    async void Avaliar(string texto, bool comeco)
+    {
+        var t = _emVista == null ? Marca + texto : _emVista + " " + texto; int eu = ++_vez;
+        if (Programas.Normal(t) == Programas.Normal(_adiantado)) t = _adiantado;      // só mudou a pontuação: aproveita o que já foi pensado
+        _emVista = t;
+        bool vale = await Agente.Vale(t);
+        if (eu != _vez) return;
+        _emVista = null;
+        if (!vale) { Agente.Esquecer(); if (comeco) _entregue = ""; return; }           // o começo não bastou: a frase inteira ainda vem
+        if (_voz != null && !Agente.Ocupado) await Fazer(t);
+    }
+
+    void PararPorVoz()
+    {
+        bool fazendo = Agente.Ocupado, pensando = _emVista != null, falando = _som?.Tocando == true; if (!fazendo && !pensando && !falando) return;
+        _vez++; _emVista = null; _entregue = _parcial; Calar();
+        if (fazendo) _c.Parar(); else if (pensando) { Agente.Esquecer(); _c.Barra.Recado(Tr("Parei")); }
+    }
+
+    // ---------- modelo que controla direto ----------
+
+    async void Chamou(string id, string argumentos)
+    {
+        var v = _voz;
+        await _direta.WaitAsync();
+        try { if (_voz == v && v != null) v.Contar(id, await Agente.Direto(argumentos), true); }
+        finally { _direta.Release(); }
+    }
+
+    async Task MandarQuadro()
+    {
+        if (_vendo || _voz is not { } v) return;
+        _vendo = true;
+        try { v.Ver(await Task.Run(() => { var q = _olho.Olhar(0, CancellationToken.None); return q.Jpeg(60, Math.Min(1, 1280.0 / q.Largura)); })); }
+        catch (InvalidOperationException) { }
+        finally { _vendo = false; }
+    }
+
+    public void Dispose() { DesligarVoz(); Agente.Esquecer(); _entrando?.Cancel(); _olho.Dispose(); }
+}

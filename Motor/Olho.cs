@@ -1,0 +1,39 @@
+namespace Snapdive.Motor;
+
+/// <summary>Guarda a última imagem da tela e espera ela assentar antes de mostrar ao cérebro. Pode ser usado de qualquer thread.</summary>
+public sealed class Olho : IDisposable
+{
+    readonly Lock _um = new();
+    Tela? _tela;
+    Quadro? _ultimo;
+
+    /// <summary>Espera a tela ficar parada por 90 ms, no máximo pelo prazo. Tela que nunca para (vídeo) devolve o quadro mais novo.</summary>
+    public Quadro Olhar(int prazoMs, CancellationToken ct)
+    {
+        lock (_um)
+        {
+            long fim = Environment.TickCount64 + prazoMs, limite = fim + 1500;
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                var q = Pegar(90);
+                if (q != null) _ultimo = q;
+                long agora = Environment.TickCount64;
+                if (_ultimo != null && (q == null || agora >= fim)) return _ultimo;
+                if (agora > limite) throw new InvalidOperationException(Tr("Não consegui ver a tela."));
+            }
+        }
+    }
+
+    Quadro? Pegar(int ms)
+    {
+        try { return (_tela ??= new()).Capturar(ms); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        {
+            _tela?.Dispose(); _tela = null; Thread.Sleep(60);      // tela de senha do Windows ou troca de resolução: tenta de novo até o prazo
+            return null;
+        }
+    }
+
+    public void Dispose() { lock (_um) { _tela?.Dispose(); _tela = null; _ultimo = null; } }
+}

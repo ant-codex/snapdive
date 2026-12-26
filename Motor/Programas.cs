@@ -1,0 +1,79 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using static Snapdive.Motor.Win32;
+namespace Snapdive.Motor;
+
+/// <summary>Abre só o que está no menu Iniciar ou um endereço http(s). Não aceita caminhos nem argumentos.</summary>
+public static class Programas
+{
+    static readonly Lazy<Task<List<(string Nome, string Id)>>> Menu = new(() => Task.Run(Listar));
+    public static void Preparar() => _ = Menu.Value;
+
+    static List<(string, string)> Listar()
+    {
+        var lista = new List<(string, string)>();
+        var t = new Thread(() =>
+        {
+            try
+            {
+                dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
+                foreach (dynamic i in shell.NameSpace("shell:AppsFolder").Items()) lista.Add(((string)i.Name, (string)i.Path));
+            }
+            catch (Exception e) when (e is System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
+        }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        return lista;
+    }
+
+    /// <summary>Sem acento, em minúsculas e com espaço no lugar de pontuação. É assim que todo texto é comparado aqui.</summary>
+    public static string Normal(string s)
+    {
+        var b = new StringBuilder();
+        foreach (var c in SemAcento(s)) b.Append(char.IsLetterOrDigit(c) || CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark ? char.ToLowerInvariant(c) : ' ');
+        return string.Join(' ', b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>Acha o programa pelo nome: igual, começo e depois trecho. Entre iguais, o nome mais curto.</summary>
+    public static (string Nome, string Id)? Achar(string pedido, IReadOnlyList<(string Nome, string Id)> menu)
+    {
+        var p = Normal(pedido);
+        if (p.Length < 2) return null;
+        return menu.Select(m => (m, n: Normal(m.Nome)))
+            .Select(x => (x.m, nota: x.n == p ? 0 : x.n.StartsWith(p + " ") ? 1 : (" " + x.n + " ").Contains(" " + p + " ") ? 2 : x.n.StartsWith(p) ? 3 : 9, x.n.Length))
+            .Where(x => x.nota < 9).OrderBy(x => x.nota).ThenBy(x => x.Length).Select(x => ((string, string)?)x.m).FirstOrDefault();
+    }
+
+    public static void Abrir(string alvo, CancellationToken ct)
+    {
+        var antes = GetForegroundWindow(); var titulo = Titulo(antes);
+        if (alvo.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) alvo = "https://" + alvo;
+        if (Uri.TryCreate(alvo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Process.Start(new ProcessStartInfo(u!.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        else
+        {
+            Menu.Value.Wait(ct);
+            var m = Achar(alvo, Menu.Value.Result) ?? throw new InvalidOperationException(Tr("Não achei \"{0}\" no menu Iniciar.", alvo));
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"shell:AppsFolder\\{m.Id}\"") { UseShellExecute = false })?.Dispose();
+        }
+        // as próximas ações da rajada precisam cair na janela nova, já pronta para o teclado
+        long fim = Environment.TickCount64 + 6000, visto = 0, pronto = 0; nint nova = 0;
+        while (Environment.TickCount64 < fim)
+        {
+            ct.WaitHandle.WaitOne(20); ct.ThrowIfCancellationRequested();
+            long agora = Environment.TickCount64; var f = GetForegroundWindow(); var t = f == 0 ? "" : Titulo(f);
+            if (t.Length == 0 || f == antes && t == titulo) { nova = 0; continue; }
+            if (f != nova) { nova = f; visto = agora; pronto = 0; }
+            if (!TecladoPronto() && agora - visto < 1500) { pronto = 0; continue; }
+            if (pronto == 0) pronto = agora;
+            if (agora - pronto >= 120) return;
+        }
+        throw new InvalidOperationException(Tr("A janela não veio para a frente. Confira na tela."));
+    }
+
+    /// <summary>Apps da Loja mostram a moldura antes de o conteúdo aceitar teclas.</summary>
+    static bool TecladoPronto()
+    {
+        var g = new Foco { Tamanho = System.Runtime.InteropServices.Marshal.SizeOf<Foco>() };
+        return GetGUIThreadInfo(0, ref g) && g.ComFoco != 0 && !Classe(g.ComFoco).StartsWith("ApplicationFrame");
+    }
+}

@@ -1,0 +1,59 @@
+using System.IO;
+using System.Windows;
+using Snapdive.Idiomas;
+using Snapdive.Interface;
+using Snapdive.Modelos;
+using Snapdive.Motor;
+using Snapdive.Seguranca;
+using Snapdive.Testes;
+namespace Snapdive;
+
+public static class App
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        string? Depois(string nome) { int i = Array.IndexOf(args, nome); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+        if (int.TryParse(Depois("--depois"), out int anterior)) try { using var p = System.Diagnostics.Process.GetProcessById(anterior); p.WaitForExit(8000); } catch (ArgumentException) { }   // reabrindo em outra língua
+        Idioma.Usar(Depois("--idioma") ?? "pt");                                           // os testes conferem os textos em português
+        if (Depois("--autoteste") is { } motor) return Bancada(motor);
+        if (args.Contains("--bancada")) return Bancada(null);
+        if (Depois("--autoteste-visual") is { } visual) return Visual.Rodar(visual, Depois("--foto"));
+        if (Depois("--autoteste-modelos") is { } modelos) return Testes.Modelos.Rodar(modelos, Depois("--grupo"), Depois("--foto"));
+
+        if (Depois("--icone") is { } icone) { Marca.Gravar(icone); return 0; }
+        if (Depois("--real") is { } real) return Testes.Modelos.Real(real, Depois("--frase") ?? "Desenha um carro na tela", Depois("--foto"), Depois("--teto"));
+        if (Depois("--diagnostico-voz") is { } diagnostico) return Testes.Modelos.Diagnosticar(diagnostico, Depois("--so"));
+        if (Depois("--escutar") is { } escuta) return Testes.Modelos.Escutar(escuta, Depois("--so") ?? "duplex", Depois("--frase") ?? "Clica no círculo verde.");
+        if (Depois("--pedidos") is { } pedidos) return Testes.Modelos.Pedidos(pedidos, Depois("--teto"));
+        if (Depois("--medir") is { } destino) return Testes.Modelos.Medir(destino, args.Contains("--simulador"), Depois("--so"), Depois("--teto"));
+
+        using var abrir = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Snapdive.Abrir", out bool primeiro);
+        if (!primeiro) { Win32.AllowSetForegroundWindow(-1); abrir.Set(); return 0; }   // já está aberto: só mostra a barra
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        Ponteiro.Restaurar(true); AppDomain.CurrentDomain.ProcessExit += (_, _) => Ponteiro.Restaurar(); AppDomain.CurrentDomain.UnhandledException += (_, _) => Ponteiro.Restaurar();
+        var config = Config.Abrir(Config.Padrao);
+        Idioma.Usar(config.Idioma); FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(Cultura.IetfLanguageTag)));   // escolhe as formas certas das letras em japonês e chinês
+        using var cabine = new Cabine(config);
+        using var simulador = args.Contains("--simulador") ? new Simulador() : null;
+        var caixa = new Caixa(simulador == null ? Caixa.Padrao : null, config);
+        using var contas = simulador == null ? new Contas(Contas.Pasta) : new Contas(null, simulador.Porta); if (simulador != null) contas.Guardar("openrouter", Simulador.Senha);
+        using var central = new Central(cabine, config, contas, caixa);
+        bool reabrir = false; cabine.Saiu += app.Shutdown; cabine.Reabriu += () => { reabrir = true; app.Shutdown(); };
+        var espera = ThreadPool.RegisterWaitForSingleObject(abrir, (_, _) => app.Dispatcher.BeginInvoke(cabine.Abrir), null, -1, false);
+        app.Startup += (_, _) => cabine.Abrir();
+        app.Run();
+        espera.Unregister(null);
+        if (reabrir) System.Diagnostics.Process.Start(Environment.ProcessPath!, $"--depois {Environment.ProcessId}" + (simulador != null ? " --simulador" : ""))?.Dispose();
+        return 0;
+    }
+
+    static int Bancada(string? arquivo)
+    {
+        var janela = new Bancada(arquivo != null);
+        new Application().Run(janela);
+        if (arquivo == null) return 0;
+        File.WriteAllText(arquivo, janela.Resultado);
+        return janela.Passou ? 0 : 1;
+    }
+}
