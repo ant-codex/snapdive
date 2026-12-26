@@ -51,7 +51,7 @@ Voice always uses the OpenRouter key, even when another model does the thinking.
 
 **Claude and Antigravity accounts:** Snapdive runs the official program already on your PC and never sees your password or login token. Using a plan inside another app is not something Anthropic or Google officially confirm as allowed, so they may limit it. The API key is the safe route.
 
-**Which is fastest:** measured in December 2026, Haiku on a Claude account and GPT-6 Luna on OpenRouter start acting in about 1 second. Luna on a ChatGPT account takes 1.5 to 2.5 seconds, and Antigravity 2 to 3.
+**Which is fastest:** measured in December 2026, Haiku on a Claude account and GPT-6 Luna on OpenRouter start acting in about 1 second. Luna on a ChatGPT account takes 1.6 to 2.7 seconds, and Antigravity about 3.
 
 ## Use
 

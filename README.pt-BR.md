@@ -51,7 +51,7 @@ A voz usa sempre a chave do OpenRouter, mesmo com outro modelo pensando. Sem ela
 
 **Contas Claude e Antigravity:** o Snapdive roda o programa oficial que já está no seu PC e nunca vê a sua senha nem o código de acesso. Nem a Anthropic nem o Google confirmam oficialmente que o plano pode ser usado dentro de outro app, então podem limitar. A chave da API é o caminho seguro.
 
-**Qual é mais rápido:** nas medições de dezembro de 2026, o Haiku na conta do Claude e o GPT-6 Luna no OpenRouter começam a agir em cerca de 1 segundo. O Luna na conta do ChatGPT leva de 1,5 a 2,5 segundos, e o Antigravity, de 2 a 3.
+**Qual é mais rápido:** nas medições de dezembro de 2026, o Haiku na conta do Claude e o GPT-6 Luna no OpenRouter começam a agir em cerca de 1 segundo. O Luna na conta do ChatGPT leva de 1,6 a 2,7 segundos, e o Antigravity, cerca de 3.
 
 ## Usar
 
