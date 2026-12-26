@@ -102,6 +102,7 @@ public static partial class Modelos
         bool caminho = false; try { Programas.Abrir(@"C:\Windows\System32\cmd.exe /c echo", false, new CancellationTokenSource(9000).Token); } catch (InvalidOperationException) { caminho = true; }
         Diz(nomes && caminho, $"abrir acha pelo nome e recusa caminho com argumentos: {Sim(caminho)}");
 
+        Diz(Agente.Parecidas("""{"t":"clicar","x":384,"y":299}""", """{"t":"clicar","x":383,"y":300}""") && !Agente.Parecidas("""{"t":"clicar","x":384,"y":299}""", """{"t":"clicar","x":420,"y":299}""") && !Agente.Parecidas("""{"t":"rolar","x":384,"y":299,"passos":3}""", """{"t":"rolar","x":384,"y":299,"passos":4}"""), "clique repetido uns pixels ao lado conta como o mesmo passo");
         bool D(params string[] t) => Cerebro.PedeDesenho([.. t.Select(Cerebro.Fala), Cerebro.Tela("Tela agora.", [1])]);
         Diz(D("Desenha um carro") && D("oi", "[Voz] pinta um gato aí") && D("faz um desenho", "[Snapdive] continue") && !D("desenha um carro", "agora toca Queen") && !D("aumenta o volume"), "só pedido de desenho ganha tempo extra de planejamento");
 

@@ -142,7 +142,8 @@ public static class Arquivos
             case "pasta": var nova = Um(p.Alvo); Directory.CreateDirectory(nova); return "Pasta pronta: " + nova;
             case "escrever": var a = Um(p.Alvo); bool havia = File.Exists(a); if (havia) { var (_, cod) = Abrir(a); var antes = Reservar(a); File.WriteAllText(a, p.Texto.ReplaceLineEndings(), cod); return $"Reescrito: {a}. A versão anterior está em {antes}"; }
                 Directory.CreateDirectory(Path.GetDirectoryName(a)!); File.WriteAllText(a, p.Texto.ReplaceLineEndings(), new UTF8Encoding(Path.GetExtension(a).ToLowerInvariant() is ".csv" or ".txt" or ".ps1")); return "Criado: " + a;
-            case "acrescentar" or "trocar": return Editar(Um(p.Alvo), p);
+            case "acrescentar" when !File.Exists(Um(p.Alvo)): goto case "escrever";      // acrescentar no que ainda não existe é criar
+            case "acrescentar" or "trocar": return File.Exists(Um(p.Alvo)) ? Editar(Um(p.Alvo), p) : throw new ArgumentException($"Não existe: {Um(p.Alvo)}. Para criar, use \"escrever\".");
             case "mover" or "copiar":
                 var feitos = new List<string>(); foreach (var (de, para) in Destinos(p)) { ct.ThrowIfCancellationRequested(); var livre = string.Equals(de, para, StringComparison.OrdinalIgnoreCase) && p.Fazer == "mover" ? para : Livre(para); if (livre == de) continue; Directory.CreateDirectory(Path.GetDirectoryName(livre)!); Shell(p.Fazer == "mover" ? 1u : 2u, de, livre, 0x614); feitos.Add(livre); }
                 return $"{(p.Fazer == "mover" ? "Movido" : "Copiado")}: {feitos.Count} de {feitos.Count}. {string.Join(", ", feitos.Take(8))}{(feitos.Count > 8 ? "…" : "")}";

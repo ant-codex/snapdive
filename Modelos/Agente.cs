@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows.Threading;
 using Snapdive.Interface;
 using Snapdive.Motor;
@@ -52,6 +53,8 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
     volatile bool _negado;
 
     readonly List<Passo> _passos = [];
+    /// <summary>O que o modelo mandou fazer e o que voltou, para os testes com modelo de verdade.</summary>
+    internal IEnumerable<string> Conversa => _historico.Select(i => System.Text.Encoding.UTF8.GetString(JsonSerializer.SerializeToUtf8Bytes(i.Json, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))).Where(t => t.Contains("function_call"));
     /// <summary>Os passos que deram certo na última tarefa.</summary>
     public IReadOnlyList<Passo> Passos => _passos;
     public bool Ocupado { get; private set; }
@@ -246,7 +249,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             _historico.Add(new(Cerebro.Chamou(d)));
             var conta = new StringBuilder(); while (cabine.Retornos.TryDequeue(out var dito)) conta.Append(' ').Append(dito).Append('.');
             if (cabine.Leu) { cabine.Leu = false; if (situacao == "feito") (situacao, falar) = ("continuar", ""); }      // pediu para ler: ainda não viu a resposta
-            bool esperou = fez.Contains("ate_mudar"); if (!esperou && ultimo is { } u && u.Acoes == fez && r.Resumo != null && !Quadro.Mudou(u.Tela, r.Resumo)) iguais++; else iguais = 0;
+            bool esperou = fez.Contains("ate_mudar"); if (!esperou && ultimo is { } u && Parecidas(u.Acoes, fez) && r.Resumo != null && !Quadro.Mudou(u.Tela, r.Resumo)) iguais++; else iguais = 0;
             if (r.Resumo != null) ultimo = (fez, r.Resumo); if (iguais == 3) conta.Append(" Você repetiu o mesmo passo e a tela não mudou: tente outro caminho ou pergunte.");
             _historico.Add(new(Cerebro.Resultado(d.Chamada, (erro == null ? $"Feitas {_feitas} de {total}." : $"Feitas {_feitas} de {total}. A ação {_feitas + 1} falhou: {erro} As seguintes não foram feitas, e o que você disse em \"falar\" não foi mostrado se era o fim.") + conta)));
 
@@ -268,6 +271,13 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             if (falar.Length > 0) Falou?.Invoke(falar, onde);
             await Task.Delay(total == 0 ? 500 : 110, ct);          // tempo para a tela reagir antes de olhar
         }
+    }
+
+    /// <summary>Os mesmos passos, mesmo que o clique tenha caído uns pixels ao lado.</summary>
+    internal static bool Parecidas(string a, string b)
+    {
+        if (a == b) return true; const string N = @"(?<=""(?:x|y)"":)-?\d+(?:\.\d+)?"; if (Regex.Replace(a, N, "#") != Regex.Replace(b, N, "#")) return false;
+        static IEnumerable<double> L(string s) => Regex.Matches(s, N).Select(m => double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture)); return L(a).Zip(L(b)).All(p => Math.Abs(p.First - p.Second) <= 8);
     }
 
     static Vigilia? LerVigilia(JsonElement a, Regua regua)

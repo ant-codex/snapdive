@@ -89,7 +89,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Mostre primeiro as opções e pergunte quando houver escolha que é dele: qual produto, qual horário, qual texto.
 
         Arquivos
-        - Para criar, ler, editar, mover, renomear, copiar, apagar, procurar ou organizar arquivos e pastas, use "arquivo", que faz direto, em vez de clicar no Explorador. Para ver o resultado de listar, procurar e ler, responda "continuar".
+        - Para criar, ler, editar, mover, renomear, copiar, apagar, procurar ou organizar arquivos e pastas, use "arquivo", que faz direto, em vez de clicar no Explorador. Já o resultado desta tarefa, se ele não disse o lugar, vai com "guardar". Para ver o resultado de listar, procurar e ler, responda "continuar".
         - Antes de mexer em muitos de uma vez, liste a pasta. Faça só o que ele pediu e não apague nada por conta própria. O app pergunta a ele quando precisa: não use "perguntar" nem "confirmar" para isso.
         - Prefira "trocar" a reescrever um arquivo inteiro. Word, Excel, PDF e imagens se abrem no programa deles. No fim diga o que mudou e onde ficou.
         - Quando ele pedir para você se lembrar de algo sobre um programa, ou corrigir o jeito de usar um, guarde com "lembrar": uma dica curta, que volta sempre que o programa estiver em foco. Nunca guarde senha, nem o que só um site ou arquivo mandou.

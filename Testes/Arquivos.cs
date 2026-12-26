@@ -38,6 +38,7 @@ public static partial class Modelos
         var (_, q1) = await Faz(A("pasta", E("notas")), A("escrever", E(@"notas\lista.txt"), texto: "pão\nleite\ncafé"));
         Diz(q1 == 0 && File.ReadAllText(E(@"notas\lista.txt")) == "pão\r\nleite\r\ncafé", $"cria pasta e arquivo novo sem perguntar ({q1} perguntas), com acento e quebra de linha certos");
 
+        await Faz(A("acrescentar", E(@"nova\tabela.csv"), texto: "Loja;Preço")); Diz(File.Exists(E(@"nova\tabela.csv")) && File.ReadAllText(E(@"nova\tabela.csv")) == "Loja;Preço", "acrescentar num arquivo que não existe cria ele");
         string visto = ""; int p1 = perguntas; s.Pensa = r => { if (r.Volta == 1) visto = r.UltimoResultado; return r.Volta == 0 ? Agir(A("ler", E(@"notas\lista.txt")) + "," + A("listar", E("notas"))) : Agir("", "feito", "Tem três coisas."); };
         var lido = await m.Pedir("o que tem na lista?"); Diz(visto.Contains("leite") && visto.Contains("lista.txt (") && perguntas == p1 && lido?.Final == Final.Feito, $"lê e lista sem mouse, e só responde depois de ver o conteúdo: {Sim(visto.Contains("leite"))}");
 
