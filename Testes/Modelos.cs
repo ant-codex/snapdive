@@ -41,6 +41,7 @@ public static partial class Modelos
                     case "escuta": ProvasDeTexto(); await SoOuvindo(t); break;
                     case "linguas": await Linguas(t, foto); break;
                     case "presenca": await Presencas(t); break;
+                    case "legenda": await Legendas(t, foto); break;
                     case "acompanha": await Acompanha(t, foto); break;
                     case "folego": await Folego(t); break;
                     case "escritos": await Escritos(t, foto); break;

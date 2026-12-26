@@ -7,7 +7,7 @@ namespace Snapdive.Modelos;
 
 /// <summary>O que o cérebro pode pedir além de mouse e teclado.</summary>
 public sealed record Recursos(Action<string, CancellationToken> Abrir, Action<Desenho, Color?, CancellationToken> Mostrar, Action<string> Apagar, Action<string, Pt?, double, Color?, CancellationToken> Ajustar,
-    Action<string, string, Area?> Guardar, Action<int, CancellationToken> AteMudar);
+    Action<string, string, Area?> Guardar, Action<int, CancellationToken> AteMudar, Action<string, string, string> Legendar);
 
 /// <summary>A ferramenta "agir": descrição para os modelos e tradução de cada item para o motor.</summary>
 public static class Acoes
@@ -21,7 +21,7 @@ public static class Acoes
         "tarefa":{"type":"string","description":"Nome curto da tarefa, até 6 palavras, já com o nome exato do que você identificou."},
         "plano":{"type":"string","description":"Só antes de desenhar: vista, caixa e partes com posição e tamanho, em poucas palavras. Vazio no resto."},
         "acoes":{"type":"array","maxItems":24,"description":"Até 12 ações por rajada (24 se forem traços). Vazio se só for falar.","items":{"type":"object","properties":{
-        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar"]},
+        "t":{"type":"string","enum":["clicar","tracar","rolar","digitar","teclas","abrir","esperar","mostrar","ajustar_desenho","apagar_desenhos","guardar","legenda"]},
         "x":{"type":"number","description":"UNIDADE"},"y":{"type":"number"},
         "vezes":{"type":"integer","description":"clicar: 2 para clique duplo"},
         "direito":{"type":"boolean","description":"clicar com o botão direito"},
@@ -39,6 +39,9 @@ public static class Acoes
         "tamanho":{"type":"number","description":"mostrar com texto: altura da letra em pixels. Normal 72, bem grande 140"},
         "letra":{"type":"string","enum":["reta","mao"],"description":"mostrar com texto: mao é letra de mão"},
         "enfeite":{"type":"boolean","description":"mostrar com texto: sublinhado e brilhos, para algo bonito ou carinhoso"},
+        "fonte":{"type":"string","enum":["pc","microfone","desligar"],"description":"legenda: ao vivo, do som que o PC toca (vídeo, aula, chamada) ou do microfone (gente falando perto). Fica ligada até desligar"},
+        "lingua":{"type":"string","description":"legenda: para qual língua traduzir, por extenso. Vazio só transcreve"},
+        "volta":{"type":"string","description":"legenda em conversa de duas línguas: a outra língua, para traduzir nos dois sentidos"},
         "rx":{"type":"number"},"ry":{"type":"number"},"largura":{"type":"number"},"altura":{"type":"number"},
         "cor":{"type":"string","description":"mostrar: cor da linha. roxo (a sua cor, use na dúvida), azul, rosa, verde, amarelo, laranja, vermelho, cinza, preto, branco ou #RRGGBB"},
         "fundo":{"type":"string","description":"mostrar com desenho: cor de dentro; sem isto, só o contorno. Com texto: cor da placa atrás; sem isto, o app decide"},
@@ -126,6 +129,10 @@ public static class Acoes
             case "esperar" when a.TryGetProperty("ate_mudar", out var am) && am.ValueKind == JsonValueKind.True: int prazo = (int)Math.Clamp(Num("ms") ?? 60000, 1000, 300000); return new Local(ct => r.AteMudar(prazo, ct));
             case "esperar": return new Esperar((int)Math.Clamp(Num("ms") ?? 300, 0, 3000));
             case "abrir": var alvo = Txt("alvo"); return new Local(ct => r.Abrir(alvo, ct));
+            case "legenda":
+                var (fonte, lingua, outra) = (Txt("fonte"), Lingua(Txt("lingua")), Lingua(Txt("volta"))); if (fonte is not ("pc" or "microfone" or "desligar")) throw new ArgumentException("\"fonte\" precisa ser pc, microfone ou desligar.");
+                return new Local(_ => r.Legendar(fonte, lingua, outra));
+                static string Lingua(string s) => new([.. s.Trim().Where(c => char.IsLetter(c) || c is ' ' or '-' or '(' or ')').Take(40)]);
             case "guardar":
                 var (arquivo, escrito) = (Txt("nome"), Txt("texto")); if (arquivo.Trim().Length == 0) throw new ArgumentException("Falta \"nome\" em \"guardar\".");
                 Area? parte = null; if (Num("largura") is { } lp && Num("altura") is { } ap) { var i = Em(); var f = ponto(Math.Min(regua.Imagem.L, Exige("x") + lp), Math.Min(regua.Imagem.A, Exige("y") + ap)); parte = new(i.X, i.Y, f.X - i.X, f.Y - i.Y); }

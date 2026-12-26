@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "До встречи! Открой меня, когда понадоблюсь.",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Я остановился: повторил один шаг {0} раз, а экран не изменился.",
  "De olho na tela": "Слежу за экраном",
- "Parei de olhar: nada mudou em {0:0} minutos.": "Я перестал следить: за {0:0} минут ничего не изменилось."
+ "Parei de olhar: nada mudou em {0:0} minutos.": "Я перестал следить: за {0:0} минут ничего не изменилось.",
+ "Não consegui ouvir o som do PC.": "Не удалось получить звук компьютера.",
+ "Legenda desligada: ninguém falou": "Субтитры выключены: никто не говорил",
+ "Legenda desligada": "Субтитры выключены",
+ "Legenda ligada": "Субтитры включены",
+ "Desligar a legenda": "Выключить субтитры",
+ "Ouvindo…": "Слушаю…"
 }

@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "See you! Just open me when you need me.",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "I stopped: I repeated the same step {0} times and the screen didn't change.",
  "De olho na tela": "Watching the screen",
- "Parei de olhar: nada mudou em {0:0} minutos.": "I stopped watching: nothing changed for {0:0} minutes."
+ "Parei de olhar: nada mudou em {0:0} minutos.": "I stopped watching: nothing changed for {0:0} minutes.",
+ "Não consegui ouvir o som do PC.": "I couldn't hear the PC's sound.",
+ "Legenda desligada: ninguém falou": "Captions off: nobody spoke",
+ "Legenda desligada": "Captions off",
+ "Legenda ligada": "Captions on",
+ "Desligar a legenda": "Turn off captions",
+ "Ouvindo…": "Listening…"
 }

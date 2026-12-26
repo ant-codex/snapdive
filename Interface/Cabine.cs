@@ -31,6 +31,7 @@ public sealed class Cabine : IDisposable
     public JanelaConfig Ajustes { get; } = new();
     public JanelaMenu Menu { get; } = new();
     public Balao Balao { get; } = new();
+    public Legenda Legenda { get; } = new();
     /// <summary>A pílula apareceu a seu pedido. Verdadeiro se a voz ou o menu já cuidou disso; senão abre o campo de digitar.</summary>
     internal Func<bool>? AoAbrirPilula { get; set; }
     /// <summary>A tela agora, para escolher um lugar livre.</summary>
@@ -80,7 +81,7 @@ public sealed class Cabine : IDisposable
             (d, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Colocar(d, ct, cor)).Task.Unwrap().GetAwaiter().GetResult(),
             nome => Barra.Dispatcher.Invoke(() => { if (nome.Length > 0) Lousa.Limpar(nome); else Lousa.Limpar(); }),
             (nome, em, escala, cor, ct) => Barra.Dispatcher.InvokeAsync(() => Ajustar(nome, em, escala, cor, ct)).Task.Unwrap().GetAwaiter().GetResult(),
-            Guardar, AteMudar);
+            Guardar, AteMudar, (fonte, para, volta) => Barra.Dispatcher.InvokeAsync(() => (AoLegendar ?? throw new InvalidOperationException("Sem legenda."))(fonte, para, volta)).Task.Unwrap().GetAwaiter().GetResult());
         _olhar.Tick += async (_, _) => await Reler();
         Barra.PediuParar += Parar; Barra.PediuRecolher += () => { Barra.Expandir(false); DevolverFoco(); }; Barra.VaiFocar += Lembrar; Barra.PediuMenu += () => Menu.Alternar(Barra.Area);
         Menu.PediuEsconder += Ocultar; Menu.PediuLimpar += Lousa.Limpar; Menu.PediuSair += Sair; Menu.PediuOpcoes += Ajustes.Abrir;
@@ -101,9 +102,9 @@ public sealed class Cabine : IDisposable
         void Sair(Pt p) { Barra.Desviar(p); Balao.Desviar(p); }
     }
 
-    void Subir() { foreach (var j in new JanelaFlutuante[] { Lousa, Balao, Barra, Menu, Ajustes, Chave, Cartao, Lousa.Borracha, Ponteiro }) j.Subir(); }
-    JanelaFlutuante[] Janelas => [Barra, Ponteiro, Lousa, Lousa.Borracha, Chave, Cartao, Ajustes, Menu, Balao];
-    bool Minha(nint h) => h != 0 && (h == Barra.Alca || h == Chave.Alca || h == Cartao.Alca || h == Ajustes.Alca || h == Menu.Alca || h == Balao.Alca || h == Lousa.Borracha.Alca);
+    void Subir() { foreach (var j in new JanelaFlutuante[] { Lousa, Legenda, Balao, Barra, Menu, Ajustes, Chave, Cartao, Lousa.Borracha, Ponteiro }) j.Subir(); }
+    JanelaFlutuante[] Janelas => [Barra, Ponteiro, Lousa, Lousa.Borracha, Chave, Cartao, Ajustes, Menu, Balao, Legenda];
+    bool Minha(nint h) => h != 0 && (h == Barra.Alca || h == Chave.Alca || h == Cartao.Alca || h == Ajustes.Alca || h == Menu.Alca || h == Balao.Alca || h == Legenda.Alca || h == Lousa.Borracha.Alca);
     public void Guardar() { if (!_config.Salvar()) Barra.Recado(Tr("Não consegui salvar suas opções.")); }
 
     public bool EmCapturas { get => _config.VisivelEmCapturas; set { _config.VisivelEmCapturas = value; foreach (var j in Janelas) j.EmCapturas = value && j != Chave; Guardar(); } }
@@ -181,7 +182,7 @@ public sealed class Cabine : IDisposable
     async Task<(Area Em, Tom Tom)> Vaga(int l, int a, Area sobre, IReadOnlyList<Area> desenhos)
     {
         double e = Barra.Escala; Area Px(Rect r) => new((int)(r.X * e), (int)(r.Y * e), (int)(r.Width * e), (int)(r.Height * e));
-        List<Area> ocupado = [.. desenhos]; if (Barra.IsVisible) ocupado.Add(Px(Barra.Area)); var util = Px(SystemParameters.WorkArea); int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+        List<Area> ocupado = [.. desenhos]; if (Barra.IsVisible) ocupado.Add(Px(Barra.Area)); if (Legenda.Onde is { } leg) ocupado.Add(leg); var util = Px(SystemParameters.WorkArea); int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
         foreach (var j in new JanelaFlutuante[] { Cartao, Menu, Ajustes, Chave }) if (j.IsVisible) ocupado.Add(Px(new(j.Left + Tema.Folga, j.Top + Tema.Folga, Math.Max(0, j.ActualWidth - 2 * Tema.Folga), Math.Max(0, j.ActualHeight - 2 * Tema.Folga))));
         var ver = Ver;
         return await Task.Run(() => { Quadro? q = null; try { q = ver?.Invoke(); } catch (InvalidOperationException) { } var em = Espaco.Achar(q ?? new Quadro(w, h, w * 4, new byte[w * h * 4]), l, a, sobre, ocupado, util); return (em, Fundo(q, em)); });
@@ -216,6 +217,10 @@ public sealed class Cabine : IDisposable
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { throw new InvalidOperationException(e.Message); }
     }
+
+    /// <summary>Liga, troca ou desliga a legenda ao vivo: de onde vem o som, a língua e a língua de volta.</summary>
+    internal Func<string, string, string, Task>? AoLegendar { get; set; }
+    internal volatile bool ComLegenda;
 
     /// <summary>Espera a tela mudar sem gastar consulta ao cérebro.</summary>
     void AteMudar(int ms, CancellationToken ct)

@@ -64,7 +64,7 @@ public sealed partial class Simulador : IDisposable
         _porta.Prefixes.Add($"http://127.0.0.1:{Porta}/"); _porta.Start();
         _ = Task.Run(async () => { while (!_fim.IsCancellationRequested) try { var c = await _porta.GetContextAsync(); _ = Task.Run(() => Atender(c)); } catch (Exception e) when (e is HttpListenerException or ObjectDisposedException) { return; } });
     }
-    static long Agora => Stopwatch.GetTimestamp();
+    internal static long Agora => Stopwatch.GetTimestamp();
 
     async Task Atender(HttpListenerContext c)
     {
@@ -137,10 +137,19 @@ public sealed partial class Simulador : IDisposable
         return new(pedido, volta, resultado, usuario, img!);
     }
 
+    public Func<string, string> Traduz { get; set; } = t => t; public int TraduzMs { get; set; } = 250; public ConcurrentQueue<string> ParaTraduzir { get; } = new(); public string ComoTraduz { get; private set; } = "";
+    /// <summary>Tradução de legenda: só texto, sem ferramentas e sem fluxo.</summary>
+    async Task Legendar(HttpListenerContext c, JsonElement b)
+    {
+        var t = b.GetProperty("input")[0].GetProperty("content")[0].GetProperty("text").GetString()!; ParaTraduzir.Enqueue(t); ComoTraduz = b.GetProperty("instructions").GetString()!; if (b.GetProperty("stream").GetBoolean()) Erros.Enqueue("legenda com fluxo");
+        var r = Traduz(t); await Task.Delay(TraduzMs); c.Response.ContentType = "application/json"; await c.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes($$$"""{"status":"completed","output":[{"type":"reasoning","summary":[]},{"type":"message","role":"assistant","content":[{"type":"output_text","text":{{{JsonSerializer.Serialize(r)}}}}]}],"usage":{"input_tokens":200,"output_tokens":20,"cost":0.0001}}""")); c.Response.Close();
+    }
+
     async Task Responder(HttpListenerContext c)
     {
         Interlocked.Increment(ref Pensou); PediuEm = Agora;
         using var j = await JsonDocument.ParseAsync(c.Request.InputStream);
+        if (!j.RootElement.TryGetProperty("tools", out _)) { await Legendar(c, j.RootElement); return; }
         Recebido r;
         try { r = Conferir(j.RootElement); Pedido = r.Pedido; }
         catch (Exception e) when (e is FormatException or KeyNotFoundException or InvalidOperationException or JsonException) { Erros.Enqueue("pedido inválido: " + e.Message); await Erro(c, 400, "invalid_prompt"); return; }
@@ -180,7 +189,7 @@ public sealed partial class Simulador : IDisposable
         bool Fora(string n, double a, double b) => N(n) is { } v && !(v >= a && v <= b);
         foreach (var k in q.AllKeys) if (k is not ("model" or "audio_format" or "language_code" or "commit_strategy" or "vad_silence_threshold_secs")) return "opção desconhecida " + k;
         if (q["audio_format"] != "pcm_24000") return "audio_format";
-        if (q["language_code"] is not { Length: 2 }) return "language_code";
+        if (q["language_code"] is not (null or { Length: 2 })) return "language_code";
         if (q["commit_strategy"] != "turn_prediction") return "commit_strategy";
         return Fora("vad_silence_threshold_secs", 0.192, 3) ? "faixa" : null;
     }

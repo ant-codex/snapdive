@@ -59,6 +59,7 @@ public sealed class Central : IDisposable
         c.Chave.Apagou += s => { if (s.Id == "openrouter") DesligarVoz(); contas.Apagar(s.Id); c.Barra.Recado(Tr("Chave apagada")); };
         c.Chave.Salvou += s => Usar(s.Id);
 
+        c.AoLegendar = Legendar; c.Legenda.PediuFechar += () => _ = Legendar("desligar", "", "");
         MontarAjustes(); MontarMenu();
         if (caixa.Recomecou) c.Barra.Recado(Tr("O registro de gastos estava estragado e recomeçou."));
 
@@ -180,7 +181,7 @@ public sealed class Central : IDisposable
     async void Descansar(string adeus = "")
     {
         if (_saindo) return;
-        _saindo = true; _aguardaResposta = false; if (_c.Perguntando != null) _c.Responder(false); if (Agente.Ocupado) _c.Parar(); EsquecerFala(); Calar(); DesligarVoz();
+        _saindo = true; _aguardaResposta = false; if (_c.Perguntando != null) _c.Responder(false); if (Agente.Ocupado) _c.Parar(); EsquecerFala(); Calar(); DesligarVoz(); _ = Legendar("desligar", "", "");
         _c.Cartao.Fechar(); _c.Menu.Fechar(); var t = adeus.Length > 0 ? adeus : Tr("Até mais! É só me abrir quando precisar."); _c.Falar(t); await Task.Delay((int)Math.Clamp(1200 + t.Length * 25, 1800, 4000)); _c.Sair();
     }
 
@@ -327,6 +328,7 @@ public sealed class Central : IDisposable
     void Contar(string t, bool emVoz)
     {
         if (_voz is not { } v || SoOuve && (!emVoz || !_config.FalaRespostas)) return;
+        if (_legenda is { DoPc: true }) return;      // a própria fala entraria na legenda
         if (emVoz) _dito = t;
         v.Contar(_delegacao, t, emVoz);
     }
@@ -347,7 +349,7 @@ public sealed class Central : IDisposable
         if ((Escuta.Continuou(_pronta, texto) is { Length: > 0 } oracao ? oracao : Escuta.Comeco(antes, texto)) is { Length: > 0 } comeco) { _tentou = true; _entregue = comeco; Avaliar(comeco, true); }
         else if (Escuta.Comeco(texto, texto) is { Length: > 0 } talvez) { _adiantado = Marca + talvez; Agente.Adiantar(_adiantado); }   // já vai pensando; só age se o próximo parcial confirmar
     }
-    bool EhEco(string texto) => _perto && Escuta.Repete(texto, _dito);
+    bool EhEco(string texto) => _perto && Escuta.Repete(texto, _dito) || _legenda?.EhDoPc(texto) == true;
 
     /// <summary>Parece que a frase acabou: o cérebro já vai pensando. Nada é executado.</summary>
     void Cedo(string texto)
@@ -401,6 +403,23 @@ public sealed class Central : IDisposable
         if (fazendo) _c.Parar(); else if (pensando) { Agente.Esquecer(); _c.Barra.Recado(Tr("Parei")); }
     }
 
+    // ---------- legenda ao vivo ----------
+
+    Legendador? _legenda;
+    async Task Legendar(string fonte, string para, string volta)
+    {
+        if (_legenda is { } velha) { _legenda = null; _c.ComLegenda = false; _c.Legenda.Hide(); await velha.DisposeAsync(); if (fonte == "desligar") _c.Barra.Recado(Tr("Legenda desligada")); }
+        if (fonte == "desligar") return;
+        if (!_contas.TemVoz) { PedirChave("openrouter"); throw new InvalidOperationException(Tr("A voz usa a chave do OpenRouter")); }
+        if (_caixa.Impede(VozViva.Timbres[0].PorMinuto) is { } cheio) throw new InvalidOperationException(cheio);
+        var l = new Legendador(_contas.Voz, _caixa, fonte == "pc", para, volta);
+        l.Mudou += (antes, agora) => { if (_legenda == l) _c.Legenda.Mostrar(antes, agora); };
+        l.Parou += async m => { if (_legenda != l) return; await Legendar("desligar", "", ""); _c.Barra.Recado(m); };
+        _legenda = l; _c.ComLegenda = true;
+        try { await l.Abrir(); if (_legenda == l) { _c.Barra.Recado(Tr("Legenda ligada")); _c.Legenda.Mostrar("", Tr("Ouvindo…")); } }
+        catch (Exception e) when (e is FalhaModelo or InvalidOperationException) { if (_legenda == l) { _legenda = null; _c.ComLegenda = false; _c.Legenda.Hide(); } await l.DisposeAsync(); throw new InvalidOperationException(e.Message); }
+    }
+
     // ---------- modelo que controla direto ----------
 
     async void Chamou(string id, string argumentos)
@@ -420,5 +439,5 @@ public sealed class Central : IDisposable
         finally { _vendo = false; }
     }
 
-    public void Dispose() { DesligarVoz(); Agente.Esquecer(); _entrando?.Cancel(); _olho.Dispose(); }
+    public void Dispose() { DesligarVoz(); if (_legenda is { } l) { _legenda = null; _ = l.DisposeAsync().AsTask(); } Agente.Esquecer(); _entrando?.Cancel(); _olho.Dispose(); }
 }

@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "¡Hasta luego! Ábreme cuando me necesites.",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Paré: repetí el mismo paso {0} veces y la pantalla no cambió.",
  "De olho na tela": "Atento a la pantalla",
- "Parei de olhar: nada mudou em {0:0} minutos.": "Dejé de mirar: nada cambió en {0:0} minutos."
+ "Parei de olhar: nada mudou em {0:0} minutos.": "Dejé de mirar: nada cambió en {0:0} minutos.",
+ "Não consegui ouvir o som do PC.": "No pude oír el sonido del PC.",
+ "Legenda desligada: ninguém falou": "Subtítulos apagados: nadie habló",
+ "Legenda desligada": "Subtítulos apagados",
+ "Legenda ligada": "Subtítulos encendidos",
+ "Desligar a legenda": "Apagar los subtítulos",
+ "Ouvindo…": "Escuchando…"
 }

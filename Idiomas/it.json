@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "A dopo! Aprimi quando ti servo.",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "Mi sono fermato: ho ripetuto lo stesso passo {0} volte e lo schermo non è cambiato.",
  "De olho na tela": "Occhio allo schermo",
- "Parei de olhar: nada mudou em {0:0} minutos.": "Ho smesso di guardare: nulla è cambiato in {0:0} minuti."
+ "Parei de olhar: nada mudou em {0:0} minutos.": "Ho smesso di guardare: nulla è cambiato in {0:0} minuti.",
+ "Não consegui ouvir o som do PC.": "Non sono riuscito a sentire l'audio del PC.",
+ "Legenda desligada: ninguém falou": "Sottotitoli spenti: nessuno ha parlato",
+ "Legenda desligada": "Sottotitoli spenti",
+ "Legenda ligada": "Sottotitoli attivi",
+ "Desligar a legenda": "Disattiva i sottotitoli",
+ "Ouvindo…": "In ascolto…"
 }

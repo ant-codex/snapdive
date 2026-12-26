@@ -49,7 +49,7 @@ public static partial class Modelos
         using (var q = d.RenderOpen())
         {
             q.DrawRectangle(fundo ?? painel.Background, null, new(0, 0, w, h));
-            foreach (var j in new Window[] { c.Lousa, c.Barra, c.Balao }) if (j.IsVisible) q.DrawImage(Retrato(j), new(j.Left, j.Top, j.ActualWidth, j.ActualHeight));
+            foreach (var j in new Window[] { c.Lousa, c.Barra, c.Legenda, c.Balao }) if (j.IsVisible) q.DrawImage(Retrato(j), new(j.Left, j.Top, j.ActualWidth, j.ActualHeight));
             if (c.Ponteiro.Ligado) { Motor.Win32.GetCursorPos(out var m); double z = c.Barra.Escala; q.PushTransform(new TranslateTransform(m.X / z - 2, m.Y / z - 2)); q.DrawGeometry(Tema.Pincel(Color.FromRgb(17, 18, 20)), new Pen(Brushes.White, 2.2) { LineJoin = PenLineJoin.Round }, Ponteiro.Seta); q.Pop(); }
         }
         var alvo = new RenderTargetBitmap((int)w, (int)h, 96, 96, PixelFormats.Pbgra32); alvo.Render(d); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(alvo)); using var s = File.Create(arquivo); e.Save(s);

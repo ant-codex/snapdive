@@ -148,7 +148,7 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
 
     // ---------- de olho na tela ----------
 
-    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "esperar"];
+    static readonly string[] SemMouse = ["mostrar", "ajustar_desenho", "apagar_desenhos", "guardar", "esperar", "legenda"];
     /// <summary>A resposta clica, digita ou abre algo: precisa do mouse.</summary>
     static bool PedeMouse(Decisao d)
     {
@@ -281,9 +281,9 @@ public sealed class Agente(Cabine cabine, Olho olho, Func<Cerebro> cerebro)
             try
             {
                 var limpa = olho.Olhar(olhos == null ? 700 : 0, ct); var folha = olhos?.Olhou(); r.Resumo = limpa.Resumo(); var q = cabine.ComDesenhos(limpa);
-                double e = Math.Min(1, (olhos == null ? 1920.0 : 1280.0) / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
+                double e = Math.Min(1, 1920.0 / q.Largura); int w = (int)(q.Largura * e), h = (int)(q.Altura * e);
                 r.Ponto = new(w, h, q.Largura, q.Altura);
-                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(e)}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", q.Jpeg(72, e)), true);
+                r.Tela = new(Cerebro.Tela($"[Snapdive] Tela agora, {w}x{h}. Janela em foco: {JsonSerializer.Serialize(Titulo(GetForegroundWindow()))}{Desenhos(e)}{(cabine.ComLegenda ? " A legenda ao vivo está ligada." : "")}{(olhos == null ? "" : $" Você está acompanhando: {olhos.Vigilia.Oque} {(mudou ? "A tela mudou." : "")}")}", q.Jpeg(72, e)), true);
                 if (folha is { } fo) itens.Add(new(Cerebro.Tela($"[Snapdive] Folha com {fo.Fotos} fotos seguidas {(olhos!.Vigilia.Onde == null ? "da tela" : "da parte que você acompanha")}, em {fo.Segundos.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s, da esquerda para a direita e de cima para baixo. A primeira repete a última da folha anterior. Não use para coordenadas.", fo.Folha.Jpeg(70)), true));
                 return await quem.Pensar([.. itens.Append(r.Tela).Select(i => i.Json)], n => { r.Nome = n; r.AoNome?.Invoke(n); }, a => { r.Fila.Add(a, ct); r.Agiu.TrySetResult(); }, ct);
             }

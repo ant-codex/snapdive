@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "回头见！需要我时再打开就好。",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "我停下了：同一步重复了 {0} 次，屏幕没有变化。",
  "De olho na tela": "正在看屏幕",
- "Parei de olhar: nada mudou em {0:0} minutos.": "我不再看了：{0:0} 分钟内没有变化。"
+ "Parei de olhar: nada mudou em {0:0} minutos.": "我不再看了：{0:0} 分钟内没有变化。",
+ "Não consegui ouvir o som do PC.": "无法获取电脑的声音。",
+ "Legenda desligada: ninguém falou": "字幕已关闭：没有人说话",
+ "Legenda desligada": "字幕已关闭",
+ "Legenda ligada": "字幕已开启",
+ "Desligar a legenda": "关闭字幕",
+ "Ouvindo…": "正在聆听…"
 }

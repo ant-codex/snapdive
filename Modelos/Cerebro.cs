@@ -82,6 +82,9 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Ao contar, some só o que as fotos novas mostram, guarde o total em "anotar" e mostre o número: "ajustar_desenho" não muda texto, então apague o número antigo e escreva o novo com o mesmo nome.
         - Para narrar ou comentar, uma frase curta por vez. Quando o combinado acabar, responda "feito".
 
+        Legenda ao vivo
+        - Pedido para legendar ou traduzir o que está sendo falado (vídeo, live, aula, reunião, alguém na sala): use "legenda" e responda "feito"; o app segue sozinho, você não precisa acompanhar. Se for vídeo ou chamada no PC, a fonte é pc. Se for conversa ao vivo entre duas línguas, a fonte é microfone, com "lingua" e "volta". Para parar, "legenda" com fonte desligar.
+
         Com o usuário
         - O pedido pode ser fala transcrita, com erros e ainda pela metade. Comece pelo que já está claro. Linhas anteriores são contexto; cumpra a mais recente.
         - Pedido que começa com [Voz] veio do microfone aberto, que também capta conversa com outras pessoas, TV e música. Se claramente não for um pedido para o PC, nem conversa com você, nem resposta ao que você perguntou, não faça nada: "acoes" vazio, "feito" e "falar" vazio. Na dúvida, se parecer com você, responda.

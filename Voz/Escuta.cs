@@ -8,10 +8,10 @@ using Snapdive.Motor;
 namespace Snapdive.Voz;
 
 /// <summary>Scribe v3 Live: só transcreve. Quem decide e age é o cérebro; quem fala é a voz que já vem no Windows.</summary>
-public sealed class Escuta(Rede rede, Timbre t) : VozViva(rede, t)
+public sealed class Escuta(Rede rede, Timbre t, bool qualquerLingua = false) : VozViva(rede, t)
 {
     // 24 kHz porque é o ritmo do microfone. O OpenRouter não repassa os ajustes finos de fim de frase (conferido em 26/12/2026); por isso o fim provável é decidido aqui.
-    protected override string Extras => "&audio_format=pcm_24000&language_code=" + Atual.Id
+    protected override string Extras => "&audio_format=pcm_24000" + (qualquerLingua ? "" : "&language_code=" + Atual.Id)
         + "&commit_strategy=turn_prediction&vad_silence_threshold_secs=0.8";
     protected override string? Abertura => null;                       // o servidor abre sozinho com session_started
 

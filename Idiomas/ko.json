@@ -231,5 +231,11 @@
  "Até mais! É só me abrir quando precisar.": "또 만나요! 필요할 때 열어 주세요.",
  "Parei: repeti o mesmo passo {0} vezes e a tela não mudou.": "같은 단계를 {0}번 반복해도 화면이 바뀌지 않아서 멈췄어요.",
  "De olho na tela": "화면을 보고 있어요",
- "Parei de olhar: nada mudou em {0:0} minutos.": "{0:0}분 동안 변화가 없어서 그만 봤어요."
+ "Parei de olhar: nada mudou em {0:0} minutos.": "{0:0}분 동안 변화가 없어서 그만 봤어요.",
+ "Não consegui ouvir o som do PC.": "PC 소리를 들을 수 없었어요.",
+ "Legenda desligada: ninguém falou": "자막 꺼짐: 아무도 말하지 않았어요",
+ "Legenda desligada": "자막 꺼짐",
+ "Legenda ligada": "자막 켜짐",
+ "Desligar a legenda": "자막 끄기",
+ "Ouvindo…": "듣고 있어요…"
 }
