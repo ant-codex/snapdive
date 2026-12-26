@@ -24,11 +24,14 @@ public static class Guarda
         var p = Path.Combine(pasta, nome + tipo); for (int i = 2; File.Exists(p); i++) p = Path.Combine(pasta, $"{nome} {i}{tipo}"); return p;
     }
 
+    /// <summary>Duas linhas ou mais, todas com a mesma quantidade de separadores.</summary>
+    static bool Tabela(string t) { var l = t.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries); return l.Length > 1 && new[] { ';', ',', '\t' }.Any(s => l[0].Count(c => c == s) is > 0 and var n && l.All(x => x.Count(c => c == s) == n)); }
+
     /// <param name="nome">Com .txt, .md ou .csv no fim; outro final vira .txt.</param>
     public static string Texto(string pasta, string nome, string texto)
     {
         if (texto.Length > MaxTexto) throw new ArgumentException("\"texto\" longo demais para um arquivo.");
-        var tipo = Tipos.FirstOrDefault(t => nome.EndsWith(t, StringComparison.OrdinalIgnoreCase)); if (tipo != null) nome = nome[..^tipo.Length];
+        var tipo = Tipos.FirstOrDefault(t => nome.EndsWith(t, StringComparison.OrdinalIgnoreCase)); if (tipo != null) nome = nome[..^tipo.Length]; else if (Tabela(texto)) { tipo = ".csv"; if (nome.Trim().Length == 0) nome = "tabela"; }      // o modelo às vezes esquece o nome
         var p = Livre(pasta, Limpo(nome, "texto"), tipo ?? ".txt"); File.WriteAllText(p, texto.ReplaceLineEndings(), new UTF8Encoding(true)); return p;      // com a marca que o Excel usa para acertar os acentos
     }
 

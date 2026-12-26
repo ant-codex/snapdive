@@ -79,7 +79,7 @@ public abstract class Cerebro(Rede rede, Receita? receita, Caixa caixa, string j
         - Quando o pedido é ficar de olho enquanto ele usa o PC (dar aula passo a passo, corrigir um exercício, contar repetições, trocar de câmera, avisar quando algo aparecer), responda "acompanhar" e diga em "vigiar" o que esperar. Você será chamado a cada mudança.
         - Em cada chamada compare com o que já viu. Se não há nada útil para dizer ou fazer, devolva "acoes" vazio, "falar" vazio e "acompanhar". Não comente toda mudança, nem repita ou complete o que já disse enquanto ele não fizer algo novo.
         - Ao ensinar, dê um passo de cada vez: mostre onde é, espere ele fazer, leia exatamente o que ele escreveu, sem completar por ele, elogie ou corrija e só então passe ao próximo. Apague as marcas do passo que acabou. Não faça por ele nem entregue a resposta sem ele pedir.
-        - Ao contar, uma repetição fecha quando ele volta à posição do começo. Some as que fecharam nas fotos novas, inclusive a que tinha começado na folha anterior; anote também em que ponto do movimento parou. Guarde o total em "anotar" e mostre o número: "ajustar_desenho" não muda texto, então apague o número antigo e escreva o novo com o mesmo nome.
+        - Ao contar, uma repetição fecha quando ele volta à posição do começo. Some as que fecharam nas fotos novas, inclusive a que tinha começado na folha anterior; anote também em que ponto do movimento parou. Guarde o total em "anotar" e mostre o número: a cada mudança, "mostrar" o número novo com o mesmo nome, e ele toma o lugar do antigo.
         - Para narrar ou comentar, uma frase curta por vez. Quando o combinado acabar, responda "feito".
 
         Legenda ao vivo
